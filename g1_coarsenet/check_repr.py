@@ -1,0 +1,114 @@
+"""Round-trip check for the VLK G1 representation, plus a look at the contact labels.
+
+encode() must be lossless: every number CoarseNet will be trained on has to carry
+enough information to rebuild the trajectory, or the model is being asked to learn a
+representation that cannot be played back.
+
+Usage:
+  python -m manip.g1.check_repr
+"""
+
+import numpy as np
+import torch
+
+from manip.g1 import paths
+from manip.g1 import repr as R
+from manip.g1.check_fk_vs_mujoco import reorder_published_to_mujoco
+from manip.g1.fk import G1_BODY_NAMES, G1_HAND_NAMES, G1ForwardKinematics
+
+MODELS = paths.G1_MODELS
+LARGEBOX = paths.LARGEBOX_MESH
+# Any single retargeted sequence works; this one ships with the dataset. It comes in
+# the published field order, which is the reverse of MuJoCo's -- reorder before use.
+SEQ_NPZ = f"{paths.ROBOT_OBJECT_DIR}/sub3_largebox_003_original.npz"
+
+
+def check_round_trip(qpos, fk, contact):
+    x = R.encode(qpos, fk, contact=contact)
+    out = R.decode(x)
+
+    print("\n--- round trip ---")
+    ok = True
+
+    def report(label, err, tol, unit=""):
+        nonlocal ok
+        status = "ok " if err < tol else "BAD"
+        print(f"  {status} {label:24s} {err:.3e} {unit:5s} (tol {tol:g})")
+        ok &= err < tol
+
+    # Exact: these values are copied through, not transformed.
+    report("joint angles", (out["joint_angles"] - qpos[:, 7:36]).abs().max().item(), 1e-12, "rad")
+    report("root position", (out["qpos"][:, 0:3] - qpos[:, 0:3]).abs().max().item(), 1e-12, "m")
+    report("object position", (out["obj_trans"] - qpos[:, 36:39]).abs().max().item(), 1e-12, "m")
+    report("p vs FK(q)", (fk.from_qpos(out["qpos"])[0] - out["body_pos"]).abs().max().item(), 1e-12, "m")
+
+    # Looser: rebuilding a qpos means going matrix -> quaternion, and that conversion
+    # takes a square root, so it only keeps about half the digits. 1e-7 on a unit
+    # quaternion is ~2e-7 rad, i.e. a ten-thousandth of a degree.
+    for name, a, b in [
+        ("root quaternion", out["qpos"][:, 3:7], qpos[:, 3:7]),
+        ("object quaternion", out["qpos"][:, 39:43], qpos[:, 39:43]),
+    ]:
+        # Quaternions are sign-ambiguous, so compare through |dot|.
+        report(name, (1.0 - (a * b).sum(-1).abs()).abs().max().item(), 1e-6)
+
+    print(f"  -> {'PASS' if ok else 'FAIL'}")
+    return ok
+
+
+def report_contact(qpos, dist, contact):
+    c = contact.numpy()
+    d = dist.numpy()
+    T = len(c)
+    box_z = qpos[:, 38].numpy()
+
+    print("\n--- contact labels ---")
+    print(f"  left  {int(c[:, 0].sum()):3d}/{T} frames    right {int(c[:, 1].sum()):3d}/{T} frames")
+    print(f"  gap: min {d.min() * 100:.2f} cm   median {np.median(d) * 100:.2f} cm   max {d.max() * 100:.2f} cm")
+
+    def span(mask):
+        idx = np.where(mask)[0]
+        return (idx[0], idx[-1]) if len(idx) else None
+
+    both = span(c[:, 0] * c[:, 1] > 0)
+    # The box leaving the floor is an independent witness of when it is being held.
+    lifted = span(box_z > box_z[0] + 0.03)
+    print(f"  both hands in contact : frames {both}")
+    print(f"  box off the floor     : frames {lifted}")
+    if both and lifted:
+        print(f"  contact starts {lifted[0] - both[0]:+d} frames before the lift, "
+              f"ends {both[1] - lifted[1]:+d} frames after the set-down")
+
+    print("\n  frame   L_gap   R_gap   L R    box_z")
+    for t in range(0, T, 10):
+        print(f"  {t:5d}  {d[t, 0]:6.3f}  {d[t, 1]:6.3f}   {int(c[t, 0])} {int(c[t, 1])}   {box_z[t]:.3f}")
+
+
+def main():
+    urdf = f"{MODELS}/g1_29dof.urdf"
+    fk = G1ForwardKinematics(urdf, body_names=G1_BODY_NAMES, dtype=torch.float64)
+    fk_hands = G1ForwardKinematics(urdf, body_names=G1_HAND_NAMES, dtype=torch.float64)
+
+    paths.check_dataset()
+    qpos = torch.from_numpy(
+        reorder_published_to_mujoco(np.load(SEQ_NPZ)["qpos"].astype(np.float64))
+    )
+    rest_verts = R.load_rest_verts(LARGEBOX, dtype=torch.float64)
+    hand_points = R.load_hand_points(f"{MODELS}/assets", dtype=torch.float64)
+
+    print(f"qpos {tuple(qpos.shape)}   object {tuple(rest_verts.shape)}   hands {tuple(hand_points.shape)}")
+    print(f"REPR_DIM = {R.REPR_DIM}")
+    for name in ["OBJ_TRANS", "OBJ_ROT6D", "BODY_POS", "BODY_ROT6D", "JOINT_SIN", "JOINT_COS", "CONTACT"]:
+        s = getattr(R, name)
+        print(f"  {name:11s} [{s.start:3d}:{s.stop:3d}]  {s.stop - s.start:3d}")
+
+    dist = R.hand_surface_distance(qpos, fk_hands, hand_points, rest_verts)
+    contact = (dist < 0.02).double()
+
+    ok = check_round_trip(qpos, fk, contact)
+    report_contact(qpos, dist, contact)
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

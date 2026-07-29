@@ -1,0 +1,79 @@
+diff --git a/argument_parser.py b/argument_parser.py
+index 5ddba1f..764b993 100644
+--- a/argument_parser.py
++++ b/argument_parser.py
+@@ -133,6 +133,15 @@ def parse_opt():
+         help="object names for long sequence generation testing",
+     )
+ 
++    parser.add_argument(
++        "--num_scenarios",
++        type=int,
++        default=100,
++        help="number of random scenarios to generate for long sequence testing. "
++        "The default of 100 (x sub_num) is a multi-hour, tens-of-GB sweep; "
++        "set it to 1-2 when iterating.",
++    )
++
+     parser.add_argument("--use_long_planned_path", action="store_true")
+ 
+     parser.add_argument("--use_long_planned_path_only_navi", action="store_true")
+diff --git a/grasp_generation/utils/energy.py b/grasp_generation/utils/energy.py
+index 2fb8566..9073fcf 100755
+--- a/grasp_generation/utils/energy.py
++++ b/grasp_generation/utils/energy.py
+@@ -67,7 +67,12 @@ def cal_energy(
+         dim=-1,
+     )
+     if correct_initial_pose:
+-        E_prior += (
++        # NOTE: must stay out-of-place. In torch >= ~1.13 `torch.norm` routes to
++        # linalg_vector_norm, whose backward saves its own OUTPUT. An in-place
++        # `E_prior += ...` bumps that tensor's version counter and autograd then
++        # refuses with "one of the variables needed for gradient computation has
++        # been modified by an inplace operation". Worked on the original torch 1.11.
++        E_prior = E_prior + (
+             torch.norm(
+                 (hand_model.hand_pose[:, :3] - hand_model.initial_translation), dim=-1
+             )
+diff --git a/sample.py b/sample.py
+index 4577e85..af643dd 100644
+--- a/sample.py
++++ b/sample.py
+@@ -1628,6 +1628,20 @@ def generate_navigation_motion(
+             flag = True
+             continue
+ 
++    # The loop above searches backwards for a frame where the gait is "settled".
++    # If the two feet never disagree anywhere in the segment (e.g. a very short
++    # navigation where the character barely steps), `flag` never becomes True,
++    # the loop runs to exhaustion and cut_step ends at 0 -- which would trim the
++    # motion to nothing and blow up downstream with
++    # "cannot reshape tensor of 0 elements". Falling back to "don't trim" is the
++    # intended semantics: no valid cut point found => keep the full segment.
++    if cut_step <= 0:
++        print(
++            f"[navi] no valid feet-contact cut point found "
++            f"(len={len(left_feet_contact)}); keeping full navigation segment"
++        )
++        cut_step = len(left_feet_contact)
++
+     all_res_list = all_res_list[:, :cut_step]
+     pred_feet_contact = pred_feet_contact[:, :cut_step]
+     # print("Navi cut_step: ", cut_step)
+@@ -2125,7 +2139,14 @@ def cond_sample_res_w_long_planned_path_for_multi_objects(
+         action_names_list,
+         text_list,
+         table_height_list,
+-    ) = simple_random_setting(object_list=object_list, sub_num=sub_num)
++    ) = simple_random_setting(
++        object_list=object_list,
++        sub_num=sub_num,
++        # simple_random_setting defaults to num=100 scenarios, which with sub_num=4
++        # is a ~15 hour / ~40GB sweep. Expose it so you can generate a handful of
++        # sequences while iterating. Default keeps the original behaviour.
++        num=opt.num_scenarios,
++    )
+     num_planned_path = len(path_data_list)
+     #################################################### generate long path ####################################################
+ 

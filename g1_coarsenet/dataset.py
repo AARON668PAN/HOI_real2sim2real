@@ -1,0 +1,263 @@
+"""CoarseNet training set over G1 trajectories.
+
+Mirrors `manip/data/cano_traj_dataset.py`: fixed-length windows, each canonicalised
+by its own first frame, then min-max normalised to [-1, 1].
+
+Canonicalisation is the same idea as the SMPL version's `rotate_at_frame_w_obj` ---
+yaw the whole window so the root faces a fixed direction at frame 0, and put the root
+over the origin --- but it runs on `qpos` instead of on joint rotations, which makes it
+exact and nearly free: rotate the floating base and the object, leave the 29 joint
+angles alone (a rotation about gravity does not change any of them), then FK.
+
+Two differences from the SMPL version worth knowing:
+  * the SMPL root's local x axis points left, so its forward vector needs a detour;
+    the G1's pelvis x axis already points forward, so the yaw is read straight off it.
+  * the floor is z = 0 here, not y = 0.
+
+Build the normalisation statistics before first use:
+    python -m manip.g1.dataset --compute-stats
+"""
+
+import argparse
+import os
+import pickle
+
+import numpy as np
+import pytorch3d.transforms as transforms
+import torch
+from torch.utils.data import Dataset
+
+from manip.g1 import paths
+from manip.g1 import repr as R
+from manip.g1.fk import G1_BODY_NAMES, NUM_JOINTS, G1ForwardKinematics
+
+MODELS = paths.G1_MODELS
+DEFAULT_URDF = paths.G1_URDF
+STATS_NAME = "g1_min_max_mean_std_window_{window}.p"
+
+# Dimensions that are already bounded and meaningful on their own scale. Min-max
+# normalising sin/cos would stretch a joint that barely moves across the full [-1, 1]
+# range and make the network chase noise; contact labels must stay 0/1 so the
+# threshold the downstream tracker applies still means something.
+PASSTHROUGH = [R.JOINT_SIN, R.JOINT_COS, R.CONTACT]
+
+
+def _passthrough_mask(dim):
+    m = torch.zeros(dim, dtype=torch.bool)
+    for s in PASSTHROUGH:
+        m[s] = True
+    return m
+
+
+def canonicalize_qpos(qpos):
+    """Yaw-align and centre a window on its first frame.
+
+    Returns the transformed qpos plus the (yaw, translation) needed to undo it.
+    """
+    root_rot = transforms.quaternion_to_matrix(qpos[0:1, 3:7])  # [1,3,3]
+    fwd = root_rot[0, :, 0]  # pelvis x axis in world
+    yaw = torch.atan2(fwd[1], fwd[0])
+
+    c, s = torch.cos(-yaw), torch.sin(-yaw)
+    Rz = torch.stack([
+        torch.stack([c, -s, torch.zeros_like(c)]),
+        torch.stack([s, c, torch.zeros_like(c)]),
+        torch.tensor([0.0, 0.0, 1.0], dtype=qpos.dtype, device=qpos.device),
+    ])
+
+    offset = qpos[0, 0:3].clone()
+    offset[2] = 0.0  # keep heights: the floor is at z = 0 and must stay there
+
+    out = qpos.clone()
+    out[:, 0:3] = (qpos[:, 0:3] - offset) @ Rz.T
+    out[:, 3:7] = transforms.matrix_to_quaternion(
+        Rz @ transforms.quaternion_to_matrix(qpos[:, 3:7])
+    )
+    out[:, 36:39] = (qpos[:, 36:39] - offset) @ Rz.T
+    out[:, 39:43] = transforms.matrix_to_quaternion(
+        Rz @ transforms.quaternion_to_matrix(qpos[:, 39:43])
+    )
+    # Joint angles (7:36) are untouched -- a rotation about gravity does not change them.
+    return out, yaw, offset
+
+
+def uncanonicalize_qpos(qpos, yaw, offset):
+    """Inverse of `canonicalize_qpos`, for playing a generated window back in world."""
+    c, s = torch.cos(yaw), torch.sin(yaw)
+    Rz = torch.stack([
+        torch.stack([c, -s, torch.zeros_like(c)]),
+        torch.stack([s, c, torch.zeros_like(c)]),
+        torch.tensor([0.0, 0.0, 1.0], dtype=qpos.dtype, device=qpos.device),
+    ])
+    out = qpos.clone()
+    out[:, 0:3] = qpos[:, 0:3] @ Rz.T + offset
+    out[:, 3:7] = transforms.matrix_to_quaternion(
+        Rz @ transforms.quaternion_to_matrix(qpos[:, 3:7])
+    )
+    out[:, 36:39] = qpos[:, 36:39] @ Rz.T + offset
+    out[:, 39:43] = transforms.matrix_to_quaternion(
+        Rz @ transforms.quaternion_to_matrix(qpos[:, 39:43])
+    )
+    return out
+
+
+class G1ObjectTrajDataset(Dataset):
+    def __init__(
+        self,
+        train,
+        data_folder,
+        window=120,
+        urdf=DEFAULT_URDF,
+        min_len=30,
+        stats=None,
+        load_stats=True,
+        device="cpu",
+    ):
+        self.train = train
+        self.window = window
+        self.data_folder = data_folder
+        self.fk = G1ForwardKinematics(urdf, body_names=G1_BODY_NAMES, device=device)
+        self.device = device
+
+        split = "train" if train else "test"
+        with open(os.path.join(data_folder, f"{split}_g1_omomo_seq.p"), "rb") as f:
+            self.data_dict = pickle.load(f)
+
+        # Same enumeration as the SMPL dataset: stride window//4, drop stubs.
+        self.windows = []
+        for idx, entry in self.data_dict.items():
+            n = len(entry["qpos"])
+            for start in range(0, n, window // 4):
+                end = min(start + window, n)
+                if end - start < min_len:
+                    continue
+                self.windows.append((idx, start, end))
+
+        if stats is None and load_stats:
+            p = os.path.join(data_folder, STATS_NAME.format(window=window))
+            if not os.path.exists(p):
+                raise FileNotFoundError(f"{p}\nrun: python -m manip.g1.dataset --compute-stats")
+            with open(p, "rb") as f:
+                stats = pickle.load(f)
+        self.stats = stats
+        if stats is not None:
+            self.min = torch.as_tensor(stats["min"], dtype=torch.float32)
+            self.max = torch.as_tensor(stats["max"], dtype=torch.float32)
+            self.span = (self.max - self.min).clamp_min(1e-6)
+        self.passthrough = _passthrough_mask(R.REPR_DIM)
+
+    def __len__(self):
+        return len(self.windows)
+
+    def encode_window(self, idx, start, end):
+        """Canonicalised, unnormalised representation for one window."""
+        entry = self.data_dict[idx]
+        qpos = torch.from_numpy(entry["qpos"][start:end]).float().to(self.device)
+        contact = torch.from_numpy(entry["contact"][start:end]).float().to(self.device)
+        cano, yaw, offset = canonicalize_qpos(qpos)
+        return R.encode(cano, self.fk, contact=contact), yaw, offset
+
+    def normalize(self, x):
+        """-> [-1, 1] on the min-max dimensions, untouched on the rest."""
+        if self.stats is None:
+            raise RuntimeError("no normalisation statistics; run --compute-stats first")
+        lo, span = self.min.to(x.device), self.span.to(x.device)
+        out = 2.0 * (x - lo) / span - 1.0
+        return torch.where(self.passthrough.to(x.device), x, out)
+
+    def denormalize(self, x):
+        lo, span = self.min.to(x.device), self.span.to(x.device)
+        out = (x + 1.0) / 2.0 * span + lo
+        return torch.where(self.passthrough.to(x.device), x, out)
+
+    def __getitem__(self, i):
+        idx, start, end = self.windows[i]
+        entry = self.data_dict[idx]
+        x, yaw, offset = self.encode_window(idx, start, end)
+        actual = x.shape[0]
+
+        motion = self.normalize(x)
+        if actual < self.window:
+            pad = torch.zeros(self.window - actual, R.REPR_DIM, dtype=motion.dtype)
+            motion = torch.cat([motion, pad], dim=0)
+            x = torch.cat([x, pad.clone()], dim=0)
+
+        mask = torch.zeros(self.window, dtype=torch.float32)
+        mask[:actual] = 1.0
+
+        return {
+            "motion": motion,  # [window, 339] normalised
+            "ori_motion": x,  # [window, 339] canonicalised, unnormalised
+            "mask": mask,  # [window]
+            "seq_len": actual,
+            "seq_name": entry["seq_name"],
+            "obj_name": entry["object"],
+            "cano_yaw": yaw,
+            "cano_offset": offset,
+            "window_s_idx": start,
+            "window_e_idx": end,
+        }
+
+
+def compute_stats(data_folder, window=120, urdf=DEFAULT_URDF, device="cuda"):
+    """Per-dimension min/max/mean/std over every training window."""
+    ds = G1ObjectTrajDataset(
+        True, data_folder, window=window, urdf=urdf, load_stats=False, device=device
+    )
+
+    n = 0
+    lo = torch.full((R.REPR_DIM,), float("inf"), device=device)
+    hi = torch.full((R.REPR_DIM,), float("-inf"), device=device)
+    s1 = torch.zeros(R.REPR_DIM, dtype=torch.float64, device=device)
+    s2 = torch.zeros(R.REPR_DIM, dtype=torch.float64, device=device)
+
+    for i, (idx, start, end) in enumerate(ds.windows):
+        x, _, _ = ds.encode_window(idx, start, end)
+        lo = torch.minimum(lo, x.min(0).values)
+        hi = torch.maximum(hi, x.max(0).values)
+        s1 += x.double().sum(0)
+        s2 += (x.double() ** 2).sum(0)
+        n += x.shape[0]
+        if (i + 1) % 2000 == 0:
+            print(f"  {i + 1}/{len(ds.windows)} windows, {n} frames")
+
+    mean = (s1 / n).float()
+    std = ((s2 / n - (s1 / n) ** 2).clamp_min(0).sqrt()).float()
+    stats = {
+        "min": lo.cpu().numpy(),
+        "max": hi.cpu().numpy(),
+        "mean": mean.cpu().numpy(),
+        "std": std.cpu().numpy(),
+        "num_frames": n,
+        "num_windows": len(ds.windows),
+        "window": window,
+    }
+
+    out = os.path.join(data_folder, STATS_NAME.format(window=window))
+    with open(out, "wb") as f:
+        pickle.dump(stats, f)
+    print(f"\n{len(ds.windows)} windows, {n} frames -> {out}")
+
+    for name in ["OBJ_TRANS", "OBJ_ROT6D", "BODY_POS", "BODY_ROT6D", "JOINT_SIN", "JOINT_COS", "CONTACT"]:
+        sl = getattr(R, name)
+        print(f"  {name:11s} min {lo[sl].min():8.3f}  max {hi[sl].max():8.3f}  "
+              f"std {std[sl].mean():7.4f}")
+    return stats
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data-folder", default="./data/g1_omomo")
+    ap.add_argument("--window", type=int, default=120)
+    ap.add_argument("--compute-stats", action="store_true")
+    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    args = ap.parse_args()
+
+    if args.compute_stats:
+        compute_stats(args.data_folder, window=args.window, device=args.device)
+    else:
+        ds = G1ObjectTrajDataset(True, args.data_folder, window=args.window)
+        print(f"{len(ds)} windows over {len(ds.data_dict)} sequences")
+        b = ds[0]
+        for k, v in b.items():
+            print(f"  {k:14s} {tuple(v.shape) if torch.is_tensor(v) else v}")
