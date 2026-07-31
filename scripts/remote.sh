@@ -57,7 +57,13 @@ remote_sh() {
 cmd_sync() {
   echo "syncing $LOCAL -> $HOST:$REMOTE"
   ssh -o ConnectTimeout=15 "$HOST" "mkdir -p $REMOTE $LOGDIR"
-  rsync -az --delete --info=stats1 "${EXCLUDES[@]}" "$@" \
+  # -L dereferences symlinks into real files. Several model directories reach their
+  # meshes through a symlink to an absolute path under this workstation's home --
+  # holosoma/.../models/hu_d04/meshes -> /home/limx/.../HU_D04_description/meshes.
+  # Copied as a link it dangles on the server, and the failure is quiet: the URDF's 32
+  # mesh references resolve to nothing, Isaac Sim imports an articulation with no visual
+  # geometry, and the render comes out as an empty floor with a few marker dots.
+  rsync -azL --delete --info=stats1 "${EXCLUDES[@]}" "$@" \
     "$LOCAL/" "$HOST:$REMOTE/"
 }
 
