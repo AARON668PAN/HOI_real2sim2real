@@ -47,14 +47,15 @@ CONTACT = slice(JOINT_COS.stop, JOINT_COS.stop + 2)  # 337:339
 REPR_DIM = CONTACT.stop  # 339
 
 # Where the object's 7-D pose sits inside a retargeting qpos, MuJoCo layout.
-QPOS_OBJ = slice(7 + NUM_JOINTS, 7 + NUM_JOINTS + 7)  # 36:43
+QPOS_OBJ = slice(7 + NUM_JOINTS, 7 + NUM_JOINTS + 7)  # 36:43 (g1), 38:45 (hu_d04)
 
 
 def encode(qpos, fk, contact=None):
     """Retargeting `qpos` -> VLK representation.
 
     Args:
-        qpos: [T, 43] MuJoCo layout, [x,y,z, qw,qx,qy,qz, 29 joints, obj pos, obj quat].
+        qpos: [T, 7+NUM_JOINTS+7] MuJoCo layout,
+            [x,y,z, qw,qx,qy,qz, joints, obj pos, obj quat].
             Published-dataset files must be reordered first (see render_retarget.py).
         fk: a `G1ForwardKinematics` built over `G1_BODY_NAMES`.
         contact: [T, 2] wrist contact labels, or None to leave them zero.
@@ -62,8 +63,11 @@ def encode(qpos, fk, contact=None):
     Returns:
         [T, REPR_DIM]
     """
-    if qpos.shape[-1] != 43:
-        raise ValueError(f"expected 43-dim qpos with an object, got {qpos.shape[-1]}")
+    if qpos.shape[-1] != QPOS_OBJ.stop:
+        raise ValueError(
+            f"expected {QPOS_OBJ.stop}-dim qpos with an object "
+            f"({NUM_JOINTS} joints), got {qpos.shape[-1]}"
+        )
     if fk.num_bodies != NUM_BODIES:
         raise ValueError(f"fk must cover exactly {NUM_BODIES} bodies, has {fk.num_bodies}")
 
@@ -107,8 +111,8 @@ def decode(x):
     obj_trans = x[:, OBJ_TRANS]
     obj_rot = transforms.rotation_6d_to_matrix(x[:, OBJ_ROT6D])
 
-    qpos = x.new_zeros(T, 43)
-    qpos[:, 0:3] = body_pos[:, 0]  # pelvis is body 0
+    qpos = x.new_zeros(T, QPOS_OBJ.stop)
+    qpos[:, 0:3] = body_pos[:, 0]  # the root is body 0
     qpos[:, 3:7] = transforms.matrix_to_quaternion(body_rot[:, 0])  # wxyz
     qpos[:, 7 : 7 + NUM_JOINTS] = q
     qpos[:, QPOS_OBJ.start : QPOS_OBJ.start + 3] = obj_trans
@@ -138,22 +142,48 @@ def object_verts_world(qpos, rest_verts):
 
 
 def load_hand_points(assets_dir, num_points=512, seed=0, device="cpu", dtype=torch.float32):
-    """Sampled surface points of the two rubber hands, in their own link frames.
+    """Sampled hand-surface points in their own link frames.
 
-    Returns [2, num_points, 3], left then right, matching `G1_HAND_NAMES`.
+    Returns [2, num_points, 3], left then right, matching `HAND_NAMES`.
 
-    The full meshes have ~135k vertices each, which is far more than a contact test
-    needs; a fixed random subsample keeps it cheap and deterministic.
+    Where the robot ships hand meshes (the G1's rubber hands) the points are a fixed
+    random subsample of the vertices -- the full meshes have ~135k each, far more than a
+    contact test needs, and a fixed seed keeps it deterministic.
+
+    Where it does not, the spec asks for a sphere instead and the points are spread over
+    one of the given radius. HU_D04 is in that position: the hand meshes in its
+    description package belong to a different revision of the hand and are not drawn, so
+    its contact labels are an approximation of a hand-sized blob at the contact frame
+    rather than a measurement against real geometry.
     """
     import os
 
+    from manip.g1.robots import SPEC
+
+    cfg = SPEC["hand_points"]
     rng = np.random.default_rng(seed)
-    out = []
-    for name in ["left_rubber_hand.obj", "right_rubber_hand.obj"]:
-        v = load_rest_verts(os.path.join(assets_dir, name), device=device, dtype=dtype)
-        idx = rng.choice(len(v), size=min(num_points, len(v)), replace=False)
-        out.append(v[torch.as_tensor(np.sort(idx), device=device)])
-    return torch.stack(out, dim=0)
+
+    if cfg["kind"] == "mesh":
+        out = []
+        for name in cfg["files"]:
+            v = load_rest_verts(os.path.join(assets_dir, name), device=device, dtype=dtype)
+            idx = rng.choice(len(v), size=min(num_points, len(v)), replace=False)
+            out.append(v[torch.as_tensor(np.sort(idx), device=device)])
+        return torch.stack(out, dim=0)
+
+    if cfg["kind"] == "sphere":
+        # Fibonacci sphere: even coverage without clustering at the poles, which a naive
+        # uniform-angle sampling would give.
+        i = np.arange(num_points, dtype=np.float64) + 0.5
+        phi = np.arccos(1 - 2 * i / num_points)
+        theta = np.pi * (1 + 5 ** 0.5) * i
+        pts = np.stack([np.cos(theta) * np.sin(phi),
+                        np.sin(theta) * np.sin(phi),
+                        np.cos(phi)], axis=-1) * cfg["radius"]
+        p = torch.as_tensor(pts, device=device, dtype=dtype)
+        return torch.stack([p, p], dim=0)
+
+    raise ValueError(f"unknown hand_points kind: {cfg['kind']!r}")
 
 
 def hand_surface_distance(qpos, fk_hands, hand_points, rest_verts, chunk=32):
@@ -200,6 +230,10 @@ def load_rest_verts(mesh_path, device="cpu", dtype=torch.float32):
     Goes through trimesh's format loaders rather than `trimesh.load_mesh`, which builds
     a full `Trimesh` and computes vertex normals --- and trimesh 3.23.5's normal code
     calls `ndarray.ptp()`, removed in numpy 2. Only vertices are needed here anyway.
+
+    The loaders return one of two shapes depending on the trimesh version: a flat
+    kwargs dict with `vertices` (3.x), or `{"geometry": {name: kwargs}, "graph": ...}`
+    once the file is treated as a scene (4.x does this for largebox.obj). Handle both.
     """
     import os
 
@@ -213,4 +247,13 @@ def load_rest_verts(mesh_path, device="cpu", dtype=torch.float32):
 
     with open(mesh_path, "rb") as f:
         data = loader(f)
-    return torch.as_tensor(np.asarray(data["vertices"]), device=device, dtype=dtype)
+
+    if "vertices" in data:
+        verts = np.asarray(data["vertices"])
+    elif "geometry" in data:
+        parts = [np.asarray(kw["vertices"]) for kw in data["geometry"].values()]
+        verts = parts[0] if len(parts) == 1 else np.concatenate(parts, axis=0)
+    else:
+        raise ValueError(f"no vertices in {mesh_path} (loader returned {sorted(data)})")
+
+    return torch.as_tensor(verts, device=device, dtype=dtype)

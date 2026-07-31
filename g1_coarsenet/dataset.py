@@ -73,9 +73,10 @@ def canonicalize_qpos(qpos):
     out[:, 3:7] = transforms.matrix_to_quaternion(
         Rz @ transforms.quaternion_to_matrix(qpos[:, 3:7])
     )
-    out[:, 36:39] = (qpos[:, 36:39] - offset) @ Rz.T
-    out[:, 39:43] = transforms.matrix_to_quaternion(
-        Rz @ transforms.quaternion_to_matrix(qpos[:, 39:43])
+    o = R.QPOS_OBJ  # 36:43 (g1) / 38:45 (hu_d04)
+    out[:, o.start:o.start + 3] = (qpos[:, o.start:o.start + 3] - offset) @ Rz.T
+    out[:, o.start + 3:o.stop] = transforms.matrix_to_quaternion(
+        Rz @ transforms.quaternion_to_matrix(qpos[:, o.start + 3:o.stop])
     )
     # Joint angles (7:36) are untouched -- a rotation about gravity does not change them.
     return out, yaw, offset
@@ -94,9 +95,10 @@ def uncanonicalize_qpos(qpos, yaw, offset):
     out[:, 3:7] = transforms.matrix_to_quaternion(
         Rz @ transforms.quaternion_to_matrix(qpos[:, 3:7])
     )
-    out[:, 36:39] = qpos[:, 36:39] @ Rz.T + offset
-    out[:, 39:43] = transforms.matrix_to_quaternion(
-        Rz @ transforms.quaternion_to_matrix(qpos[:, 39:43])
+    o = R.QPOS_OBJ
+    out[:, o.start:o.start + 3] = qpos[:, o.start:o.start + 3] @ Rz.T + offset
+    out[:, o.start + 3:o.stop] = transforms.matrix_to_quaternion(
+        Rz @ transforms.quaternion_to_matrix(qpos[:, o.start + 3:o.stop])
     )
     return out
 
@@ -186,8 +188,8 @@ class G1ObjectTrajDataset(Dataset):
         mask[:actual] = 1.0
 
         return {
-            "motion": motion,  # [window, 339] normalised
-            "ori_motion": x,  # [window, 339] canonicalised, unnormalised
+            "motion": motion,  # [window, REPR_DIM] normalised
+            "ori_motion": x,  # [window, REPR_DIM] canonicalised, unnormalised
             "mask": mask,  # [window]
             "seq_len": actual,
             "seq_name": entry["seq_name"],

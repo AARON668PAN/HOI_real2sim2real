@@ -36,7 +36,7 @@ def diagnose(x, ds, model, tag):
     s, c = x[:, R.JOINT_SIN], x[:, R.JOINT_COS]
     unit = (s**2 + c**2).sqrt()
 
-    mj = mujoco.MjModel.from_xml_path(f"{MODELS}/g1_29dof.xml")
+    mj = mujoco.MjModel.from_xml_path(paths.G1_MJCF)
     lo = torch.from_numpy(mj.jnt_range[1:, 0]).float()
     hi = torch.from_numpy(mj.jnt_range[1:, 1]).float()
     over = ((q < lo) | (q > hi)).float().mean()
@@ -91,7 +91,7 @@ def main():
         print(f"  -> {p}")
 
     print(f"\nrender with:\n  python render_retarget.py --npz {args.out_dir}/sample_0.npz \\\n"
-          f"      --model {MODELS}/g1_29dof_w_largebox.xml --out sample_0.mp4")
+          f"      --model {paths.G1_MJCF_WITH_BOX} --out sample_0.mp4")
 
 
 if __name__ == "__main__":

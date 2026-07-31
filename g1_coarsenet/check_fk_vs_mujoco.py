@@ -36,8 +36,9 @@ def reorder_published_to_mujoco(q):
     """[qw,qx,qy,qz,x,y,z|...] -> MuJoCo [x,y,z,qw,qx,qy,qz|...]; see render_retarget.py."""
     out = q.copy()
     out[:, 0:3], out[:, 3:7] = q[:, 4:7], q[:, 0:4]
-    if q.shape[1] >= 43:
-        out[:, 36:39], out[:, 39:43] = q[:, 40:43], q[:, 36:40]
+    n = 7 + NUM_JOINTS
+    if q.shape[1] >= n + 7:
+        out[:, n:n + 3], out[:, n + 3:n + 7] = q[:, n + 4:n + 7], q[:, n:n + 4]
     return out
 
 
@@ -101,17 +102,17 @@ def main():
     args = ap.parse_args()
 
     body_names = G1_BODY_NAMES + G1_HAND_NAMES
-    model = mujoco.MjModel.from_xml_path(f"{MODELS}/g1_29dof.xml")
+    model = mujoco.MjModel.from_xml_path(paths.G1_MJCF)
     fk64 = G1ForwardKinematics(
-        f"{MODELS}/g1_29dof.urdf", body_names=body_names, dtype=torch.float64
+        paths.G1_URDF, body_names=body_names, dtype=torch.float64
     )
-    fk32 = G1ForwardKinematics(f"{MODELS}/g1_29dof.urdf", body_names=body_names)
+    fk32 = G1ForwardKinematics(paths.G1_URDF, body_names=body_names)
     print(f"FK bodies: {fk64.num_bodies}   MuJoCo nq: {model.nq}")
 
     results = []
 
     paths.check_dataset()
-    pub = reorder_published_to_mujoco(np.load(PUBLISHED_NPZ)["qpos"])[:, :36]
+    pub = reorder_published_to_mujoco(np.load(PUBLISHED_NPZ)["qpos"])[:, :7 + NUM_JOINTS]
 
     # Random poses: joint limits from the model, root anywhere, arbitrary orientation.
     rng = np.random.default_rng(args.seed)
@@ -132,7 +133,7 @@ def main():
     if os.path.exists(RAW_NPZ):
         # The solver's own output, before the published reordering -- worth covering
         # when it is around, since that is the layout preprocess_omomo reads.
-        cases.insert(0, ("raw retargeting output", np.load(RAW_NPZ)["qpos"][:, :36]))
+        cases.insert(0, ("raw retargeting output", np.load(RAW_NPZ)["qpos"][:, :7 + NUM_JOINTS]))
     else:
         print(f"\n(skipping raw retargeting output; not found at {RAW_NPZ})")
 

@@ -53,14 +53,54 @@ def reorder_published_to_mujoco(q):
     """[qw,qx,qy,qz,x,y,z|...] -> MuJoCo [x,y,z,qw,qx,qy,qz|...]; see render_retarget.py."""
     out = q.copy()
     out[:, 0:3], out[:, 3:7] = q[:, 4:7], q[:, 0:4]
-    if q.shape[1] >= 43:
-        out[:, 36:39], out[:, 39:43] = q[:, 40:43], q[:, 36:40]
+    obj = R.QPOS_OBJ  # 36:43 for the G1's 29 joints, 38:45 for HU_D04's 31
+    if q.shape[1] >= obj.stop:
+        out[:, obj.start:obj.start + 3] = q[:, obj.start + 4:obj.stop]
+        out[:, obj.start + 3:obj.stop] = q[:, obj.start:obj.start + 4]
     return out
+
+
+def detect_base_layout(qpos, tol=1e-3):
+    """"mujoco" ([x,y,z,quat]) or "published" ([quat,x,y,z]), read off the data itself.
+
+    Getting this wrong does not raise -- it silently translates the base by however far
+    the pelvis happens to be from the origin (~0.7 m in practice) and trains on that. So
+    it should not depend on the caller remembering a flag.
+
+    The quaternion block is the tell: a unit quaternion has norm 1 on every frame, and a
+    position triplet essentially never does. Checking both candidate slots also catches
+    the ambiguous case instead of guessing.
+    """
+    n_first = np.linalg.norm(qpos[:, 0:4], axis=1)   # published: quat leads
+    n_after = np.linalg.norm(qpos[:, 3:7], axis=1)   # mujoco: quat follows xyz
+    first_is_quat = bool(np.all(np.abs(n_first - 1.0) < tol))
+    after_is_quat = bool(np.all(np.abs(n_after - 1.0) < tol))
+    if after_is_quat and not first_is_quat:
+        return "mujoco"
+    if first_is_quat and not after_is_quat:
+        return "published"
+    raise ValueError(
+        "cannot tell the base layout from the data: |q[0:4]| in "
+        f"[{n_first.min():.4f}, {n_first.max():.4f}], |q[3:7]| in "
+        f"[{n_after.min():.4f}, {n_after.max():.4f}]. Exactly one of those should be 1.0 "
+        "on every frame. Pass --base-layout to state it explicitly."
+    )
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=f"{DATASET}/robot-object")
+    ap.add_argument(
+        "--base-layout",
+        choices=("auto", "mujoco", "published"),
+        default="auto",
+        help="field order of the base pose in the input npz. 'auto' (default) reads it "
+             "off the quaternion's unit norm per file, which is what you want: the "
+             "published OmniRetarget_Dataset stores [qw,qx,qy,qz,x,y,z] while our own "
+             "retargeting output is already MuJoCo's [x,y,z,qw,qx,qy,qz], and applying "
+             "the wrong one does not fail loudly -- it just moves the pelvis ~0.7 m and "
+             "trains on that. Override only to force a specific interpretation.",
+    )
     ap.add_argument("--out", default="./data/g1_omomo")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--contact-threshold", type=float, default=0.02)
@@ -81,7 +121,7 @@ def main():
     print(f"{len(files)} sequences from {args.src}")
 
     fk_hands = G1ForwardKinematics(
-        f"{MODELS}/g1_29dof.urdf", body_names=G1_HAND_NAMES, device=args.device
+        paths.G1_URDF, body_names=G1_HAND_NAMES, device=args.device
     )
     hand_points = R.load_hand_points(
         f"{MODELS}/assets", num_points=args.hand_points, device=args.device
@@ -109,7 +149,13 @@ def main():
         subject, obj_name, seq_id, variant = parse_name(stem)
 
         d = np.load(path)
-        qpos = reorder_published_to_mujoco(d["qpos"].astype(np.float32))
+        qpos = d["qpos"].astype(np.float32)
+        layout = detect_base_layout(qpos) if args.base_layout == "auto" else args.base_layout
+        if layout == "published":
+            qpos = reorder_published_to_mujoco(qpos)
+        if i == 0:
+            print(f"base layout: {layout}"
+                  + ("  (detected)" if args.base_layout == "auto" else "  (forced)"))
         fps = float(d["fps"])
 
         q = torch.from_numpy(qpos).to(args.device)
@@ -124,7 +170,8 @@ def main():
         # with an outstretched palm, and the G1's shorter rubber hand ends up short.
         # Lifting clips are never affected; every sequence that gets the box off the
         # floor has proper contact.
-        travel = float(np.linalg.norm(qpos[:, 36:38] - qpos[0, 36:38], axis=1).max())
+        xy = slice(R.QPOS_OBJ.start, R.QPOS_OBJ.start + 2)
+        travel = float(np.linalg.norm(qpos[:, xy] - qpos[0, xy], axis=1).max())
         if not args.keep_uncontacted and travel > args.move_threshold and not contact.any():
             dropped.append((stem, travel, float(dist.min())))
             continue
@@ -135,7 +182,7 @@ def main():
             "object": obj_name,
             "seq_id": seq_id,
             "variant": variant,
-            "qpos": qpos,  # [T,43] float32, MuJoCo layout
+            "qpos": qpos,  # [T, 7+NUM_JOINTS+7] float32, MuJoCo layout
             "contact": contact,  # [T,2] uint8, left/right
             "fps": fps,
         }

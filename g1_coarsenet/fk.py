@@ -1,13 +1,16 @@
-"""Differentiable forward kinematics for the Unitree G1 (29 DoF).
+"""Differentiable forward kinematics for a humanoid, selected by `R2SR_ROBOT`.
 
-This is the G1 counterpart of `quat_fk_torch()` in `manip/data/cano_traj_dataset.py`,
+This is the robot counterpart of `quat_fk_torch()` in `manip/data/cano_traj_dataset.py`,
 which walks the SMPL kintree. CoarseNet needs global body positions/rotations for its
 motion representation and for the FK loss (`--loss_w_fk`), but the OmniRetarget
 trajectories only store joint *angles* -- so everything global has to be FK'd here.
 
-Joint ordering: `pytorch_kinematics`' order over `g1_29dof.urdf` happens to match
-MuJoCo's qpos order over `g1_29dof.xml` exactly, so `joint_angles` can be sliced
-straight out of a retargeting `qpos` with no remapping. `from_qpos()` does that.
+Joint ordering: `JOINT_NAMES` is MuJoCo qpos order, which is the order retargeting data
+arrives in. `pytorch_kinematics` uses the URDF's own order instead. For the G1 the two
+coincide, so the original port sliced qpos straight into the chain. They do *not*
+coincide for HU_D04 -- MuJoCo places head yaw/pitch right after the waist while the URDF
+lists them last -- so a permutation is built at construction and applied on every call.
+Getting this wrong is silent: the arms would simply be fed the head's angles.
 
 Everything is differentiable w.r.t. both `joint_angles` and the root transform.
 """
@@ -19,80 +22,20 @@ import torch
 import torch.nn as nn
 from pytorch_kinematics.urdf_parser_py.xml_reflection import core as urdf_xml_core
 
-# Order is MuJoCo qpos order == URDF order, verified against g1_29dof.xml.
-G1_JOINT_NAMES = [
-    "left_hip_pitch_joint",
-    "left_hip_roll_joint",
-    "left_hip_yaw_joint",
-    "left_knee_joint",
-    "left_ankle_pitch_joint",
-    "left_ankle_roll_joint",
-    "right_hip_pitch_joint",
-    "right_hip_roll_joint",
-    "right_hip_yaw_joint",
-    "right_knee_joint",
-    "right_ankle_pitch_joint",
-    "right_ankle_roll_joint",
-    "waist_yaw_joint",
-    "waist_roll_joint",
-    "waist_pitch_joint",
-    "left_shoulder_pitch_joint",
-    "left_shoulder_roll_joint",
-    "left_shoulder_yaw_joint",
-    "left_elbow_joint",
-    "left_wrist_roll_joint",
-    "left_wrist_pitch_joint",
-    "left_wrist_yaw_joint",
-    "right_shoulder_pitch_joint",
-    "right_shoulder_roll_joint",
-    "right_shoulder_yaw_joint",
-    "right_elbow_joint",
-    "right_wrist_roll_joint",
-    "right_wrist_pitch_joint",
-    "right_wrist_yaw_joint",
-]
+from manip.g1.robots import SPEC
 
-# Root + the child link of each DoF: the direct analogue of SMPL's 24 joints, 30 total.
-# Listed explicitly because waist_pitch_joint's child is `torso_link`, not
-# `waist_pitch_link` -- the name substitution you'd expect does not hold.
-G1_BODY_NAMES = [
-    "pelvis",
-    "left_hip_pitch_link",
-    "left_hip_roll_link",
-    "left_hip_yaw_link",
-    "left_knee_link",
-    "left_ankle_pitch_link",
-    "left_ankle_roll_link",
-    "right_hip_pitch_link",
-    "right_hip_roll_link",
-    "right_hip_yaw_link",
-    "right_knee_link",
-    "right_ankle_pitch_link",
-    "right_ankle_roll_link",
-    "waist_yaw_link",
-    "waist_roll_link",
-    "torso_link",
-    "left_shoulder_pitch_link",
-    "left_shoulder_roll_link",
-    "left_shoulder_yaw_link",
-    "left_elbow_link",
-    "left_wrist_roll_link",
-    "left_wrist_pitch_link",
-    "left_wrist_yaw_link",
-    "right_shoulder_pitch_link",
-    "right_shoulder_roll_link",
-    "right_shoulder_yaw_link",
-    "right_elbow_link",
-    "right_wrist_roll_link",
-    "right_wrist_pitch_link",
-    "right_wrist_yaw_link",
-]
+# MuJoCo qpos order (see robots.py). The G1_* aliases keep every existing import site
+# working -- repr.py, dataset.py and the checkers all import them by those names.
+JOINT_NAMES = list(SPEC["joint_names"])
+BODY_NAMES = list(SPEC["body_names"])
+HAND_NAMES = list(SPEC["hand_names"])
+ROOT_BODY = SPEC["root_body"]
 
-# End effectors. Box interaction is driven by wrist placement, so geometric losses
-# usually want these on top of G1_BODY_NAMES.
-G1_HAND_NAMES = ["left_rubber_hand_link", "right_rubber_hand_link"]
+G1_JOINT_NAMES = JOINT_NAMES
+G1_BODY_NAMES = BODY_NAMES
+G1_HAND_NAMES = HAND_NAMES
 
-NUM_JOINTS = len(G1_JOINT_NAMES)
+NUM_JOINTS = len(JOINT_NAMES)
 
 
 def quat_wxyz_to_matrix(quat):
@@ -109,12 +52,12 @@ def quat_wxyz_to_matrix(quat):
     ).reshape(quat.shape[:-1] + (3, 3))
 
 
-class G1ForwardKinematics(nn.Module):
-    """FK over a G1 URDF, batched over arbitrary leading dimensions.
+class ForwardKinematics(nn.Module):
+    """FK over a robot URDF, batched over arbitrary leading dimensions.
 
     Args:
-        urdf_path: path to `g1_29dof.urdf`.
-        body_names: bodies to return, in order. Defaults to `G1_BODY_NAMES`.
+        urdf_path: path to the robot URDF.
+        body_names: bodies to return, in order. Defaults to `BODY_NAMES`.
     """
 
     def __init__(self, urdf_path, body_names=None, device="cpu", dtype=torch.float32):
@@ -134,14 +77,21 @@ class G1ForwardKinematics(nn.Module):
             urdf_xml_core.on_error = prev_on_error
 
         chain_joints = chain.get_joint_parameter_names()
-        if chain_joints != G1_JOINT_NAMES:
+        if sorted(chain_joints) != sorted(JOINT_NAMES):
             raise ValueError(
-                "URDF joint order does not match the expected MuJoCo qpos order.\n"
-                f"  urdf: {chain_joints}\n  expected: {G1_JOINT_NAMES}"
+                "URDF joints do not match the robot spec.\n"
+                f"  urdf: {chain_joints}\n  spec: {JOINT_NAMES}"
             )
+        # qpos order -> chain order. Identity for the G1; a real permutation for HU_D04.
+        self.register_buffer(
+            "qpos_to_chain",
+            torch.as_tensor([JOINT_NAMES.index(n) for n in chain_joints], dtype=torch.long),
+            persistent=False,
+        )
+        self.permuted = chain_joints != JOINT_NAMES
 
         self.chain = chain.to(device=device, dtype=dtype)
-        self.body_names = list(body_names) if body_names is not None else list(G1_BODY_NAMES)
+        self.body_names = list(body_names) if body_names is not None else list(BODY_NAMES)
 
         missing = [b for b in self.body_names if b not in chain.get_link_names()]
         if missing:
@@ -172,7 +122,7 @@ class G1ForwardKinematics(nn.Module):
         Args:
             root_pos: [..., 3] pelvis position in world.
             root_quat: [..., 4] pelvis orientation, scalar-first (w, x, y, z).
-            joint_angles: [..., 29] in `G1_JOINT_NAMES` order.
+            joint_angles: [..., NUM_JOINTS] in `JOINT_NAMES` (MuJoCo qpos) order.
 
         Returns:
             pos: [..., J, 3] world positions.
@@ -183,6 +133,7 @@ class G1ForwardKinematics(nn.Module):
             raise ValueError(f"expected {NUM_JOINTS} joint angles, got {joint_angles.shape[-1]}")
 
         th = joint_angles.reshape(-1, NUM_JOINTS).to(self.dtype)
+        th = th[:, self.qpos_to_chain]  # into the URDF's own joint order
         tf = self.chain.forward_kinematics(th)
 
         # [N, J, 4, 4] in the pelvis frame.
@@ -202,7 +153,7 @@ class G1ForwardKinematics(nn.Module):
         """FK straight off a retargeting `qpos` in MuJoCo layout.
 
         Args:
-            qpos: [..., >=36] laid out as [x, y, z, qw, qx, qy, qz, 29 joints, ...].
+            qpos: [..., >=7+NUM_JOINTS] as [x, y, z, qw, qx, qy, qz, joints, ...].
                 Trailing dims (e.g. the 7-D object pose) are ignored.
 
         Note:
@@ -217,3 +168,7 @@ class G1ForwardKinematics(nn.Module):
             qpos[..., 3:7],
             qpos[..., 7 : 7 + NUM_JOINTS],
         )
+
+
+# Backwards-compatible alias: the original port named this after the G1.
+G1ForwardKinematics = ForwardKinematics

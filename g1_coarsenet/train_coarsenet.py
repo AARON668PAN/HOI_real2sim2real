@@ -225,13 +225,15 @@ def main():
         step += 1
         if step % args.log_every == 0:
             extra = "  ".join(f"{k} {v.item():.4f}" for k, v in parts.items())
+            # flush: stdout is block-buffered when redirected to a file, so without this a
+            # backgrounded run looks silent for its whole duration even though it is fine.
             print(f"step {step:7d}   loss {sum(run) / len(run):.5f}   {extra}   "
-                  f"{(time.time() - t0) / step * 1000:.0f} ms/step")
+                  f"{(time.time() - t0) / step * 1000:.0f} ms/step", flush=True)
             run = []
         if step % args.save_every == 0 or step == args.steps:
             p = os.path.join(out_dir, "weights", f"model-{step}.pt")
             torch.save({"step": step, "model": model.state_dict(), "args": vars(args)}, p)
-            print(f"  saved {p}")
+            print(f"  saved {p}", flush=True)
 
     print(f"\ndone in {(time.time() - t0) / 60:.1f} min")
 

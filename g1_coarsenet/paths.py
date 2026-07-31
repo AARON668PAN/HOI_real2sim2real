@@ -19,19 +19,54 @@ _DEFAULT_ROOT = os.path.abspath(os.path.join(_THIS, "..", "..", ".."))
 
 ROOT = os.environ.get("R2SR_ROOT", _DEFAULT_ROOT)
 
+from manip.g1.robots import SPEC  # noqa: E402  (ROOT must be resolved first)
+
+# The model directory follows whichever robot R2SR_ROBOT selects. R2SR_G1_MODELS still
+# overrides it, so the original knob keeps working.
 G1_MODELS = os.environ.get(
     "R2SR_G1_MODELS",
-    os.path.join(ROOT, "holosoma/src/holosoma_retargeting/holosoma_retargeting/models/g1"),
+    os.path.join(ROOT, "holosoma/src/holosoma_retargeting/holosoma_retargeting/models",
+                 SPEC["model_dir"]),
 )
+MODELS = G1_MODELS
 OMNIRETARGET = os.environ.get("R2SR_OMNIRETARGET", os.path.join(ROOT, "data/OmniRetarget_Dataset"))
 RESULTS = os.environ.get("R2SR_RESULTS", os.path.join(ROOT, "results"))
 
-G1_URDF = os.path.join(G1_MODELS, "g1_29dof.urdf")
-G1_MJCF = os.path.join(G1_MODELS, "g1_29dof.xml")
-G1_MJCF_WITH_BOX = os.path.join(G1_MODELS, "g1_29dof_w_largebox.xml")
+G1_URDF = os.path.join(G1_MODELS, SPEC["urdf"])
+G1_MJCF = os.path.join(G1_MODELS, SPEC["mjcf"])
+G1_MJCF_WITH_BOX = os.path.join(G1_MODELS, SPEC["mjcf_with_object"].format(object="largebox"))
+URDF, MJCF = G1_URDF, G1_MJCF
+
+
+def mjcf_with(object_name):
+    """Scene file for the robot holding a given object."""
+    return os.path.join(G1_MODELS, SPEC["mjcf_with_object"].format(object=object_name))
 G1_ASSETS = os.path.join(G1_MODELS, "assets")
 
 ROBOT_OBJECT_DIR = os.path.join(OMNIRETARGET, "robot-object")
+# Where scripts/batch_retarget.py writes this robot's own trajectories.
+RETARGETED = os.environ.get(
+    "R2SR_RETARGETED", os.path.join(ROOT, f"data/{SPEC['model_dir']}_retargeted")
+)
+
+
+def default_sequence():
+    """One retargeted sequence for the checkers, plus whether it needs reordering.
+
+    The published OmniRetarget_Dataset only covers the G1, and its base pose is laid
+    out [qw,qx,qy,qz,x,y,z] -- the reverse of MuJoCo's. Anything we retarget ourselves
+    is already in MuJoCo order, so the flag travels with the path instead of being
+    assumed. Override with R2SR_CHECK_NPZ (treated as already MuJoCo-ordered).
+    """
+    env = os.environ.get("R2SR_CHECK_NPZ")
+    if env:
+        return env, False
+    local = os.path.join(RETARGETED, "largebox")
+    if os.path.isdir(local):
+        found = sorted(f for f in os.listdir(local) if f.endswith("_original.npz"))
+        if found:
+            return os.path.join(local, found[0]), False
+    return os.path.join(ROBOT_OBJECT_DIR, "sub3_largebox_003_original.npz"), True
 LARGEBOX_MESH = os.path.join(OMNIRETARGET, "models/largebox/largebox.obj")
 
 
@@ -49,8 +84,8 @@ def require(path, hint):
 def check_models():
     return require(
         G1_URDF,
-        "The G1 models ship with holosoma. Clone it next to hoifhli_release:\n"
-        "  git clone https://github.com/amazon-far/holosoma.git",
+        "Robot models live under holosoma. For the G1 they ship with the repo; for\n"
+        "HU_D04 run scripts/make_hu_d04_models.py to generate them.",
     )
 
 

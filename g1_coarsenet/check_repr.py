@@ -18,9 +18,9 @@ from manip.g1.fk import G1_BODY_NAMES, G1_HAND_NAMES, G1ForwardKinematics
 
 MODELS = paths.G1_MODELS
 LARGEBOX = paths.LARGEBOX_MESH
-# Any single retargeted sequence works; this one ships with the dataset. It comes in
-# the published field order, which is the reverse of MuJoCo's -- reorder before use.
-SEQ_NPZ = f"{paths.ROBOT_OBJECT_DIR}/sub3_largebox_003_original.npz"
+# Any single retargeted sequence works. Which one, and whether its base pose needs
+# reordering, depends on the robot -- see paths.default_sequence().
+SEQ_NPZ, SEQ_IS_PUBLISHED = paths.default_sequence()
 
 
 def check_round_trip(qpos, fk, contact):
@@ -37,9 +37,9 @@ def check_round_trip(qpos, fk, contact):
         ok &= err < tol
 
     # Exact: these values are copied through, not transformed.
-    report("joint angles", (out["joint_angles"] - qpos[:, 7:36]).abs().max().item(), 1e-12, "rad")
+    report("joint angles", (out["joint_angles"] - qpos[:, 7:7 + R.NUM_JOINTS]).abs().max().item(), 1e-12, "rad")
     report("root position", (out["qpos"][:, 0:3] - qpos[:, 0:3]).abs().max().item(), 1e-12, "m")
-    report("object position", (out["obj_trans"] - qpos[:, 36:39]).abs().max().item(), 1e-12, "m")
+    report("object position", (out["obj_trans"] - qpos[:, R.QPOS_OBJ.start:R.QPOS_OBJ.start + 3]).abs().max().item(), 1e-12, "m")
     report("p vs FK(q)", (fk.from_qpos(out["qpos"])[0] - out["body_pos"]).abs().max().item(), 1e-12, "m")
 
     # Looser: rebuilding a qpos means going matrix -> quaternion, and that conversion
@@ -47,7 +47,8 @@ def check_round_trip(qpos, fk, contact):
     # quaternion is ~2e-7 rad, i.e. a ten-thousandth of a degree.
     for name, a, b in [
         ("root quaternion", out["qpos"][:, 3:7], qpos[:, 3:7]),
-        ("object quaternion", out["qpos"][:, 39:43], qpos[:, 39:43]),
+        ("object quaternion", out["qpos"][:, R.QPOS_OBJ.start + 3:R.QPOS_OBJ.stop],
+         qpos[:, R.QPOS_OBJ.start + 3:R.QPOS_OBJ.stop]),
     ]:
         # Quaternions are sign-ambiguous, so compare through |dot|.
         report(name, (1.0 - (a * b).sum(-1).abs()).abs().max().item(), 1e-6)
@@ -85,14 +86,15 @@ def report_contact(qpos, dist, contact):
 
 
 def main():
-    urdf = f"{MODELS}/g1_29dof.urdf"
+    urdf = paths.G1_URDF
     fk = G1ForwardKinematics(urdf, body_names=G1_BODY_NAMES, dtype=torch.float64)
     fk_hands = G1ForwardKinematics(urdf, body_names=G1_HAND_NAMES, dtype=torch.float64)
 
-    paths.check_dataset()
-    qpos = torch.from_numpy(
-        reorder_published_to_mujoco(np.load(SEQ_NPZ)["qpos"].astype(np.float64))
-    )
+    if SEQ_IS_PUBLISHED:
+        paths.check_dataset()
+    raw = np.load(paths.require(SEQ_NPZ, "no retargeted sequence to check against"))
+    q = raw["qpos"].astype(np.float64)
+    qpos = torch.from_numpy(reorder_published_to_mujoco(q) if SEQ_IS_PUBLISHED else q)
     rest_verts = R.load_rest_verts(LARGEBOX, dtype=torch.float64)
     hand_points = R.load_hand_points(f"{MODELS}/assets", dtype=torch.float64)
 
