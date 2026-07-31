@@ -380,7 +380,7 @@ def augment_object_poses(
         #   ValueError: Expected last dimension of `angles` to match number of sequence
         #   axes specified, got 124.
         # (N, 1) is unambiguous on both. Same class of breakage as the torch semantics
-        # change recorded in patches/SETUP_RTX5090.md -- the code did not change, the
+        # change recorded in docs/rtx5090.md -- the code did not change, the
         # library's reading of it did.
         rotation = R.from_euler("z", rotation_list[:, None])
         object_quat = R.from_quat(object_poses[:, :4], scalar_first=True)

@@ -14,7 +14,7 @@ Split is by subject, which keeps every `_rot_N` / `_trans_N` augmentation of a s
 on the same side of the split as its `_original`.
 
 Usage:
-  python -m manip.g1.preprocess_omomo --out ./data/g1_omomo
+  python -m manip.coarsenet.preprocess_omomo --out ./data/g1_omomo
 """
 
 import argparse
@@ -27,12 +27,12 @@ import time
 import numpy as np
 import torch
 
-from manip.g1 import paths
-from manip.g1 import repr as R
-from manip.g1.fk import G1_HAND_NAMES, G1ForwardKinematics
+from manip.coarsenet import paths
+from manip.coarsenet import repr as R
+from manip.coarsenet.fk import HAND_NAMES, ForwardKinematics
 
 DATASET = paths.OMNIRETARGET
-MODELS = paths.G1_MODELS
+MODELS = paths.MODELS
 
 # Held out for evaluation. sub16 is the highest subject id present in robot-object,
 # matching how HLI holds out its top subject ids rather than splitting within a subject.
@@ -50,7 +50,7 @@ def parse_name(stem):
 
 
 def reorder_published_to_mujoco(q):
-    """[qw,qx,qy,qz,x,y,z|...] -> MuJoCo [x,y,z,qw,qx,qy,qz|...]; see render_retarget.py."""
+    """[qw,qx,qy,qz,x,y,z|...] -> MuJoCo [x,y,z,qw,qx,qy,qz|...]; see preprocess_omomo.py --base-layout."""
     out = q.copy()
     out[:, 0:3], out[:, 3:7] = q[:, 4:7], q[:, 0:4]
     obj = R.QPOS_OBJ  # 36:43 for the G1's 29 joints, 38:45 for HU_D04's 31
@@ -120,8 +120,8 @@ def main():
         raise SystemExit(f"no npz under {args.src}")
     print(f"{len(files)} sequences from {args.src}")
 
-    fk_hands = G1ForwardKinematics(
-        paths.G1_URDF, body_names=G1_HAND_NAMES, device=args.device
+    fk_hands = ForwardKinematics(
+        paths.URDF, body_names=HAND_NAMES, device=args.device
     )
     hand_points = R.load_hand_points(
         f"{MODELS}/assets", num_points=args.hand_points, device=args.device

@@ -22,18 +22,14 @@ import torch
 import torch.nn as nn
 from pytorch_kinematics.urdf_parser_py.xml_reflection import core as urdf_xml_core
 
-from manip.g1.robots import SPEC
+from manip.coarsenet.robots import SPEC
 
-# MuJoCo qpos order (see robots.py). The G1_* aliases keep every existing import site
-# working -- repr.py, dataset.py and the checkers all import them by those names.
+# MuJoCo qpos order (see robots.py).
 JOINT_NAMES = list(SPEC["joint_names"])
 BODY_NAMES = list(SPEC["body_names"])
 HAND_NAMES = list(SPEC["hand_names"])
 ROOT_BODY = SPEC["root_body"]
 
-G1_JOINT_NAMES = JOINT_NAMES
-G1_BODY_NAMES = BODY_NAMES
-G1_HAND_NAMES = HAND_NAMES
 
 NUM_JOINTS = len(JOINT_NAMES)
 
@@ -159,7 +155,7 @@ class ForwardKinematics(nn.Module):
         Note:
             Files from the published OmniRetarget_Dataset use the *opposite* base
             layout ([qw, qx, qy, qz, x, y, z]) and must be reordered first --- see
-            `render_retarget.py:reorder_published_to_mujoco`.
+            `preprocess_omomo.py:reorder_published_to_mujoco` (--base-layout).
         """
         if qpos.shape[-1] < 7 + NUM_JOINTS:
             raise ValueError(f"qpos needs at least {7 + NUM_JOINTS} dims, got {qpos.shape[-1]}")
@@ -168,7 +164,3 @@ class ForwardKinematics(nn.Module):
             qpos[..., 3:7],
             qpos[..., 7 : 7 + NUM_JOINTS],
         )
-
-
-# Backwards-compatible alias: the original port named this after the G1.
-G1ForwardKinematics = ForwardKinematics

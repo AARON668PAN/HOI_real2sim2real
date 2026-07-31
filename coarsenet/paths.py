@@ -1,53 +1,58 @@
-"""Where the G1 assets and the OmniRetarget data live.
+"""Where the robot assets and the OmniRetarget data live.
 
 Everything resolves relative to the project root --- the directory holding
 `hoifhli_release/`, `holosoma/` and `data/` --- so a clone works with no editing as
 long as the layout in the README is followed. Each path can be overridden with an
 environment variable when it is not.
 
-  R2SR_ROOT              project root (default: two levels above hoifhli_release)
-  R2SR_G1_MODELS         G1 URDF/MJCF/meshes
+  R2SR_ROBOT             which robot (default: hu_d04; see robots.py)
+  R2SR_ROOT              project root (default: three levels above this file)
+  R2SR_MODELS            robot URDF/MJCF/meshes
   R2SR_OMNIRETARGET      OmniRetarget_Dataset checkout
   R2SR_RESULTS           where generated trajectories and videos go
+  R2SR_RETARGETED        where scripts/batch_retarget.py writes trajectories
 """
 
 import os
 
 _THIS = os.path.dirname(os.path.abspath(__file__))
-# .../hoifhli_release/manip/g1/paths.py -> project root is four levels up.
+# .../hoifhli_release/manip/coarsenet/paths.py -> project root is three levels up.
 _DEFAULT_ROOT = os.path.abspath(os.path.join(_THIS, "..", "..", ".."))
 
 ROOT = os.environ.get("R2SR_ROOT", _DEFAULT_ROOT)
 
-from manip.g1.robots import SPEC  # noqa: E402  (ROOT must be resolved first)
+from manip.coarsenet.robots import SPEC  # noqa: E402  (ROOT must be resolved first)
 
-# The model directory follows whichever robot R2SR_ROBOT selects. R2SR_G1_MODELS still
-# overrides it, so the original knob keeps working.
-G1_MODELS = os.environ.get(
-    "R2SR_G1_MODELS",
-    os.path.join(ROOT, "holosoma/src/holosoma_retargeting/holosoma_retargeting/models",
-                 SPEC["model_dir"]),
+# The model directory follows whichever robot R2SR_ROBOT selects. R2SR_G1_MODELS is the
+# name this knob had while the port was G1-only; still honoured so old shells keep working.
+MODELS = os.environ.get(
+    "R2SR_MODELS",
+    os.environ.get(
+        "R2SR_G1_MODELS",
+        os.path.join(ROOT, "holosoma/src/holosoma_retargeting/holosoma_retargeting/models",
+                     SPEC["model_dir"]),
+    ),
 )
-MODELS = G1_MODELS
 OMNIRETARGET = os.environ.get("R2SR_OMNIRETARGET", os.path.join(ROOT, "data/OmniRetarget_Dataset"))
 RESULTS = os.environ.get("R2SR_RESULTS", os.path.join(ROOT, "results"))
 
-G1_URDF = os.path.join(G1_MODELS, SPEC["urdf"])
-G1_MJCF = os.path.join(G1_MODELS, SPEC["mjcf"])
-G1_MJCF_WITH_BOX = os.path.join(G1_MODELS, SPEC["mjcf_with_object"].format(object="largebox"))
-URDF, MJCF = G1_URDF, G1_MJCF
+URDF = os.path.join(MODELS, SPEC["urdf"])
+MJCF = os.path.join(MODELS, SPEC["mjcf"])
+MJCF_WITH_BOX = os.path.join(MODELS, SPEC["mjcf_with_object"].format(object="largebox"))
+ASSETS = os.path.join(MODELS, "assets")
 
 
 def mjcf_with(object_name):
     """Scene file for the robot holding a given object."""
-    return os.path.join(G1_MODELS, SPEC["mjcf_with_object"].format(object=object_name))
-G1_ASSETS = os.path.join(G1_MODELS, "assets")
+    return os.path.join(MODELS, SPEC["mjcf_with_object"].format(object=object_name))
+
 
 ROBOT_OBJECT_DIR = os.path.join(OMNIRETARGET, "robot-object")
 # Where scripts/batch_retarget.py writes this robot's own trajectories.
 RETARGETED = os.environ.get(
     "R2SR_RETARGETED", os.path.join(ROOT, f"data/{SPEC['model_dir']}_retargeted")
 )
+LARGEBOX_MESH = os.path.join(OMNIRETARGET, "models/largebox/largebox.obj")
 
 
 def default_sequence():
@@ -67,7 +72,6 @@ def default_sequence():
         if found:
             return os.path.join(local, found[0]), False
     return os.path.join(ROBOT_OBJECT_DIR, "sub3_largebox_003_original.npz"), True
-LARGEBOX_MESH = os.path.join(OMNIRETARGET, "models/largebox/largebox.obj")
 
 
 def require(path, hint):
@@ -76,16 +80,16 @@ def require(path, hint):
         raise SystemExit(
             f"missing: {path}\n{hint}\n"
             "Paths resolve from R2SR_ROOT (currently "
-            f"{ROOT}); see manip/g1/paths.py to override."
+            f"{ROOT}); see manip/coarsenet/paths.py to override."
         )
     return path
 
 
 def check_models():
     return require(
-        G1_URDF,
-        "Robot models live under holosoma. For the G1 they ship with the repo; for\n"
-        "HU_D04 run scripts/make_hu_d04_models.py to generate them.",
+        URDF,
+        "Robot models live under holosoma. For HU_D04 run\n"
+        "scripts/make_hu_d04_models.py to generate them; the G1's ship with holosoma.",
     )
 
 

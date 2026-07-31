@@ -33,13 +33,12 @@ have() { [ -f "$1" ] || { echo "!! source gone: $1"; return 1; }; }
 A=$ROOT/data/hu_d04_retargeted/largebox/sub3_largebox_003_original.npz
 have "$A" && add "$R --npz $A --object largebox --label sub3_largebox_003 --view body --out $VID/hu_d04_retarget_sub3_largebox_003.mp4"
 
-# The G1 reference has to come from the published dataset and the G1 scene, not from our
-# own retarget of the same sequence name -- the whole point of the clip is that it is not
-# ours. `render_traj.py` builds the scene path from the robot name, and G1's file is
-# `g1_29dof_w_*`, so this one goes through the older renderer that takes an explicit
-# --model, and needs --published because the HF files store the base quaternion first.
-B=$ROOT/data/OmniRetarget_Dataset/robot-object/sub10_largebox_000_original.npz
-have "$B" && add "python render_retarget.py --npz $B --published --width 520 --height 460 --model $PKG/models/g1/g1_29dof_w_largebox.xml --out $VID/real_sub10_largebox_000.mp4"
+# The published-G1 reference clip (real_sub10_largebox_000.mp4) can no longer be rebuilt
+# here. It needed the old root-level render_retarget.py, which took an explicit --model
+# so it could point at the G1 scene and a --published flag for the HF base layout;
+# render_traj.py derives the scene path from the robot name instead. The clip itself is
+# still in the archived report, and the renderer is in git history if it is ever needed.
+# Not worth re-adding a second renderer for one historical G1 comparison.
 
 D=$SCRATCH/pipeline/lb2_default/sub3_largebox_003_original.npz
 F=$SCRATCH/pipeline/lb2_footlock/sub3_largebox_003_original.npz

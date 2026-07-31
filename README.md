@@ -1,216 +1,291 @@
-# HOI real2sim2real — porting CoarseNet from SMPL to the Unitree G1
+# HOI real2sim2real — CoarseNet on the LimX HU_D04
 
-Reproduces the data-generation half of **VLK** (*Learning Humanoid Loco-Manipulation
-from Synthetic Interactions in Reconstructed Scenes*, 2026), appendix A.3:
+Reproduces the data-generation half of **VLK** (*Learning Humanoid Loco-Manipulation from
+Synthetic Interactions in Reconstructed Scenes*, 2026), appendix A.3 — but on the LimX
+HU_D04 rather than the Unitree G1 the paper uses:
 
 > We retain the Transformer-based denoising architecture, but adapt the motion
-> representation from SMPL-based human motion to the Unitree G1 humanoid. We also
-> introduce a G1-specific forward-kinematics loss.
+> representation from SMPL-based human motion to the humanoid. We also introduce a
+> robot-specific forward-kinematics loss.
 
-Two things run end to end here:
+Two halves run end to end:
 
-1. **Retargeting** — OMOMO human-object motion → G1 trajectories, via OmniRetarget.
-2. **Generation** — a diffusion model (CoarseNet) trained on those G1 trajectories,
-   sampling new robot + object motion.
+1. **Retargeting** — OMOMO human-object motion → HU_D04 trajectories, via OmniRetarget.
+   7379 clips over 13 objects and every subject.
+2. **Generation** — a diffusion model (CoarseNet) trained on those trajectories, sampling
+   new robot + object motion.
 
-Nothing in between is downloaded pre-baked: the dataset comes from HuggingFace, and the
-model is trained from scratch.
+Nothing is downloaded pre-baked: the dataset comes from HuggingFace, the models are
+generated from the robot description, and CoarseNet is trained from scratch.
 
-## What is actually in this repository
+## This repository is a hard fork — keep it private
 
-Only the port. The two upstream projects are cloned by the setup script rather than
-vendored — `hoifhli_release` ships no licence, and `holosoma` has its own.
+`holosoma/` and `hoifhli_release/` are **vendored**: their source is committed here and
+their upstream histories are gone. There is no ledger separating "our code" from
+"theirs", by choice — the port's core changes live inside holosoma, and maintaining that
+ledger cost more than it was worth.
+
+| directory | upstream | forked at | licence |
+| --- | --- | --- | --- |
+| `holosoma/` | [amazon-far/holosoma](https://github.com/amazon-far/holosoma) | `5b61d5768bc8e44710e2983db6263e174193981c` | Apache 2.0 (`holosoma/LICENSE`) |
+| `hoifhli_release/` | [zhenkirito123/hoifhli_release](https://github.com/zhenkirito123/hoifhli_release) | `2f16006d249acff0e79ec3429a993c086ccc54d4` | **none — all rights reserved** |
+
+**hoifhli_release ships no LICENSE**, which by default means all rights reserved. This
+repository must stay **private** until that changes. Making it public would need
+`hoifhli_release/` split back out into a clone-and-patch step, or a licence from its
+authors.
+
+To see what we changed, clone pristine upstream and diff:
+
+```bash
+git clone https://github.com/amazon-far/holosoma /tmp/hs
+git -C /tmp/hs checkout 5b61d5768bc8e44710e2983db6263e174193981c
+diff -ru /tmp/hs/src holosoma/src | less
+```
+
+## Layout
 
 ```
-g1_coarsenet/            the port (symlinked to hoifhli_release/manip/g1 by setup.sh)
+coarsenet/               the CoarseNet port (symlinked to hoifhli_release/manip/coarsenet)
+  robots.py              per-robot specs; R2SR_ROBOT selects, default hu_d04
   paths.py               where models and data live; all overridable by env var
-  fk.py                  differentiable G1 forward kinematics (29 DoF)
+  fk.py                  differentiable forward kinematics, robot-agnostic
   repr.py                the [p, R, sin q, cos q] representation, encode/decode
   dataset.py             windowing, canonicalisation, normalisation statistics
-  preprocess_omomo.py    OmniRetarget npz -> training pickles, with contact labels
+  preprocess_omomo.py    retargeted npz -> training pickles, with contact labels
   train_coarsenet.py     the diffusion trainer
   sample_coarsenet.py    sampling + validity diagnostics
   check_fk_vs_mujoco.py  FK correctness against mj_forward
   check_repr.py          representation round-trip
-patches/                 what had to change upstream to run on an RTX 5090
-render_retarget.py       play a G1 trajectory back to mp4 with MuJoCo
-scripts/setup.sh         clone upstream, link the port, fetch the dataset
+scripts/                 the pipeline: model generation, retargeting, post-IK,
+                         measurement, rendering  (see scripts/setup.sh for the order)
+models/                  HU_D04 robot description (URDF/MJCF/meshes)
+docs/rtx5090.md          why the upstream env pins cannot work on Blackwell
+openResult -> …          symlink to the acceptance workspace (see below)
 ```
+
+`openResult` and `openResults` are symlinks into `/home/limx/Weekly_report/openResult`,
+where the acceptance standard and this project's verdicts live. Both are gitignored —
+they point at machine-local paths.
 
 ## Setup
 
 ```bash
-git clone git@github.com:AARON668PAN/HOI_real2sim2real.git
-cd HOI_real2sim2real
-bash scripts/setup.sh          # clones upstream, applies patches, downloads ~773 MB
+bash scripts/setup.sh     # generates models, links coarsenet, fetches the dataset (~773 MB)
 ```
 
-Two conda environments, because their dependency sets conflict:
+One conda environment, `hoi`, does everything — retargeting, training and rendering:
 
-| env | for | key packages |
-|---|---|---|
-| `hsretarget` | retargeting, **and all rendering** | `holosoma_retargeting`, mujoco |
-| `hoifhli` | CoarseNet training | torch 2.7.1+cu128, pytorch3d, pytorch_kinematics, mujoco |
-
-`hoifhli` is the harder one — pytorch3d has to be built from source, and on Blackwell
-GPUs the upstream pins do not work at all. [patches/SETUP_RTX5090.md](patches/SETUP_RTX5090.md)
-records every change that was needed and why.
+```
+mujoco 3.11.0 · torch 2.7.1+cu128 · pytorch_kinematics · holosoma_retargeting
+```
 
 The training path additionally needs `human_body_prior`, `bps_torch` and `joblib`: it
-imports the upstream denoising architecture, and that module chain reaches
-`manip/data/cano_traj_dataset.py`, which pulls them in at import time. It does **not**
-need TorchSDF, moviepy, psbody or the SMPL-X model files — those belong to the grasp and
-finger stages, which this port does not touch.
+imports the upstream denoising architecture, whose module chain reaches
+`manip/data/cano_traj_dataset.py`. It does **not** need TorchSDF, moviepy, psbody or the
+SMPL-X model files — those belong to the grasp and finger stages, which this port does
+not touch.
 
-Paths resolve from the repository root. Override with `R2SR_ROOT`, `R2SR_G1_MODELS`,
-`R2SR_OMNIRETARGET`, `R2SR_RESULTS` if your layout differs.
+On Blackwell (RTX 5090, `sm_120`) the upstream pins do not work at all — PyTorch 2.7 via
+CUDA 12.8 is the floor, which forces Python ≥ 3.9 and a pytorch3d rebuild.
+[docs/rtx5090.md](docs/rtx5090.md) records every change and why.
 
-## Path 1 — retargeting OMOMO to the G1
+Paths resolve from the repository root. Override with `R2SR_ROOT`, `R2SR_MODELS`,
+`R2SR_OMNIRETARGET`, `R2SR_RETARGETED`, `R2SR_RESULTS`.
 
-```bash
-conda activate hsretarget
-cd holosoma/src/holosoma_retargeting/holosoma_retargeting
-
-# one sequence
-python examples/robot_retarget.py --data_path demo_data/OMOMO_new \
-    --task-type object_interaction --task-name sub3_largebox_003 --data_format smplh
-
-# the whole set, with the rotation/translation augmentations
-python examples/parallel_robot_retarget.py --data-dir demo_data/OMOMO_new \
-    --task-type object_interaction --data_format smplh \
-    --save_dir <out> --task-config.object-name largebox --augmentation
-
-# scoring
-python evaluation/eval_retargeting.py --res_dir <out> \
-    --data_dir demo_data/OMOMO_new --data_type robot_object
-```
-
-Render any result:
+## Path 1 — retargeting OMOMO to HU_D04
 
 ```bash
-python render_retarget.py --npz <file>.npz \
-    --model holosoma/.../models/g1/g1_29dof_w_largebox.xml --out out.mp4
-# files straight from the HuggingFace dataset need --published as well
+conda activate hoi
+python scripts/make_hu_d04_models.py     # robot + 13 object scenes, MJCF
+python scripts/make_object_assets.py
+
+bash scripts/retarget_all.sh             # the whole corpus, staged; ~4 h for originals
 ```
+
+Or one object at a time:
+
+```bash
+python scripts/batch_retarget.py --objects largebox --max-workers 20
+python scripts/batch_postprocess_ik.py --root data/hu_d04_retargeted \
+    --objects floorlamp clothesstand tripod --workers 20
+```
+
+### What had to change in the solver
+
+Three changes, each settled by measurement rather than argument. `scripts/traj_metrics.py`
+is the single implementation of every quantity below.
+
+**Floor contact.** Upstream's non-penetration constraint is incremental
+(`J·dq ≥ −phi − tol`) — it only asks that each step improve, so linearisation residual
+accumulates and the feet sink anyway. Replaced with a one-sided lower bound on absolute
+floor height for the six sole contact frames.
+
+| config | sole depth | peak lift | support slide | ankle jitter |
+| --- | --- | --- | --- | --- |
+| upstream default | −4.12 cm | 6.36 cm | 593 cm | 51.8 mrad |
+| upstream two-sided pin | −0.50 cm | **0.51 cm** ❌ | **1313 cm** ❌ | 20.7 mrad |
+| **one-sided bound** | **−0.50 cm** | **6.18 cm** | 624 cm | 29.4 mrad |
+
+The one-sided part is the whole point: the two-sided pin also zeroes penetration, but it
+pins the feet down — peak lift collapses and sliding doubles. That is not a fixed gait,
+it is a forbidden one. −0.50 cm is exactly the solver tolerance (`5e-3`), so the
+constraint is binding rather than coincidentally satisfied.
+
+**Hand contact needs IK, not a cost.** The interaction-mesh objective matches Laplacian
+coordinates — each vertex against its neighbours' weighted centroid — and has **no
+absolute position term for any vertex**. End-effector placement is a by-product, which is
+why hands sat 6–12 cm short with per-object differences that looked meaningful and were
+not. With the body frozen and wrists clamped, pure IK reaches 0.0 cm on the same frames:
+the target was always reachable, the solver was simply never asked. So the fix goes
+*after* the QP (`scripts/postprocess_ik.py`, arm DOFs only, lexicographic priority).
+Hand-to-target 11.66 → 0.0004 cm; foot metrics come out bit-identical.
+
+Adding a hand-position cost to the objective instead was tried and made jitter 4× worse.
+
+**Wrists stay clamped.** Freeing them looked right by the metric first used (fraction of
+time against the limit) and was wrong by the one that matters — hand jitter measures
+39.5 mrad clamped, 77.1 free, 150.5 free-with-hand-cost. The numbers are in the comment
+in `holosoma/.../config_types/robot.py` so the experiment is not repeated.
 
 ### The field-order trap
 
 The retargeter's own output uses MuJoCo's freejoint convention:
 
 ```
-[x, y, z, qw, qx, qy, qz, ...29 joints..., object]
+[x, y, z, qw, qx, qy, qz, ...31 joints..., object]
 ```
 
 while the published dataset's README documents the reverse:
 
 ```
-[qw, qx, qy, qz, x, y, z, ...29 joints..., object]
+[qw, qx, qy, qz, x, y, z, ...joints..., object]
 ```
 
 Reading one as the other silently puts the pelvis 0.7 m underground and looks exactly
-like a diverged solve. `--published` in `render_retarget.py` does the reordering, and
-`preprocess_omomo.py` applies it on the way in.
+like a diverged solve. `preprocess_omomo.py --base-layout auto` detects which is which by
+testing where the unit-norm slice is — only the quaternion has norm 1.
 
-## Path 2 — training CoarseNet on G1 data
+### Rendering and measurement
 
 ```bash
-conda activate hoifhli
-cd hoifhli_release
-
-python -m manip.g1.check_fk_vs_mujoco       # FK vs mj_forward, should print ALL PASS
-python -m manip.g1.check_repr               # representation round-trip, should PASS
-
-python -m manip.g1.preprocess_omomo --out ./data/g1_omomo    # ~90 s on a GPU
-python -m manip.g1.dataset --compute-stats                   # normalisation statistics
-
-# sanity run: overfit a handful of lifting windows, loss should fall to ~0.02
-python -m manip.g1.train_coarsenet --min-lift 0.4 --overfit 32 --steps 5000 \
-    --log-every 500 --exp-name g1_cnet_lift
-
-python -m manip.g1.sample_coarsenet --ckpt experiments/g1_cnet_lift/weights/model-5000.pt
-
-# render the samples -- in hsretarget, not hoifhli (see below)
-conda activate hsretarget
-python render_retarget.py --npz results/g1_generated/sample_0.npz \
-    --model holosoma/.../models/g1/g1_29dof_w_largebox.xml --out sample_0.mp4
+python scripts/render_traj.py --npz a.npz --npz b.npz --label before --label after \
+    --object largebox --view feet --foot-markers --out cmp.mp4
+python scripts/traj_metrics.py --npz a.npz --object largebox
 ```
 
-Rendering has to happen in `hsretarget`. In `hoifhli`, pyopengl and mujoco's EGL backend
-disagree (`module 'OpenGL.EGL' has no attribute 'EGLDeviceEXT'`); fixing it there risks
-the CUDA extensions that env exists for, so the split is deliberate.
+`--view feet|hands|body` matters: a 3.5 m whole-body shot cannot show a 1.5 cm
+penetration. Stills lie about motion generally — foot contact, hand tracking and jitter
+all look fine in a frame that plays wrong.
+
+Read `hand_surface`, not `hand_gap`: this robot's description bakes an open hand into
+`*_wrist_roll_link`, a 26.2 cm mesh, and the frame retargeting maps `L_Wrist` onto sits
+5.8 cm along it — 17.5 cm short of the fingertips. Measured from there, a hand touching a
+box reads as 5 cm away.
+
+## Path 2 — training CoarseNet
+
+```bash
+conda activate hoi
+cd hoifhli_release
+
+python -m manip.coarsenet.check_fk_vs_mujoco   # FK vs mj_forward, should print ALL PASS
+python -m manip.coarsenet.check_repr           # representation round-trip
+
+python -m manip.coarsenet.preprocess_omomo --out ./data/hu_d04_omomo
+python -m manip.coarsenet.dataset --compute-stats
+
+python -m manip.coarsenet.train_coarsenet --exp-name hu_d04_uncond
+python -m manip.coarsenet.sample_coarsenet \
+    --ckpt experiments/hu_d04_uncond/weights/model-20000.pt \
+    --data-folder ./data/hu_d04_omomo
+```
+
+`--data-folder` is not optional in practice: it defaults to the G1 set, which is 43 wide
+against HU_D04's 45 and fails in a way that looks like a bad checkpoint.
 
 ### The representation
 
-339 dimensions per frame, ordered to mirror the SMPL layout CoarseNet already uses, so
-the upstream slicing stays structurally recognisable:
+361 dimensions per frame, ordered to mirror the SMPL layout CoarseNet already uses so the
+upstream slicing stays structurally recognisable:
 
 ```
 [  0:  3]  object translation
-[  3:  9]  object rotation, 6D          (VLK uses 6D where SMPL CoarseNet used a 3x3)
-[  9: 99]  30 body positions
-[ 99:279]  30 body rotations, 6D
-[279:308]  sin(q), 29 joints
-[308:337]  cos(q), 29 joints
-[337:339]  wrist contact labels
+[  3:  9]  object rotation, 6D        (VLK uses 6D where SMPL CoarseNet used a 3x3)
+[  9:105]  32 body positions
+[105:297]  32 body rotations, 6D
+[297:328]  sin(q), 31 joints
+[328:359]  cos(q), 31 joints
+[359:361]  wrist contact labels
 ```
 
 `p` and `R` are redundant — FK of `q` determines them. That is deliberate: the geometric
-losses want explicit global positions to act on, and the FK loss (`--loss-w-fk`) is what
-keeps the two halves from drifting apart. Joint angles travel as `(sin, cos)` so the
-network never sees the wrap-around at ±π.
+losses want explicit global positions to act on, and the FK loss (`--loss-w-fk`) keeps
+the two halves from drifting apart. Joint angles travel as `(sin, cos)` so the network
+never sees the wrap-around at ±π.
 
 The architecture is unchanged from CoarseNet: `d_model=512`, 4 decoder layers, 4 heads,
-`d_k=d_v=256`. Layer-for-layer the 10.6M-parameter transformer backbone is identical to
-the released `cnet_release` checkpoint; only the input/output projections differ, because
-the representation is 339-D instead of 220-D and the condition channels are not wired up
-yet.
+`d_k=d_v=256`. Only the input/output projections differ, because the representation is
+361-D and the condition channels are not wired up yet.
 
-### Data quality: 51 source sequences are dropped
+### Robot selection
 
-`preprocess_omomo.py` discards sequences where the box travels across the floor while
-neither hand ever comes within 2 cm of it. That is 51 of 312 source sequences (296 files
-once augmentations are counted).
+`R2SR_ROBOT` picks the robot; everything downstream derives its dimensions from
+`robots.py`, so `REPR_DIM` and the qpos layout follow automatically. The default is
+`hu_d04`. `R2SR_ROBOT=g1` restores the original port — verified still working, 29 joints.
 
-They are not a retargeting bug and not evenly spread: **every one is a floor-slide clip,
-and no lifting sequence is affected.** A human pushing a box does it with an outstretched
-palm — the SMPL wrist joint is already 5–6 cm from the surface — and the G1's shorter
-rubber hand cannot close that gap. Sequences where the box leaves the floor are carried
-by squeezing it between both hands, which is geometrically reachable; across the 262 kept
-sequences the median hand-box gap is 0.1 cm.
+## Acceptance
 
-Keeping them would teach a generative model that boxes follow hands from 5 cm away.
-`--keep-uncontacted` keeps them if you want to see for yourself.
+Verdicts live in the openResult workspace, not in this README:
 
-Note that OmniRetarget's own `contact_preservation` metric scores these sequences
-perfectly: it tests whether a wrist is within a 0.28 m ball in the object's local frame,
-which is far looser than actual contact.
+```bash
+conda activate hoi
+cd openResult/projects/HOI_real2sim2real/build && python dataset.py
+cd ../../.. && python openresult.py check
+```
+
+The standard (declare thresholds before measuring, state coverage, keep unverified items
+visible) is in `openResult/README.md`.
+
+**Current verdict: fail, 4/5.** Foot penetration, ankle jitter and both hand-contact
+criteria pass on all 13 objects. Peak foot lift fails on `largetable`: 6 of 6 sampled
+clips lift ≤ 2.8 cm while sliding 3.5–4.9 m, where every other object lifts 2.7–8.1 cm.
+Not yet characterised — it may come from the human data (carrying a large table alone
+does mean shuffling) rather than from retargeting; the source sequences have not been
+compared. Until that is settled, `largetable` is not suitable for learning gait.
 
 ## Status
 
-Working and verified: FK (agrees with MuJoCo to the precision the URDF and MJCF agree
-with each other), the representation (lossless round-trip), preprocessing, the dataset,
-the trainer, sampling, rendering.
+Working and verified: model generation, retargeting across all 13 objects, the floor
+constraint, arm post-IK, FK (agrees with MuJoCo to the precision the URDF and MJCF agree
+with each other), the representation (lossless round-trip), preprocessing, the trainer,
+sampling, rendering, measurement.
 
-Not done yet:
+Not done:
 
-- Full-scale training. Everything so far is overfitting a few dozen windows to prove the
-  pipeline; the model reproduces the training distribution's average rather than
-  generating varied motion.
-- Conditioning. BPS object geometry, CLIP text, waypoints, and the initial-state mask are
-  all switched off — `TransformerDiffusionModel` is fed a zero-width condition channel.
-- The contact and penetration losses, and CHOIS's sampling-time guidance. Without them
-  nothing stops the box intersecting the torso.
-- Objects other than `largebox`. The published `robot-object` split only covers that one;
-  the other 12 OMOMO objects would need retargeting first.
+- **The floor constraint is not learned.** Generated samples sit −1.5 to −3.0 cm through
+  the ground where training data is at −0.50. Expected rather than a bug to chase in the
+  loss: the constraint lives in the solver and never entered the data representation. An
+  FK loss will not fix it — the constraint has to be expressed where the model can see it.
+- **Memorising, not generalising.** 162 windows, loss flat after 16k steps. Needs the full
+  corpus and cross-subject splits.
+- **Conditioning.** BPS object geometry, CLIP text, waypoints and the initial-state mask
+  are all off; `TransformerDiffusionModel` is fed a zero-width condition channel.
+- **Contact and penetration losses**, and CHOIS's sampling-time guidance. Without them
+  nothing stops the object intersecting the torso.
+- **Self-collision in post-IK.** Nothing observed puts an arm through the torso, but
+  nothing prevents it either.
+- **Scene-initialised generation** — given a box pose and a robot pose, generate a plausible
+  carry. This is the project's actual target form.
+- **Augmentation is 2/13 objects.** largebox and tripod only; ~25 h to finish the rest.
 
 ## Credits
 
 - **CHOIS** — Li et al., *Controllable Human-Object Interaction Synthesis*, ECCV 2024
-- **HLI** — *Human-Object Interaction from Human-Level Instructions*, 2025 —
-  [zhenkirito123/hoifhli_release](https://github.com/zhenkirito123/hoifhli_release)
+- **HLI** — *Human-Object Interaction from Human-Level Instructions*, 2025
 - **OmniRetarget / holosoma** — [amazon-far/holosoma](https://github.com/amazon-far/holosoma),
   [dataset](https://huggingface.co/datasets/omniretarget/OmniRetarget_Dataset)
 - **VLK** — *Learning Humanoid Loco-Manipulation from Synthetic Interactions in
   Reconstructed Scenes*, 2026
 
-Upstream code is under its own licences; this repository only contains the G1 port.
+Vendored upstream code remains under its own licences; see the table at the top.

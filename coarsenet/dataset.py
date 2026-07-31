@@ -15,7 +15,7 @@ Two differences from the SMPL version worth knowing:
   * the floor is z = 0 here, not y = 0.
 
 Build the normalisation statistics before first use:
-    python -m manip.g1.dataset --compute-stats
+    python -m manip.coarsenet.dataset --compute-stats
 """
 
 import argparse
@@ -27,12 +27,12 @@ import pytorch3d.transforms as transforms
 import torch
 from torch.utils.data import Dataset
 
-from manip.g1 import paths
-from manip.g1 import repr as R
-from manip.g1.fk import G1_BODY_NAMES, NUM_JOINTS, G1ForwardKinematics
+from manip.coarsenet import paths
+from manip.coarsenet import repr as R
+from manip.coarsenet.fk import BODY_NAMES, NUM_JOINTS, ForwardKinematics
 
-MODELS = paths.G1_MODELS
-DEFAULT_URDF = paths.G1_URDF
+MODELS = paths.MODELS
+DEFAULT_URDF = paths.URDF
 STATS_NAME = "g1_min_max_mean_std_window_{window}.p"
 
 # Dimensions that are already bounded and meaningful on their own scale. Min-max
@@ -118,7 +118,7 @@ class G1ObjectTrajDataset(Dataset):
         self.train = train
         self.window = window
         self.data_folder = data_folder
-        self.fk = G1ForwardKinematics(urdf, body_names=G1_BODY_NAMES, device=device)
+        self.fk = ForwardKinematics(urdf, body_names=BODY_NAMES, device=device)
         self.device = device
 
         split = "train" if train else "test"
@@ -138,7 +138,7 @@ class G1ObjectTrajDataset(Dataset):
         if stats is None and load_stats:
             p = os.path.join(data_folder, STATS_NAME.format(window=window))
             if not os.path.exists(p):
-                raise FileNotFoundError(f"{p}\nrun: python -m manip.g1.dataset --compute-stats")
+                raise FileNotFoundError(f"{p}\nrun: python -m manip.coarsenet.dataset --compute-stats")
             with open(p, "rb") as f:
                 stats = pickle.load(f)
         self.stats = stats

@@ -1,9 +1,9 @@
 """Render retargeted trajectories to mp4 -- one panel per input, side by side.
 
-This supersedes the root-level `render_retarget.py`, which could only draw one
-trajectory from one angle. Comparing configurations is the whole point of most renders
-here, and the questions that keep coming up are all local: does a foot go under the
-floor, does the hand reach the object, does the ankle chatter. So:
+This replaced an earlier single-trajectory, single-angle renderer. Comparing
+configurations is the whole point of most renders here, and the questions that keep
+coming up are all local: does a foot go under the floor, does the hand reach the object,
+does the ankle chatter. So:
 
 * `--npz` repeats. Panels are stacked horizontally and share a frame index, which is
   what makes a before/after readable at all.

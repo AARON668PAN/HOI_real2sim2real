@@ -7,10 +7,10 @@ to emit any 339 numbers and most of them do not describe a pose:
   * the predicted body positions have to agree with FK of the predicted joint angles
     --- the over-complete representation's whole risk is these two drifting apart
 
-Output npz drops straight into render_retarget.py.
+Output npz drops straight into scripts/render_traj.py.
 
 Usage:
-  python -m manip.g1.sample_coarsenet --ckpt experiments/g1_cnet_overfit/weights/model-4000.pt
+  python -m manip.coarsenet.sample_coarsenet --ckpt experiments/g1_cnet_overfit/weights/model-4000.pt
 """
 
 import argparse
@@ -21,11 +21,11 @@ import numpy as np
 import pytorch3d.transforms as transforms
 import torch
 
-from manip.g1 import paths
-from manip.g1 import repr as R
-from manip.g1.dataset import DEFAULT_URDF, MODELS, G1ObjectTrajDataset
-from manip.g1.fk import NUM_JOINTS
-from manip.g1.train_coarsenet import G1CoarseNet
+from manip.coarsenet import paths
+from manip.coarsenet import repr as R
+from manip.coarsenet.dataset import DEFAULT_URDF, MODELS, G1ObjectTrajDataset
+from manip.coarsenet.fk import NUM_JOINTS
+from manip.coarsenet.train_coarsenet import G1CoarseNet
 
 
 def diagnose(x, ds, model, tag):
@@ -36,7 +36,7 @@ def diagnose(x, ds, model, tag):
     s, c = x[:, R.JOINT_SIN], x[:, R.JOINT_COS]
     unit = (s**2 + c**2).sqrt()
 
-    mj = mujoco.MjModel.from_xml_path(paths.G1_MJCF)
+    mj = mujoco.MjModel.from_xml_path(paths.MJCF)
     lo = torch.from_numpy(mj.jnt_range[1:, 0]).float()
     hi = torch.from_numpy(mj.jnt_range[1:, 1]).float()
     over = ((q < lo) | (q > hi)).float().mean()
@@ -90,8 +90,8 @@ def main():
         np.savez(p, qpos=out["qpos"].numpy().astype(np.float32), fps=np.float32(args.fps))
         print(f"  -> {p}")
 
-    print(f"\nrender with:\n  python render_retarget.py --npz {args.out_dir}/sample_0.npz \\\n"
-          f"      --model {paths.G1_MJCF_WITH_BOX} --out sample_0.mp4")
+    print(f"\nrender with:\n  python scripts/render_traj.py --npz {args.out_dir}/sample_0.npz \\\n"
+          f"      --object largebox --view body --out sample_0.mp4")
 
 
 if __name__ == "__main__":

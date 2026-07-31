@@ -1,4 +1,4 @@
-"""Check `G1ForwardKinematics` against MuJoCo's `mj_forward`.
+"""Check `ForwardKinematics` against MuJoCo's `mj_forward`.
 
 MuJoCo is the reference: the retargeting was solved in it, so if the FK layer
 disagrees, every global position/rotation we feed CoarseNet is wrong.
@@ -9,7 +9,7 @@ Runs three cases:
   3. random configurations, to cover poses the data never visits
 
 Usage:
-  python -m manip.g1.check_fk_vs_mujoco
+  python -m manip.coarsenet.check_fk_vs_mujoco
 """
 
 import argparse
@@ -19,10 +19,10 @@ import mujoco
 import numpy as np
 import torch
 
-from manip.g1 import paths
-from manip.g1.fk import G1_BODY_NAMES, G1_HAND_NAMES, NUM_JOINTS, G1ForwardKinematics
+from manip.coarsenet import paths
+from manip.coarsenet.fk import BODY_NAMES, HAND_NAMES, NUM_JOINTS, ForwardKinematics
 
-MODELS = paths.G1_MODELS
+MODELS = paths.MODELS
 PUBLISHED_NPZ = f"{paths.ROBOT_OBJECT_DIR}/sub3_largebox_003_original.npz"
 # Only present once the retargeting has been run locally; the check skips it if not.
 RAW_NPZ = os.path.join(
@@ -33,7 +33,7 @@ RAW_NPZ = os.path.join(
 
 
 def reorder_published_to_mujoco(q):
-    """[qw,qx,qy,qz,x,y,z|...] -> MuJoCo [x,y,z,qw,qx,qy,qz|...]; see render_retarget.py."""
+    """[qw,qx,qy,qz,x,y,z|...] -> MuJoCo [x,y,z,qw,qx,qy,qz|...]; see preprocess_omomo.py --base-layout."""
     out = q.copy()
     out[:, 0:3], out[:, 3:7] = q[:, 4:7], q[:, 0:4]
     n = 7 + NUM_JOINTS
@@ -101,12 +101,12 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
-    body_names = G1_BODY_NAMES + G1_HAND_NAMES
-    model = mujoco.MjModel.from_xml_path(paths.G1_MJCF)
-    fk64 = G1ForwardKinematics(
-        paths.G1_URDF, body_names=body_names, dtype=torch.float64
+    body_names = BODY_NAMES + HAND_NAMES
+    model = mujoco.MjModel.from_xml_path(paths.MJCF)
+    fk64 = ForwardKinematics(
+        paths.URDF, body_names=body_names, dtype=torch.float64
     )
-    fk32 = G1ForwardKinematics(paths.G1_URDF, body_names=body_names)
+    fk32 = ForwardKinematics(paths.URDF, body_names=body_names)
     print(f"FK bodies: {fk64.num_bodies}   MuJoCo nq: {model.nq}")
 
     results = []

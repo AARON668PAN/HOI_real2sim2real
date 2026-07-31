@@ -3,7 +3,7 @@
 # code needs. Run from the repository root.
 #
 # The upstream code is NOT fetched here -- `holosoma/` and `hoifhli_release/` are vendored
-# into this repository (hard fork). See UPSTREAM.md for where they came from and the
+# into this repository (hard fork). See README.md for where they came from and the
 # licence constraint that keeps this repository private.
 set -euo pipefail
 
@@ -35,13 +35,13 @@ step "generating robot and object models"
 python scripts/make_hu_d04_models.py
 python scripts/make_object_assets.py
 
-step "linking g1_coarsenet into hoifhli_release/manip/g1"
+step "linking coarsenet into hoifhli_release/manip/coarsenet"
 # A symlink rather than a copy, so there is one source of truth to edit. The import
-# path stays manip.g1.*, which is what lets this code reuse the upstream model classes.
-if [ ! -e hoifhli_release/manip/g1 ]; then
-  ln -s ../../g1_coarsenet hoifhli_release/manip/g1
+# path stays manip.coarsenet.*, which is what lets this code reuse the upstream model classes.
+if [ ! -e hoifhli_release/manip/coarsenet ]; then
+  ln -s ../../coarsenet hoifhli_release/manip/coarsenet
 fi
-ls -l hoifhli_release/manip/g1
+ls -l hoifhli_release/manip/coarsenet
 
 step "OmniRetarget_Dataset (~773 MB)"
 if [ ! -d data/OmniRetarget_Dataset ]; then

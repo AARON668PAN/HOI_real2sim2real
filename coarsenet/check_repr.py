@@ -5,18 +5,18 @@ enough information to rebuild the trajectory, or the model is being asked to lea
 representation that cannot be played back.
 
 Usage:
-  python -m manip.g1.check_repr
+  python -m manip.coarsenet.check_repr
 """
 
 import numpy as np
 import torch
 
-from manip.g1 import paths
-from manip.g1 import repr as R
-from manip.g1.check_fk_vs_mujoco import reorder_published_to_mujoco
-from manip.g1.fk import G1_BODY_NAMES, G1_HAND_NAMES, G1ForwardKinematics
+from manip.coarsenet import paths
+from manip.coarsenet import repr as R
+from manip.coarsenet.check_fk_vs_mujoco import reorder_published_to_mujoco
+from manip.coarsenet.fk import BODY_NAMES, HAND_NAMES, ForwardKinematics
 
-MODELS = paths.G1_MODELS
+MODELS = paths.MODELS
 LARGEBOX = paths.LARGEBOX_MESH
 # Any single retargeted sequence works. Which one, and whether its base pose needs
 # reordering, depends on the robot -- see paths.default_sequence().
@@ -86,9 +86,9 @@ def report_contact(qpos, dist, contact):
 
 
 def main():
-    urdf = paths.G1_URDF
-    fk = G1ForwardKinematics(urdf, body_names=G1_BODY_NAMES, dtype=torch.float64)
-    fk_hands = G1ForwardKinematics(urdf, body_names=G1_HAND_NAMES, dtype=torch.float64)
+    urdf = paths.URDF
+    fk = ForwardKinematics(urdf, body_names=BODY_NAMES, dtype=torch.float64)
+    fk_hands = ForwardKinematics(urdf, body_names=HAND_NAMES, dtype=torch.float64)
 
     if SEQ_IS_PUBLISHED:
         paths.check_dataset()

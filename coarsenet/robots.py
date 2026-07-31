@@ -3,7 +3,8 @@
 Everything downstream derives its dimensions from the lists here --- `repr.py` computes
 its slices from `len(JOINT_NAMES)` and `len(BODY_NAMES)`, so swapping robots changes
 `REPR_DIM` and the qpos layout automatically. Select with `R2SR_ROBOT=<name>`; the
-default stays `g1` so nothing about the original port changes.
+default is `hu_d04`, the robot this project targets. `R2SR_ROBOT=g1` restores the
+original port.
 
 Two things bit during the HU_D04 port and are worth stating up front:
 
@@ -119,7 +120,12 @@ HU_D04 = {
 
 ROBOTS = {"g1": G1, "hu_d04": HU_D04}
 
-NAME = os.environ.get("R2SR_ROBOT", "g1")
+# Default is hu_d04: it is the robot this project targets, and the failure mode of
+# defaulting to the other one is silent. G1 qpos is 43 wide, HU_D04 is 45; feeding a
+# 45-wide dataset to a model built for 43 does not raise, it just trains on garbage.
+# That already cost a debugging session once, when sampling quietly read ./data/g1_omomo.
+# The G1 path is still one env var away: R2SR_ROBOT=g1.
+NAME = os.environ.get("R2SR_ROBOT", "hu_d04")
 if NAME not in ROBOTS:
     raise SystemExit(f"unknown R2SR_ROBOT={NAME!r}; have {sorted(ROBOTS)}")
 SPEC = ROBOTS[NAME]

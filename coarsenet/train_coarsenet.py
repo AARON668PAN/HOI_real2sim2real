@@ -13,8 +13,8 @@ geometry, CLIP text, waypoints, contact and penetration losses. Those come back 
 this converges.
 
 Usage:
-  python -m manip.g1.train_coarsenet --overfit 32 --steps 3000      # sanity check
-  python -m manip.g1.train_coarsenet --exp-name g1_cnet_v1          # full run
+  python -m manip.coarsenet.train_coarsenet --overfit 32 --steps 3000      # sanity check
+  python -m manip.coarsenet.train_coarsenet --exp-name g1_cnet_v1          # full run
 """
 
 import argparse
@@ -25,9 +25,9 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, Subset
 
-from manip.g1 import repr as R
-from manip.g1.dataset import DEFAULT_URDF, G1ObjectTrajDataset
-from manip.g1.fk import G1_BODY_NAMES, NUM_JOINTS, G1ForwardKinematics
+from manip.coarsenet import repr as R
+from manip.coarsenet.dataset import DEFAULT_URDF, G1ObjectTrajDataset
+from manip.coarsenet.fk import BODY_NAMES, NUM_JOINTS, ForwardKinematics
 from manip.model.transformer_object_motion_cond_diffusion import (
     TransformerDiffusionModel,
     cosine_beta_schedule,
@@ -75,7 +75,7 @@ class G1CoarseNet(torch.nn.Module):
         self.register_buffer("sqrt_one_minus_alphas_cumprod", (1.0 - alphas_cumprod).sqrt())
 
         # Kept on the module so the FK loss runs on whatever device the model is on.
-        self.fk = G1ForwardKinematics(urdf, body_names=G1_BODY_NAMES)
+        self.fk = ForwardKinematics(urdf, body_names=BODY_NAMES)
 
     def q_sample(self, x_start, t, noise):
         return (

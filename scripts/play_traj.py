@@ -1,6 +1,6 @@
 """Play a retargeted trajectory in MuJoCo's interactive viewer instead of rendering an mp4.
 
-Same inputs as render_retarget.py -- an npz with `qpos`/`fps` plus the matching MJCF --
+Same inputs as render_traj.py -- an npz with `qpos`/`fps` plus the matching MJCF --
 but you get to orbit, zoom and pause. Works for any robot whose scene qpos matches the
 model (g1 at nq=43, hu_d04 at nq=45).
 
@@ -8,7 +8,7 @@ model (g1 at nq=43, hu_d04 at nq=45).
   python scripts/play_traj.py --npz <hf_dataset_file>.npz --model ... --published
 
 Keys: space pauses, left/right step one frame while paused, r restarts, esc quits.
-Playback is kinematic replay -- no physics is stepped, exactly like render_retarget.py.
+Playback is kinematic replay -- no physics is stepped, exactly like render_traj.py.
 """
 
 import argparse

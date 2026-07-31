@@ -32,9 +32,9 @@ import numpy as np
 import pytorch3d.transforms as transforms
 import torch
 
-from manip.g1.fk import NUM_JOINTS, G1_BODY_NAMES
+from manip.coarsenet.fk import NUM_JOINTS, BODY_NAMES
 
-NUM_BODIES = len(G1_BODY_NAMES)  # 30
+NUM_BODIES = len(BODY_NAMES)  # 30
 
 OBJ_TRANS = slice(0, 3)
 OBJ_ROT6D = slice(3, 9)
@@ -56,8 +56,8 @@ def encode(qpos, fk, contact=None):
     Args:
         qpos: [T, 7+NUM_JOINTS+7] MuJoCo layout,
             [x,y,z, qw,qx,qy,qz, joints, obj pos, obj quat].
-            Published-dataset files must be reordered first (see render_retarget.py).
-        fk: a `G1ForwardKinematics` built over `G1_BODY_NAMES`.
+            Published-dataset files must be reordered first (see preprocess_omomo.py --base-layout).
+        fk: a `ForwardKinematics` built over `BODY_NAMES`.
         contact: [T, 2] wrist contact labels, or None to leave them zero.
 
     Returns:
@@ -158,7 +158,7 @@ def load_hand_points(assets_dir, num_points=512, seed=0, device="cpu", dtype=tor
     """
     import os
 
-    from manip.g1.robots import SPEC
+    from manip.coarsenet.robots import SPEC
 
     cfg = SPEC["hand_points"]
     rng = np.random.default_rng(seed)
@@ -195,7 +195,7 @@ def hand_surface_distance(qpos, fk_hands, hand_points, rest_verts, chunk=32):
     actual gap, and lets the threshold stay at CHOIS's 2 cm.
 
     Args:
-        fk_hands: `G1ForwardKinematics` over exactly `G1_HAND_NAMES`.
+        fk_hands: `ForwardKinematics` over exactly `HAND_NAMES`.
         hand_points: [2, N, 3] from `load_hand_points`.
         rest_verts: [Nv, 3] object mesh in rest pose.
         chunk: frames per batch, to bound the [chunk, 2, N, Nv] distance tensor.
