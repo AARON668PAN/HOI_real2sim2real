@@ -1,0 +1,33 @@
+*.swp
+__pycache__
+*.zip
+.vscode
+*.pt
+*.pkl
+*.egg-info
+data/
+.DS_Store
+rt_all_data/
+rt_results/
+results_single/
+experiments/
+*scaled*.urdf
+*scaled*.xml
+nightly_data/
+nightly_results/
+demo_results/
+demo_results_parallel/
+*.pyc
+demo_data/lafan/
+converted_res/
+data_utils/lafan1
+*.sh
+*.bvh
+
+# --- hard fork 之后加的 (see ../../../../UPSTREAM.md) ---
+# 上面的 *.pkl / *.pt 是上游用来挡自己实验产出的，但 demo_data/ 里是随仓库发布的
+# 输入数据，不是产出。height_dict.pkl 尤其关键：每个受试者的身高从这里读，
+# smpl_scale = 机器人身高 / 人体身高 全靠它。漏掉的话 clone 下来直接跑不起来。
+!demo_data/**/*.pkl
+!demo_data/**/*.pt
+!demo_data/*.pkl

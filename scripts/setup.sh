@@ -1,37 +1,39 @@
 #!/usr/bin/env bash
-# Fetch the upstream repositories and the dataset, and wire the G1 code into
-# hoifhli_release. Run from the repository root.
+# Set up a working copy: the dataset, the model files, and the one symlink the training
+# code needs. Run from the repository root.
 #
-# Nothing here is vendored: hoifhli_release ships no licence, and the OmniRetarget
-# dataset is 773 MB. Both are pulled from their own sources at the commits this port
-# was developed against.
+# The upstream code is NOT fetched here -- `holosoma/` and `hoifhli_release/` are vendored
+# into this repository (hard fork). See UPSTREAM.md for where they came from and the
+# licence constraint that keeps this repository private.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-HOIFHLI_COMMIT=2f16006d249acff0e79ec3429a993c086ccc54d4
-HOLOSOMA_COMMIT=5b61d5768bc8e44710e2983db6263e174193981c
-
 step() { printf '\n=== %s\n' "$1"; }
 
-step "hoifhli_release (HLI / CoarseNet)"
-if [ ! -d hoifhli_release ]; then
-  git clone https://github.com/zhenkirito123/hoifhli_release.git
-  git -C hoifhli_release checkout "$HOIFHLI_COMMIT"
-  # RTX 5090 / recent-PyTorch fixes; see patches/SETUP_RTX5090.md for what and why.
-  git -C hoifhli_release apply "$ROOT/patches/hoifhli_rtx5090.patch"
+step "checking the vendored upstream is present"
+for d in holosoma hoifhli_release; do
+  [ -d "$d" ] || { echo "$d/ is missing -- it is vendored, so this is a broken checkout" >&2; exit 1; }
+done
+echo "ok"
+
+step "robot meshes for g1 / h1 / t1"
+# 283 MB of meshes for robots this project never retargets to, so they are gitignored
+# rather than vendored. Nothing here needs them; fetch only if you want those robots.
+M=holosoma/src/holosoma_retargeting/holosoma_retargeting/models
+if [ -d "$M/g1" ]; then
+  echo "present"
 else
-  echo "already present, skipping"
+  echo "absent (fine -- only hu_d04 is used). To get them:"
+  echo "  git clone https://github.com/amazon-far/holosoma /tmp/hs && \\"
+  echo "    cp -r /tmp/hs/src/holosoma_retargeting/holosoma_retargeting/models/{g1,h1,t1} $M/"
 fi
 
-step "holosoma (OmniRetarget retargeting)"
-if [ ! -d holosoma ]; then
-  git clone https://github.com/amazon-far/holosoma.git
-  git -C holosoma checkout "$HOLOSOMA_COMMIT"
-else
-  echo "already present, skipping"
-fi
+step "generating robot and object models"
+# Derived from the meshes and URDFs, so regenerated rather than committed.
+python scripts/make_hu_d04_models.py
+python scripts/make_object_assets.py
 
 step "linking g1_coarsenet into hoifhli_release/manip/g1"
 # A symlink rather than a copy, so there is one source of truth to edit. The import

@@ -1,6 +1,15 @@
-# Upstream repositories -- cloned by scripts/setup.sh, not vendored here.
-/hoifhli_release/
-/holosoma/
+# Upstream is vendored (hard fork) -- see UPSTREAM.md. Only the bulk is excluded:
+
+# Robot meshes for robots this project does not retarget to (283 MB of the 325 MB
+# under models/). Kept on disk, out of git. Re-fetch from upstream if ever needed.
+/holosoma/src/holosoma_retargeting/holosoma_retargeting/models/g1/
+/holosoma/src/holosoma_retargeting/holosoma_retargeting/models/h1/
+/holosoma/src/holosoma_retargeting/holosoma_retargeting/models/t1/
+
+# Upstream clones' own histories are gone (hard fork); these are generated outputs.
+/hoifhli_release/experiments/
+/hoifhli_release/data/
+/holosoma/**/demo_results/
 
 # Datasets -- downloaded by scripts/setup.sh (OmniRetarget_Dataset is ~773 MB).
 /data/
@@ -22,3 +31,13 @@ __pycache__/
 
 # Research notes -- kept local by choice, not because they are generated.
 /Ideas/
+
+# Symlinks into the openResult workspace (/home/limx/Weekly_report/openResult).
+# Machine-local paths -- committing them would give everyone else a broken link.
+/openResult
+/openResults
+
+# Isaac Sim USD stage for HU_D04 (84 MB, single file). Nothing in this project reads it
+# -- the pipeline is MuJoCo, driven by models/HU_D04_description/{urdf,xml}. It ships
+# with the vendor's description package; re-copy it from there if Isaac Sim is ever used.
+/models/HU_D04_description/usd/
