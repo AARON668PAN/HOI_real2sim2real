@@ -5,13 +5,14 @@
 #
 # Staged, because the stages have very different risk. Stages 1-3 are ordinary wheels and
 # unlock the work that actually wants this machine: retargeting is a per-frame CVXPY QP,
-# so it is CPU-bound, and gpu5090 has 192 cores against the workstation's 24. Stage 4 is
+# so it is CPU-bound, and gpu5090 has 192 cores against the workstation's 24. Stage 5 is
 # pytorch3d, which has no wheel for this combination and has to be compiled.
 #
 # pytorch3d is only ever used for `pytorch3d.transforms` -- the 6D rotation helpers in
 # repr.py, dataset.py, train_coarsenet.py and sample_coarsenet.py. None of that touches
 # its CUDA kernels, so it is built with FORCE_CUDA=0. That matters here because this box
 # has no nvcc; a CUDA build would fail and a CPU build is sufficient for what is imported.
+# Hiding the GPUs is what actually selects that -- see stage 5.
 set -uo pipefail
 
 ENV=${1:-hoi}
@@ -85,9 +86,6 @@ CUDA_VISIBLE_DEVICES= CUDA_HOME= FORCE_CUDA=0 MAX_JOBS=32 \
   && python -c "import pytorch3d.transforms; print('    pytorch3d ok')" \
   || echo "    !! pytorch3d failed -- retargeting/rendering still fine, training is not"
 
-say "done"
-pip list 2>/dev/null | grep -iE "^(torch|mujoco|cvxpy|clarabel|pytorch3d|holosoma) " || true
-
 say "stage 6: the two files the self-checks need from OmniRetarget_Dataset"
 # Not the whole 773 MB clone. check_fk_vs_mujoco tests the published-layout reordering
 # and check_repr needs the largebox rest mesh, so between them they want exactly two
@@ -106,3 +104,6 @@ fi
 
 say "verify"
 cd "$ROOT/hoifhli_release" && MUJOCO_GL=egl python -m manip.coarsenet.check_fk_vs_mujoco 2>&1 | tail -2
+
+say "done"
+pip list 2>/dev/null | grep -iE "^(torch|mujoco|cvxpy|clarabel|pytorch3d|holosoma) " || true

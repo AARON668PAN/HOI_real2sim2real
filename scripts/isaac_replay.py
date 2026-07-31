@@ -173,16 +173,33 @@ def main():
     writer.initialize(output_dir=frames_dir, rgb=True)
     writer.attach([rp])
 
-    idx = range(0, len(qpos), args.every)
+    # Fidelity self-check. rep.orchestrator.step() advances physics, so the pose that
+    # actually gets rendered is not necessarily the pose that was set -- the articulation
+    # is free-based and a step lets gravity and contacts move it. Measured on largebox,
+    # the base drifted up to 837 mm in a single step. Reading the state back after the
+    # step is the only way to know whether the frame on disk shows the reference motion
+    # or a physics-perturbed version of it, so it is reported rather than assumed.
+    idx = list(range(0, len(qpos), args.every))
+    worst_joint_deg, worst_base_mm = 0.0, 0.0
     for n, t in enumerate(idx):
         q = qpos[t]
+        want = _to_dof(q[7:7 + nj], qpos_to_dof, len(dof_names))
         robot.set_world_pose(position=q[0:3], orientation=q[3:7])   # both scalar-first
-        robot.set_joint_positions(_to_dof(q[7:7 + nj], qpos_to_dof, len(dof_names)))
+        robot.set_joint_positions(want)
         if obj_prim is not None:
             _set_prim_pose(obj_prim, q[obj_slice:obj_slice + 3], q[obj_slice + 3:obj_slice + 7])
         rep.orchestrator.step(rt_subframes=1)
+
+        got = np.asarray(robot.get_joint_positions())
+        base, _ = robot.get_world_pose()
+        worst_joint_deg = max(worst_joint_deg,
+                              float(np.abs(got - want).max()) * 180.0 / np.pi)
+        worst_base_mm = max(worst_base_mm,
+                            float(np.linalg.norm(np.asarray(base) - q[0:3])) * 1000.0)
         if n % 25 == 0:
-            print(f"  frame {n}/{len(list(idx))}", flush=True)
+            print(f"  frame {n}/{len(idx)}", flush=True)
+    print(f"fidelity: joints <= {worst_joint_deg:.3f} deg, "
+          f"base <= {worst_base_mm:.1f} mm off the reference", flush=True)
 
     # No wait_until_complete() here. That call waits on the orchestrator's *async* run
     # loop, which never starts when frames are driven synchronously with step() -- it
