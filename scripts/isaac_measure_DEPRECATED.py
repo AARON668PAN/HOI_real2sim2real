@@ -1,18 +1,13 @@
-"""Verify that what Isaac Sim renders is exactly the pose MuJoCo computed.
+"""Superseded -- the check now lives inside the renderer.
 
-    python scripts/isaac_measure.py --out /root/isaac_out/measured.json
+isaac_replay_geom.py --verify reads the composed USD transform back *after* the capture
+step and reports the worst offset from the MuJoCo geom it came from. That is the only
+placement that proves anything: this file measured under app.update() while the renderer
+ran under rep.orchestrator.step(), reported 0.0000 mm, and the videos it blessed were
+wrong by up to 383 mm at the ankles. Two different code paths, one of them measured.
 
-The failure this guards against is silent. Driving the imported robot through an
-articulation looks right and is not: rep.orchestrator.step() advances physics, the base
-is free, and the rendered pose drifts up to 12.98 deg and 1052 mm away from the
-reference. Writing world transforms onto the nested link prims instead scatters the robot
-into floating parts. Neither raises. So the check is numeric: pose the stage the way the
-renderer will see it, read the composed world transform back out of USD, and compare it
-against the MuJoCo body it came from.
-
-Zero is the expected answer, not a small number -- the USD transform is written *from*
-that MuJoCo pose, so any disagreement means the local/world composition is wrong, which
-is the exact bug that produced an exploded robot.
+Kept only as a record of that mistake. Do not add checks here -- put them where the
+frames are actually produced.
 """
 
 import argparse
