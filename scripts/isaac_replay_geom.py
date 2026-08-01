@@ -29,6 +29,7 @@ Two properties fall out of this that are worth keeping:
 import argparse
 import glob
 import os
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -42,6 +43,23 @@ def main():
     ap.add_argument("--width", type=int, default=1280)
     ap.add_argument("--height", type=int, default=720)
     ap.add_argument("--robot", default="hu_d04")
+    ap.add_argument("--env", default=None,
+                    help="an environment USD to place the motion in, e.g. "
+                         "Isaac/Environments/Simple_Room/simple_room.usd (relative to the "
+                         "Isaac asset root) or an absolute path/URL. Suppresses the plain "
+                         "floor and dims the fill light, since a room brings its own.")
+    ap.add_argument("--env-place", default="0,0.4,0", metavar="X,Y,YAW",
+                    help="where to put the motion inside the environment: its XY centroid "
+                         "is moved to (X, Y) and rotated YAW degrees about that point. "
+                         "Retargeted clips carry the coordinates of wherever the human "
+                         "happened to stand, which has nothing to do with the room, so "
+                         "without this a clip lands in a wall as easily as on the floor.")
+    ap.add_argument("--room-bounds", default="-4.2,4.2,-3.1,4.5", metavar="X0,X1,Y0,Y1",
+                    help="free floor of the environment, used only to warn when the placed "
+                         "motion leaves it. Nothing collides -- the room is scenery, MuJoCo "
+                         "never sees it -- so walking through a wall is silent otherwise.")
+    ap.add_argument("--env-timeout", type=float, default=300.0,
+                    help="seconds to wait for environment assets to stream in")
     ap.add_argument("--zoom", type=float, default=1.0,
                     help=">1 pulls the camera back; the default frames the whole motion")
     ap.add_argument("--verify", action="store_true",
@@ -67,6 +85,20 @@ def main():
     d = np.load(args.npz)
     qpos = np.asarray(d["qpos"], dtype=np.float64)
     fps = float(d["fps"])
+
+    if args.env and args.env_place:
+        qpos = _place(qpos, args.env_place, np)
+        lo_x, hi_x, lo_y, hi_y = (float(v) for v in args.room_bounds.split(","))
+        pts = np.vstack([qpos[:, :2], qpos[:, -7:-5]])
+        out_of = ((pts[:, 0] < lo_x) | (pts[:, 0] > hi_x) |
+                  (pts[:, 1] < lo_y) | (pts[:, 1] > hi_y))
+        if out_of.any():
+            print(f"WARNING: {out_of.sum()} of {len(pts)} sampled points fall outside the "
+                  f"free floor {args.room_bounds} -- the motion will pass through scenery. "
+                  f"Adjust --env-place.", flush=True)
+        else:
+            print(f"placed inside the room: x[{pts[:, 0].min():.2f},{pts[:, 0].max():.2f}] "
+                  f"y[{pts[:, 1].min():.2f},{pts[:, 1].max():.2f}]", flush=True)
 
     from isaacsim import SimulationApp
     app = SimulationApp({"headless": True})
@@ -119,19 +151,49 @@ def main():
     if made < 20:
         raise SystemExit("too few mesh geoms -- the MJCF is not what we expect")
 
+    env_ref = None
+    if args.env:
+        from isaacsim.core.utils.stage import add_reference_to_stage
+        env_ref = args.env
+        if not (env_ref.startswith("/") or "://" in env_ref):
+            from isaacsim.storage.native import get_assets_root_path
+            base = get_assets_root_path()
+            if not base:
+                raise SystemExit("no Isaac asset root -- pass --env as an absolute path")
+            env_ref = f"{base}/{args.env}"
+        print(f"env: {env_ref}", flush=True)
+        add_reference_to_stage(usd_path=env_ref, prim_path="/World/env")
+        # Wait on the loader, not on a guessed number of ticks. Environment assets stream
+        # in from NVIDIA's S3 over a ~3 Mbps link here, and a fixed 60 updates was enough
+        # only once the cache was warm: in a five-clip batch the first two rendered
+        # entirely black frames -- 53 frames in an 8 KB file -- while the later three were
+        # fine. Nothing reported an error, and the clips were the right length.
+        from isaacsim.core.utils.stage import is_stage_loading
+        t_wait = time.time()
+        while is_stage_loading() and time.time() - t_wait < args.env_timeout:
+            app.update()
+        for _ in range(20):          # a few more for texture/material resolution
+            app.update()
+        print(f"env loaded in {time.time() - t_wait:.1f}s"
+              + (" (TIMED OUT -- frames may be incomplete)"
+                 if is_stage_loading() else ""), flush=True)
+
+    # A room brings its own floor and lighting. Adding ours on top double-lights the scene
+    # and leaves a grey plane z-fighting with the room's floor at exactly z=0.
+    if not args.env:
+        floor = UsdGeom.Mesh.Define(stage, "/World/floor")
+        E = 15.0
+        floor.CreatePointsAttr([Gf.Vec3f(-E, -E, 0), Gf.Vec3f(E, -E, 0),
+                                Gf.Vec3f(E, E, 0), Gf.Vec3f(-E, E, 0)])
+        floor.CreateFaceVertexIndicesAttr([0, 1, 2, 3])
+        floor.CreateFaceVertexCountsAttr([4])
+        floor.CreateDisplayColorAttr([Gf.Vec3f(0.30, 0.36, 0.42)])
     dome = UsdLux.DomeLight.Define(stage, "/World/light_dome")
-    dome.CreateIntensityAttr(900.0)
+    dome.CreateIntensityAttr(300.0 if args.env else 900.0)
     key = UsdLux.DistantLight.Define(stage, "/World/light_key")
-    key.CreateIntensityAttr(3000.0)
+    key.CreateIntensityAttr(900.0 if args.env else 3000.0)
     key.CreateAngleAttr(2.0)
     UsdGeom.Xformable(key).AddRotateXYZOp().Set(Gf.Vec3f(-45.0, 0.0, 40.0))
-    floor = UsdGeom.Mesh.Define(stage, "/World/floor")
-    E = 15.0
-    floor.CreatePointsAttr([Gf.Vec3f(-E, -E, 0), Gf.Vec3f(E, -E, 0),
-                            Gf.Vec3f(E, E, 0), Gf.Vec3f(-E, E, 0)])
-    floor.CreateFaceVertexIndicesAttr([0, 1, 2, 3])
-    floor.CreateFaceVertexCountsAttr([4])
-    floor.CreateDisplayColorAttr([Gf.Vec3f(0.30, 0.36, 0.42)])
 
     # Follow camera, at a fixed offset from the subject rather than a fixed point sized to
     # the whole trajectory. A static camera cannot serve both kinds of clip here: framed
@@ -196,8 +258,18 @@ def main():
         md.qpos[:] = qpos[t]
         mujoco.mj_forward(mj, md)
         tgt = look_target(qpos[t])
+        eye = tgt + OFF
+        if args.env:
+            # Keep the camera inside the room. Outside it the lens points at the back of a
+            # wall, which renders as a fully black frame with no error anywhere -- --zoom
+            # 1.6 put it at y=-3.63 against a wall at y=-3.4 and produced a 53-frame clip
+            # that encoded to 4 KB because every frame was identical black.
+            lo_x, hi_x, lo_y, hi_y = (float(v) for v in args.room_bounds.split(","))
+            eye = np.array([min(max(eye[0], lo_x + 0.3), hi_x - 0.3),
+                            min(max(eye[1], lo_y + 0.3), hi_y - 0.3),
+                            min(eye[2], 2.6)])
         UsdGeom.Xformable(stage.GetPrimAtPath(cam_path)).MakeMatrixXform().Set(
-            look_at(tgt + OFF, tgt))
+            look_at(eye, tgt))
         for g, path in obj_geoms:
             p = md.geom_xpos[g]
             # MuJoCo's xmat is row-major for column-vectors (world = R @ local); USD
@@ -245,6 +317,39 @@ def main():
         print(f"report -> {args.report}", flush=True)
     _encode(frames_dir, args.out, fps / max(args.every, 1))   # before close(): it exits
     app.close()
+
+
+def _place(qpos, spec, np):
+    """Move a clip's XY centroid to (x, y) and yaw it, base and object together.
+
+    Applied to qpos before mj_forward rather than to the rendered prims, so MuJoCo's own
+    forward kinematics produces the placed poses and the verification still compares like
+    with like. Doing it on the USD side instead would move the geometry out from under
+    the numbers that certify it.
+    """
+    x, y, yaw = (float(v) for v in spec.split(","))
+    c = np.deg2rad(yaw)
+    Rz = np.array([[np.cos(c), -np.sin(c), 0.0],
+                   [np.sin(c), np.cos(c), 0.0],
+                   [0.0, 0.0, 1.0]])
+    qz = np.array([np.cos(c / 2), 0.0, 0.0, np.sin(c / 2)])      # scalar-first, about +Z
+
+    def qmul(a, b):
+        w1, x1, y1, z1 = a
+        w2, x2, y2, z2 = b
+        return np.array([w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2,
+                         w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
+                         w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
+                         w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2])
+
+    out = qpos.copy()
+    centre = np.array([qpos[:, 0].mean(), qpos[:, 1].mean(), 0.0])
+    target = np.array([x, y, 0.0])
+    for lo in (0, qpos.shape[1] - 7):          # base pose, then the object's
+        out[:, lo:lo + 3] = (qpos[:, lo:lo + 3] - centre) @ Rz.T + target
+        for i in range(len(out)):
+            out[i, lo + 3:lo + 7] = qmul(qz, qpos[i, lo + 3:lo + 7])
+    return out
 
 
 def _encode(frames_dir, out, fps):
