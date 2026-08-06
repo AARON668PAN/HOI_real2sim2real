@@ -495,7 +495,28 @@ class G1CoarseNet(torch.nn.Module):
                 # Ground truth's own contact labels, not the predicted ones: the target is
                 # "hold the grip where the demonstration held it", and gating on a channel
                 # the model also produces would let it switch the constraint off.
-                gate = gt[..., R.CONTACT][..., None, None]          # [B,T,2,1,1]
+                if w.get("in_hand_self_gate"):
+                    # Gate on what the model believes instead, so the term never pulls on
+                    # a hand that has not arrived -- 17% of the gated frames, where the
+                    # wrist is 16 cm further from the object than the demonstration's.
+                    #
+                    # This was unavailable until `grasp` existed. Self-gating a term whose
+                    # gate the model also writes is the feet failure, and the way out is
+                    # always the same: predict "not holding" and the term is free. `grasp`
+                    # is what charges for that now, so the escape costs something for the
+                    # first time.
+                    #
+                    # One leak is left and worth naming rather than discovering later. The
+                    # denominator becomes the gate's own mass, so this is a weighted mean
+                    # and the model can lower it by claiming contact only where its grip is
+                    # already good. Dropping the claim on a bad frame is charged by `grasp`
+                    # only while the wrist is inside GRASP_MARGIN -- and a bad grip usually
+                    # means a wrist outside it, so the two failures line up rather than
+                    # cancelling. Whether that costs more than the 17% it fixes is what
+                    # this run is for.
+                    gate = raw[..., R.CONTACT].clamp(0.0, 1.0)[..., None, None]
+                else:
+                    gate = gt[..., R.CONTACT][..., None, None]      # [B,T,2,1,1]
                 d = F.l1_loss(ph, gh, reduction="none") * gate
                 out["obj_pts_in_hand"] = (
                     (d * m[..., None, None]).sum()
@@ -843,6 +864,9 @@ def main():
                     help="where the model claims wrist contact, that wrist must be within "
                          "GRASP_MARGIN of the object -- the only term that reads the "
                          "predicted contact channels")
+    ap.add_argument("--in-hand-self-gate", action="store_true",
+                    help="gate obj_pts_in_hand on the model's own contact prediction "
+                         "rather than ground truth's; needs --loss-w-grasp to be safe")
     ap.add_argument("--grasp-move-hand", action="store_true",
                     help="let the grasp term move the hand as well as the claim")
     ap.add_argument("--in-hand-detach-object", action="store_true",
@@ -902,6 +926,7 @@ def main():
                    w_obj_pts_in_hand=args.loss_w_obj_pts_in_hand,
                    w_grasp=args.loss_w_grasp,
                    grasp_move_hand=args.grasp_move_hand,
+                   in_hand_self_gate=args.in_hand_self_gate,
                    in_hand_detach_object=args.in_hand_detach_object)
     bps_dim = ds.bps_dim if (args.use_bps and ds.has_geo) else 0
     if args.use_bps and not ds.has_geo:
