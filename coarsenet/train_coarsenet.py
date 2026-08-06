@@ -137,6 +137,13 @@ SOLE_BELOW_ANKLE = 0.0650
 # SOLE_BELOW_ANKLE is: the wrist frame is not the palm.
 GRASP_MARGIN = 0.154
 
+# The height a sole has to clear before the label calls it swinging, and the same 1 cm
+# `preprocess_omomo.feet_contact_labels` uses. Ground truth's planted soles sit at -0.36 cm
+# median (p95 0.60) and its swinging ones at 1.62 cm (p10 0.06) -- a 2 cm question with 17%
+# overlap, against the hands' 42 cm with 3%. That thinness is why the feet get a fraction
+# anchor and the hands do not need one.
+FLOOR_MARGIN = 0.01
+
 
 def guidance_loss(x0, ds, fk, x_known, cond_mask,
                   w_floor=1.0, w_way=0.3, w_static=0.3, normalize_terms=False):
@@ -352,7 +359,7 @@ class G1CoarseNet(torch.nn.Module):
         out = {}
         if ds is None or not any(w.get(f"w_{k}", 0) > 0
                                  for k in ("ee", "obj_pts", "obj_pts_in_hand",
-                                           "feet", "pose", "grasp")):
+                                           "feet", "pose", "grasp", "stance")):
             return out
         # An `object` term lived here and was removed: an extra L1 on the nine object
         # channels, which is literally the object slice of the diffusion loss with a
@@ -366,7 +373,7 @@ class G1CoarseNet(torch.nn.Module):
         n = m.sum().clamp_min(1)
 
         need_fk = (w.get("w_ee", 0) > 0 or w.get("w_obj_pts_in_hand", 0) > 0
-                   or w.get("w_grasp", 0) > 0
+                   or w.get("w_grasp", 0) > 0 or w.get("w_stance", 0) > 0
                    or w.get("w_feet", 0) > 0 or w.get("w_pose", 0) > 0)
         need_gt_fk = (w.get("w_ee", 0) > 0 or w.get("w_pose", 0) > 0
                       or w.get("w_obj_pts_in_hand", 0) > 0)
@@ -441,9 +448,55 @@ class G1CoarseNet(torch.nn.Module):
             # negative label would make this term negative and the model could drive the
             # total loss down by predicting ever more negative "not planted" -- a reward
             # for nonsense. Clamping removes that gradient path entirely.
-            g = raw[:, 1:, R.CONTACT_FEET].clamp(0.0, 1.0)[..., None]   # [B,T-1,4,1]
+            if w.get("feet_gt_gate"):
+                # The other half of the C-vs-D comparison, which was made before the
+                # representation dropped to 86 channels and before the object rotation
+                # went relative. Both sides of it changed since, so the conclusion it
+                # produced -- self-gating wins -- is worth re-deriving rather than
+                # inheriting. Costs one GPU and settles it.
+                g = gt[:, 1:, R.CONTACT_FEET][..., None]
+            else:
+                g = raw[:, 1:, R.CONTACT_FEET].clamp(0.0, 1.0)[..., None]   # [B,T-1,4,1]
             mm = m[:, 1:][..., None]
             out["feet"] = (fv.abs() * g * mm).sum() / (g * mm).sum().clamp_min(1) / 3
+            out["_stance_frac"] = (raw[:, 1:, R.CONTACT_FEET].clamp(0, 1) * m[:, 1:]).sum() \
+                / (m[:, 1:].sum() * 4).clamp_min(1)
+
+        if w.get("w_stance", 0) > 0:
+            # The anchor the feet have needed since `glide` was removed, and the reason it
+            # cannot be the same anchor the hands got.
+            #
+            # `grasp` pins the hands' contact labels to their own geometry, and that works
+            # because the geometry says something loud: a wrist that holds sits 9.93 cm
+            # from the object and one that does not sits 51.89, with 3% overlap. The feet
+            # separate by 2 cm -- planted soles at -0.36, swinging ones at 1.62, 17%
+            # overlap -- and worse, the whole robot can rise five centimetres and put every
+            # sole in "swing" at once, which is precisely how `glide` was defeated. A
+            # geometric anchor alone has no answer to levitation, because levitating makes
+            # it true.
+            #
+            # A *fraction* does. Ground truth stands on 73.4% of frames; whatever the robot
+            # does with its altitude, that number is unchanged, so matching it cannot be
+            # escaped by leaving the floor. Measured per batch rather than hardcoded, since
+            # a batch of standing manipulation clips genuinely has a higher one than a
+            # batch of walks.
+            g = raw[..., R.CONTACT_FEET].clamp(0.0, 1.0)
+            frac_p = (g * m).sum() / (m.sum() * 4).clamp_min(1)
+            frac_g = (gt[..., R.CONTACT_FEET] * m).sum() / (m.sum() * 4).clamp_min(1)
+            anchor = (frac_p - frac_g).abs()
+
+            # Second half: having been forced to claim stance on 73% of frames, the model
+            # must make those claims true. Geometry attached here, unlike `grasp` -- this
+            # is the term that has to pull a foot down onto the floor, and it is safe to
+            # attach precisely because the fraction anchor already forbids the escape
+            # `grasp` had to detach to avoid (there, claiming nothing; here, it is not
+            # available). Normalised by the 1 cm the label itself uses.
+            if need_fk:
+                z = fk_pos[..., FOOT_FRAME_BODIES, 2] - SOLE_BELOW_ANKLE
+                high = (z / FLOOR_MARGIN).clamp(0, 1)
+                out["stance"] = anchor + (g * high * m).sum() / (m.sum() * 4).clamp_min(1)
+            else:
+                out["stance"] = anchor
 
         if obj_kpts is not None and (w.get("w_obj_pts", 0) > 0
                                      or w.get("w_obj_pts_in_hand", 0) > 0
@@ -864,6 +917,13 @@ def main():
                     help="where the model claims wrist contact, that wrist must be within "
                          "GRASP_MARGIN of the object -- the only term that reads the "
                          "predicted contact channels")
+    ap.add_argument("--loss-w-stance", type=float, default=0.0,
+                    help="hold the predicted stance fraction at ground truth's and make "
+                         "the claimed-planted soles reach the floor -- the feet anchor "
+                         "that levitating cannot satisfy")
+    ap.add_argument("--feet-gt-gate", action="store_true",
+                    help="gate the feet term on ground truth's stance labels instead of "
+                         "the model's own -- the C-vs-D question, re-asked at 86 dims")
     ap.add_argument("--in-hand-self-gate", action="store_true",
                     help="gate obj_pts_in_hand on the model's own contact prediction "
                          "rather than ground truth's; needs --loss-w-grasp to be safe")
@@ -927,6 +987,8 @@ def main():
                    w_grasp=args.loss_w_grasp,
                    grasp_move_hand=args.grasp_move_hand,
                    in_hand_self_gate=args.in_hand_self_gate,
+                   feet_gt_gate=args.feet_gt_gate,
+                   w_stance=args.loss_w_stance,
                    in_hand_detach_object=args.in_hand_detach_object)
     bps_dim = ds.bps_dim if (args.use_bps and ds.has_geo) else 0
     if args.use_bps and not ds.has_geo:
@@ -992,10 +1054,13 @@ def main():
             # model stopped claiming. Only the second is a failure, and it is the exact
             # escape the feet term took, so print the thing that tells them apart rather
             # than reading it off a sample half an hour later.
+            sf = parts.pop("_stance_frac", None)
             cf = parts.pop("_contact_frac", None)
             extra = "  ".join(f"{k} {v.item():.4f}" for k, v in parts.items())
             if cf is not None:
                 extra += f"  [contact {cf.item():.2f}]"
+            if sf is not None:
+                extra += f"  [stance {sf.item():.2f}]"
             # flush: stdout is block-buffered when redirected to a file, so without this a
             # backgrounded run looks silent for its whole duration even though it is fine.
             print(f"step {step:7d}   loss {sum(run) / len(run):.5f}   {extra}   "

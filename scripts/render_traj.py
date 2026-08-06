@@ -34,6 +34,8 @@ import mujoco
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+import aim_head as ah   # CAM_LINK / CAM_OFFSET -- one definition of the camera mount
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 FOOT_CONTACTS = [f"{s}_foot_contact_{p}" for s in ("left", "right")
@@ -45,7 +47,16 @@ VIEWS = {
     "body": (3.4, -14.0, 135.0),
     "feet": (1.5, -12.0, 150.0),
     "hands": (1.6, -10.0, 120.0),
+    # First person, through the head camera. Its numbers are placeholders -- azimuth and
+    # elevation are recomputed per frame from the head's own optical axis.
+    "cam": (1.0, 0.0, 0.0),
 }
+
+# The d435's vertical FoV at 640x480. Horizontal follows from the aspect ratio: the camera's
+# 54.7 x 42.4 deg is tan(27.35)/tan(21.2) = 1.333, i.e. exactly 4:3, so a 4:3 render frame IS
+# the camera's field of view with no fudging. `--view cam` therefore shows precisely what the
+# robot would see, which is the only honest way to check a FoV claim.
+CAM_FOVY = 42.4
 
 # The floor constraint is `Jz·dq >= z_floor - tolerance`, so a sole frame is allowed to
 # sit up to one tolerance low. Colouring anything below zero red would flag the
@@ -112,9 +123,14 @@ class Panel:
         self.data = mujoco.MjData(self.model)
         self.renderer = mujoco.Renderer(self.model, height=height, width=width, max_geom=2000)
 
+        if view == "cam":
+            self.model.vis.global_.fovy = CAM_FOVY
         self.cam = mujoco.MjvCamera()
         mujoco.mjv_defaultCamera(self.cam)
         self.cam.distance, self.cam.elevation, self.cam.azimuth = VIEWS[view]
+        # One definition of where the camera is bolted on, shared with aim_head.py, so the
+        # view being rendered and the aim being solved for cannot drift apart.
+        self.head = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, ah.CAM_LINK)
 
         def ids(names):
             out = {}
@@ -133,7 +149,15 @@ class Panel:
 
         pts = lambda d: np.array([self.data.xpos[i] for i in d.values()]) if d else None
         feet, hands = pts(self.feet), pts(self.hands)
-        if self.view == "feet" and feet is not None:
+        if self.view == "cam" and self.head >= 0:
+            R = self.data.xmat[self.head].reshape(3, 3)
+            eye = self.data.xpos[self.head] + R @ ah.CAM_OFFSET
+            fwd = R[:, 0]
+            self.cam.distance = 1.0
+            self.cam.lookat[:] = eye + fwd
+            self.cam.azimuth = np.degrees(np.arctan2(fwd[1], fwd[0]))
+            self.cam.elevation = np.degrees(np.arcsin(np.clip(fwd[2], -1.0, 1.0)))
+        elif self.view == "feet" and feet is not None:
             self.cam.lookat[:] = feet.mean(axis=0)
         elif self.view == "hands" and hands is not None:
             self.cam.lookat[:] = hands.mean(axis=0)

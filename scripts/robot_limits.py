@@ -116,11 +116,36 @@ SHOULDER_YAW_COST = 0.05
 # Defaults, so every caller asking for "the constrained robot" gets the same robot.
 WAIST_COST = 0.0        # withdrawn -- see the module docstring
 
-ROOT_FLOOR = 0.75
+# Withdrawn for the same reason as the waist cost, and the two turned out to be the same
+# defect: a bound that looks like it limits how far the robot bends actually only says where
+# the pelvis may be, and the lean goes somewhere else.
+#
+# Measured on the six OMOMO clips whose UNCONSTRAINED pelvis minimum is deepest (28-47 cm),
+# waist cost off in both arms, medians at each clip's deepest frame:
+#
+#                   pelvis z min   torso lean   waist   waist share   knee max
+#     floor 0.75        75.0 cm       118.1      44.8       38%        111.3
+#     no floor          45.7 cm        97.5      28.4       30%        136.1
+#
+# Held off the floor, the robot cannot squat, so it reaches the box by folding over it: 20.6
+# deg more torso lean, and the waist pinned at its own 45 deg URDF limit on 4 of the 6 clips.
+# Released, it squats the way the subject did, the knees take it (111 -> 136 deg) and the
+# torso comes back up. Sole penetration is -0.50 cm either way, so nothing was traded for it.
+#
+# The bound was never the right shape for the goal. "Do not hunch" is a statement about the
+# TORSO's world attitude; `root z` is the pelvis's height, and those come apart exactly in
+# the deep-squat case the bound was written for. If a limit on hunching is wanted, measure
+# the torso.
+#
+# Watch the knee if this ever comes back: unbounded squats reach the 148 deg knee limit and
+# sit on it for 3-8% of frames on the two deepest clips. That is the joint the squat is
+# actually spending, and it is nearly out of room.
+ROOT_FLOOR = None
 
-# Objects whose task genuinely requires a deep crouch. `root_floor` is a hard bound applied
-# on every frame, so forcing it here does not produce a politer motion, it produces an
-# infeasible QP: sitting down on a chair puts the pelvis near 26 cm by definition.
+# Dead as long as ROOT_FLOOR is None, and dead anyway now that the >= 80 cm object filter in
+# build_task_subsets.py removes every chair from the subsets. Kept because it records why a
+# blanket pelvis floor cannot work: sitting down puts the pelvis near 26 cm by definition, so
+# the bound does not produce a politer motion there, it produces an infeasible QP.
 NO_ROOT_FLOOR = {"whitechair", "woodchair", "chair"}
 
 
