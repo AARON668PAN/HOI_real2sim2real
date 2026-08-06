@@ -277,6 +277,26 @@ def load_parahome(seq_id, obj, window, robot_height):
             airborne, stance)
 
 
+def mujoco_jid(model, name):
+    import mujoco
+    return mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, name)
+
+
+def mujoco_bid(model, name):
+    import mujoco
+    return mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, name)
+
+
+def aim_cam_link():
+    import aim_head
+    return aim_head.CAM_LINK
+
+
+def aim_cam_offset():
+    import aim_head
+    return aim_head.CAM_OFFSET
+
+
 def preprocess_scene(human, obj_poses, demo_joints, toe_names, scale, mat_height=0.1):
     """Ground and scale the human AND the object with one and the same transform.
 
@@ -334,7 +354,7 @@ def preprocess_scene(human, obj_poses, demo_joints, toe_names, scale, mat_height
 def retarget_one(job):
     """One clip, in its own process -- the retargeter holds MuJoCo and CVXPY state."""
     (seq, obj, out_path, waist_cost, root_floor, corpus, pen_tol, lift, blend,
-     nominal, window, foot_policy) = job
+     nominal, window, foot_policy, fov_push) = job
     airborne = 0.0
     human_stance = None
     import robot_limits
@@ -462,7 +482,7 @@ def retarget_one(job):
             pin_state = pin_with_fallback(rt)
 
         aug, q_nom, is_original = mj, None, True
-        if lift > 0:
+        if lift > 0 or fov_push:
             # The lift is what actually removes the NEED to bend -- measured on
             # sub3_largebox_017, raising the box 30 cm took the torso's world tilt from
             # 56.7 to 42.1 deg, where the waist cost on its own moved it 2.7 deg by
@@ -478,7 +498,25 @@ def retarget_one(job):
                 enable=True, z_floor=0.0, tolerance=5e-3,
                 ceiling=foot_ceiling(rt.robot_model, q_nom, 0.01)))
             pin_with_fallback(rt)
-            warped, _, _ = warp_object_z(obj_poses, lift, blend)
+            warped = obj_poses
+            if lift > 0:
+                warped, _, _ = warp_object_z(warped, lift, blend)
+            if fov_push:
+                # Push the object out until the head camera can see it at frame 0. Measured
+                # on 254 OMOMO clips that failed the gate: every one failed on ELEVATION, the
+                # robot standing a median 0.42 m from a box on the floor while its camera can
+                # only look 67.5 deg down. Distance is the cure, not height -- see
+                # scripts/augment_fov.py. Median push 19 cm, max 49 cm, all inside 2 m.
+                import augment_fov as afov
+                j = mujoco_jid(rt.robot_model, "head_pitch_joint")
+                dx, dy, why = afov.fov_push(
+                    rt.robot_model, q_nom, warped[:, -3:],
+                    mujoco_bid(rt.robot_model, aim_cam_link()), aim_cam_offset(),
+                    rt.robot_model.jnt_qposadr[j], tuple(rt.robot_model.jnt_range[j]))
+                if why is None:
+                    warped = afov.push_object_poses(warped, dx, dy)
+                pin_state = {"skip": []} if pin_state is None else pin_state
+                pin_state["fov"] = {"dx": dx, "dy": dy, "why": why}
             aug = convert_object_poses_to_mujoco_order(warped)
             is_original = False   # augmentation pass: nominal tracking decays, as upstream
 
@@ -562,6 +600,10 @@ def main():
     ap.add_argument("--suffix", default="",
                     help="appended to each output filename, so a no-limits run sits beside "
                          "the constrained one instead of overwriting it")
+    ap.add_argument("--fov-push", action="store_true",
+                    help="move the object out until the head camera sees it at frame 0, "
+                         "instead of dropping the clip. Needs a nominal solve, so OMOMO only "
+                         "for now. See scripts/augment_fov.py.")
     ap.add_argument("--measure-only", action="store_true")
     args = ap.parse_args()
 
@@ -601,13 +643,15 @@ def main():
         return os.path.join(ROOT,
                             f"data/hu_d04_retargeted/{r['obj']}/{r['id']}_original.npz")
 
-    if args.lift > 0 and corpus != "omomo":
-        raise SystemExit("--lift needs a nominal solve to derive the foot ceiling from; "
-                         "only OMOMO has one (data/hu_d04_retargeted/*_original.npz).")
+    if (args.lift > 0 or args.fov_push) and corpus != "omomo":
+        raise SystemExit("--lift / --fov-push need a nominal solve to derive the foot "
+                         "ceiling and the frame-0 geometry from; only OMOMO has one "
+                         "(data/hu_d04_retargeted/*_original.npz).")
 
     jobs = [(r["id"], r["obj"], dest(r), wc, rf, corpus, args.pen_tol,
              args.lift, args.blend, nominal_of(r), r.get("window"),
-             (args.plant_cm, args.clearance_cm) if args.foot_policy else None)
+             (args.plant_cm, args.clearance_cm) if args.foot_policy else None,
+             args.fov_push)
             for r in picks if not args.measure_only and not os.path.exists(dest(r))]
 
     print(f"{args.task}: {len(picks)} 段抽样, {len(jobs)} 待解 "

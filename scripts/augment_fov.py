@@ -76,7 +76,7 @@ def fov_push(model, q_nominal, obj_xyz, cam_body, cam_offset, head_pitch_adr,
     cover = min(axis_down + VFOV_HALF - margin_deg, 89.0)
     need = dh / np.tan(np.radians(cover))
     if r_h >= need:
-        return 0.0, 0.0, None if False else "首帧已在视场内"
+        return 0.0, 0.0, "首帧已在视场内"
     if need > max_range:
         return 0.0, 0.0 , f"需要 {need:.2f} m 超过 {max_range:.1f} m 预算"
 
