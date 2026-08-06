@@ -97,23 +97,40 @@ def jacobian(m, d, ad, cam_body, qrow, target):
     return J
 
 
-def aim(m, d, ad, lim, cam_body, qrow, target, iters=3):
-    """-> (yaw, pitch) in rad that centre `target`, clamped to the joint limits."""
-    y, p = qrow[ad["yaw"]], qrow[ad["pitch"]]
+def aim(m, d, ad, lim, cam_body, qrow, target, iters=8):
+    """-> (yaw, pitch) in rad that centre `target`, clamped to the joint limits.
+
+    Gauss-Newton with the Jacobian RE-EVALUATED every iteration, and the best iterate kept
+    rather than the last. A single Jacobian taken at the starting pose is not enough and the
+    failure is not subtle: yaw's effect on azimuth depends on pitch, so with the target 70 deg
+    below the axis the first linearisation is wildly wrong. Checked against a 1-degree brute
+    force grid on four clips, the constant-Jacobian version drove yaw to its +45 limit where
+    the optimum was -3 to -24 deg, leaving 9-13 deg of azimuth error that did not need to be
+    there. It did not change those clips' verdict -- elevation was 35 deg out either way --
+    but it would misjudge any clip sitting near the edge of the cone.
+    """
+    y = float(qrow[ad["yaw"]])
+    p = float(qrow[ad["pitch"]])
     q = qrow.copy()
-    d.qpos[:] = q
-    mujoco.mj_forward(m, d)
-    J = jacobian(m, d, ad, cam_body, q, target)
-    Jinv = np.linalg.pinv(J)
+    best = None
     for _ in range(iters):
         q[ad["yaw"]], q[ad["pitch"]] = y, p
         d.qpos[:] = q
         mujoco.mj_forward(m, d)
         az, el, _ = bearing(m, d, cam_body, target)
-        dy, dp = np.radians(Jinv @ np.array([-az, -el]))
+        # Normalised by the half-angles, so "inside the cone" is one comparison and a wide
+        # frame is not traded against a short one.
+        cost = max(abs(az) / HFOV_HALF, abs(el) / VFOV_HALF)
+        if best is None or cost < best[0]:
+            best = (cost, y, p)
+        if cost < 1e-3:
+            break
+        J = jacobian(m, d, ad, cam_body, q, target)
+        step = np.linalg.lstsq(J, np.array([-az, -el]), rcond=None)[0]
+        dy, dp = np.radians(step)
         y = float(np.clip(y + dy, *lim["yaw"]))
         p = float(np.clip(p + dp, *lim["pitch"]))
-    return y, p
+    return best[1], best[2]
 
 
 def process(npz, obj, write=False):
