@@ -22,7 +22,49 @@ class FootLockConfig:
     """Default floor height used by Z pinning constraints (overridden by per-window z)."""
 
     tolerance: float = 5e-3
-    """Tolerance for Z floor pinning constraints."""
+    """Tolerance for the one-sided Z floor bound applied outside any window."""
+
+    clearance: dict[str, tuple[float, ...]] | None = None
+    """Per-foot-link, per-frame LOWER bound (metres) on that contact frame's world z.
+
+    The mirror of `ceiling`, and the other half of saying what a foot may do rather than
+    which human joint it should imitate. Raised above zero on a swing frame it forbids
+    dragging; left at zero it is just the floor.
+
+    Retargeting matches the robot's foot to a human's, and the two are not the same object:
+    every `foot_contact_*` frame here is a point on the sole, while a mocap foot joint is a
+    centre of rotation inside the ankle. Trying to reconcile them by choosing a better
+    correspondence produced a robot on tiptoe with one choice and on its heels with the
+    other. Constraining the foot directly sidesteps the question -- these bounds are hard
+    and the shape match is soft, so the foot does what it is told and the residual is
+    absorbed by the leg."""
+
+    ceiling: dict[str, tuple[float, ...]] | None = None
+    """Per-foot-link, per-frame upper bound (metres) on that contact frame's world z.
+
+    One-sided, so unlike `windows` it is never in tension with the floor bound below it and
+    cannot flatten a step: it says how high a foot may go, not where it must be.
+
+    It exists for object augmentation. The interaction mesh is built in the object's frame,
+    so moving the object up by h asks the whole robot -- feet included -- to move up by h,
+    and every other constraint here is either one-sided downward (non-penetration) or acts
+    on xy (foot sticking). Nothing forbids the robot from floating, and it does: raising a
+    box by 30 cm on sub3_largebox_017 put the pelvis at 114.7 cm and the feet 30 cm off the
+    ground. Feeding this the original solve's own per-frame foot heights plus a small margin
+    says "you may not lift a foot any higher than the un-augmented motion did", which kills
+    the float while leaving the step it actually took untouched -- and, being satisfied by
+    the nominal pose by construction, it can never be the reason a frame goes infeasible."""
+
+    window_tolerance: float | None = None
+    """Tolerance for the two-sided pin inside a window; falls back to `tolerance`.
+
+    The two want opposite things and sharing one field makes the looser of them set the
+    floor's slack. The floor bound wants to be tight -- it is the whole reason the shipped
+    config holds sole penetration at the solver tolerance (-0.50 cm) instead of -4.12 cm.
+    The window pin has to be loose: it acts on all three contact frames of a foot at once,
+    so anything under a couple of cm forbids heel-off and toe-roll and either flattens the
+    step or goes infeasible. Measured on sub3_largebox_017 with both at 3 cm, penetration
+    came back to -2.91 cm -- the floor bound had simply been given 3 cm of slack."""
 
 
 @dataclass(frozen=True)

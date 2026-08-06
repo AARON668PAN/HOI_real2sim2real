@@ -747,14 +747,39 @@ class InteractionMeshRetargeter:
             if apply_foot_lock:
                 for key, J_WF in J_WF_dict.items():
                     Jz = J_WF[2, self.q_a_indices]
+                    ceil = self.foot_lock.ceiling
+                    if ceil is not None and key in ceil:
+                        constraints += [Jz @ dqa <= ceil[key][frame_idx] - p_WF_dict[key][2]]
+                    clr = self.foot_lock.clearance
+                    if clr is not None and key in clr:
+                        constraints += [Jz @ dqa >= clr[key][frame_idx] - p_WF_dict[key][2]]
                     z_anchor = self._is_foot_locked_in_window(key, frame_idx)
                     if z_anchor is not None:
-                        z_delta = z_anchor - p_WF_dict[key][2]
+                        tol_w = (self.foot_lock.window_tolerance
+                                 if self.foot_lock.window_tolerance is not None
+                                 else self.foot_lock.tolerance)
+                        # The pin's lower side is clamped to the floor bound. Otherwise a
+                        # window loose enough to permit heel-off (a few cm, since the pin
+                        # acts on all three contact frames of the foot at once) licenses
+                        # exactly that much penetration too, because this branch REPLACES
+                        # the floor bound rather than adding to it: measured -3.74 cm of
+                        # sole penetration at window_tolerance 0.04 against the shipped
+                        # -0.50 cm. Only the upper side is what a stance pin is for.
+                        lower = max(z_anchor - tol_w,
+                                    self.foot_lock.z_floor - self.foot_lock.tolerance)
+                        p_z = p_WF_dict[key][2]
                         constraints += [
-                            Jz @ dqa >= z_delta - self.foot_lock.tolerance,
-                            Jz @ dqa <= z_delta + self.foot_lock.tolerance,
+                            Jz @ dqa >= lower - p_z,
+                            Jz @ dqa <= (z_anchor + tol_w) - p_z,
                         ]
-                    elif self.foot_lock.windows is None:
+                    else:
+                        # Outside a lock window -- or on every frame when `windows` is
+                        # None. Upstream applied the one-sided bound only in the second
+                        # case, so passing `windows` silently dropped floor protection
+                        # from every frame not covered by one and the swing foot went
+                        # straight through the ground. A lower bound is never in tension
+                        # with a lock: the locked frames already have a two-sided pin, and
+                        # the rest have no reason to be allowed below the floor.
                         z_delta = self.foot_lock.z_floor - p_WF_dict[key][2]
                         constraints += [Jz @ dqa >= z_delta - self.foot_lock.tolerance]
 

@@ -25,7 +25,7 @@ SEQ_NPZ, SEQ_IS_PUBLISHED = paths.default_sequence()
 
 def check_round_trip(qpos, fk, contact):
     x = R.encode(qpos, fk, contact=contact)
-    out = R.decode(x)
+    out = R.decode(x, R.object_ref_rot(qpos))
 
     print("\n--- round trip ---")
     ok = True
@@ -40,7 +40,9 @@ def check_round_trip(qpos, fk, contact):
     report("joint angles", (out["joint_angles"] - qpos[:, 7:7 + R.NUM_JOINTS]).abs().max().item(), 1e-12, "rad")
     report("root position", (out["qpos"][:, 0:3] - qpos[:, 0:3]).abs().max().item(), 1e-12, "m")
     report("object position", (out["obj_trans"] - qpos[:, R.QPOS_OBJ.start:R.QPOS_OBJ.start + 3]).abs().max().item(), 1e-12, "m")
-    report("p vs FK(q)", (fk.from_qpos(out["qpos"])[0] - out["body_pos"]).abs().max().item(), 1e-12, "m")
+    # `p` is no longer stored, so there is no second copy to disagree with: the root
+    # pose and the joint angles are the only source, and FK of them is the body poses.
+    report("root round-trip", (out["root_pos"] - qpos[:, 0:3]).abs().max().item(), 1e-5, "m")
 
     # Looser: rebuilding a qpos means going matrix -> quaternion, and that conversion
     # takes a square root, so it only keeps about half the digits. 1e-7 on a unit
@@ -100,7 +102,7 @@ def main():
 
     print(f"qpos {tuple(qpos.shape)}   object {tuple(rest_verts.shape)}   hands {tuple(hand_points.shape)}")
     print(f"REPR_DIM = {R.REPR_DIM}")
-    for name in ["OBJ_TRANS", "OBJ_ROT6D", "BODY_POS", "BODY_ROT6D", "JOINT_SIN", "JOINT_COS", "CONTACT"]:
+    for name in ["OBJ_TRANS", "OBJ_ROT6D", "ROOT_POS", "ROOT_ROT6D", "JOINT_SIN", "JOINT_COS", "CONTACT", "CONTACT_FEET"]:
         s = getattr(R, name)
         print(f"  {name:11s} [{s.start:3d}:{s.stop:3d}]  {s.stop - s.start:3d}")
 

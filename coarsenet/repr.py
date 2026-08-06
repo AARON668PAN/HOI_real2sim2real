@@ -1,31 +1,42 @@
-"""VLK's G1 motion representation, and conversion to/from retargeting `qpos`.
+"""The HU_D04 motion representation, and conversion to/from retargeting `qpos`.
 
-VLK appendix A.3:
+One entry per degree of freedom the robot actually has, and nothing else:
 
-    x^g1  = [p, R, sin(q), cos(q)]     p in R^{TxJx3}, R in R^{TxJx6}, q in R^{TxD}
-    x^obj = [o, R^obj]                 o in R^{Tx3},   R^obj in R^{Tx6}
-    x     = [x^g1, x^obj]
+  [ 0: 3]  object translation
+  [ 3: 9]  object rotation, 6D
+  [ 9:12]  root position            -- the freejoint's translation
+  [12:18]  root orientation, 6D     -- the freejoint's rotation
+  [18:49]  sin(q), 31 joints
+  [49:80]  cos(q), 31 joints
+  [80:82]  wrist contact labels, left/right
+  [82:86]  feet-floor contact labels, L-heel L-tip R-heel R-tip
+                                                                    total 86
 
-Field order here mirrors the SMPL representation CoarseNet already uses --- object
-first, then body, then contact --- so the trainer's slicing stays structurally the
-same. Two things differ from SMPL:
+VLK appendix A.3 writes the robot half as `[p, R, sin(q), cos(q)]` with `p` and `R` over
+every body, and this port followed that literally to 365 dimensions before measuring what
+those channels do. They do nothing. `decode` builds `qpos` from the root pose and the
+joint angles alone, so perturbing the other 31 bodies' positions or rotations leaves the
+played motion bit-identical -- 279 of 365 channels could not reach the output, while the
+uniform diffusion L1 spent 76% of its gradient on them and left the 62 joint-angle
+channels that drive the robot with 17%. The hip then landed 1.33 rad (76 deg) from ground
+truth, which is about what you would expect of a quantity nothing is asking to be right.
 
-  * object rotation is 6D, not a flattened 3x3 (VLK's choice);
-  * joint angles are carried as (sin, cos) so the network never sees the
-    wrap-around discontinuity at +-pi.
+The rationale for keeping them had been that geometric losses want explicit world
+positions to act on. That turned out to be vacuous: every geometric loss here acts on
+FK of `q`, never on the stored positions, so the channels were neither read nor written by
+anything that mattered. FK is exact and cheap, so world positions are computed where they
+are needed instead of carried.
 
-`p` and `R` are redundant --- FK of `q` determines them --- and that is deliberate.
-The geometric losses want explicit global positions to act on, and `--loss_w_fk`
-is what keeps the two halves consistent.
+CHOIS does not have this problem, which is why copying its shape was misleading: SMPL is
+driven by its joint rotations, so 204 of its 220 channels are load-bearing.
 
-           SMPL (CoarseNet)                 G1 (this file)
-  [  0: 3] object translation        [  0:  3] object translation
-  [  3:12] object rotation 3x3       [  3:  9] object rotation 6D
-  [ 12:84] 24 joint positions        [  9: 99] 30 body positions
-  [ 84:216] 22 joint rotations 6D    [ 99:279] 30 body rotations 6D
-  [216:220] contact / keypoints      [279:308] sin(q), 29 joints
-                                     [308:337] cos(q), 29 joints
-                                     [337:339] wrist contact labels
+Two choices that do carry their weight:
+
+  * rotations are 6D rather than quaternions or Euler -- continuous over SO(3), no
+    double cover, no gimbal lock;
+  * joint angles travel as `(sin, cos)`, the SO(2) case of the same argument, so the
+    network never sees the wrap-around at +-pi. A 1-DoF revolute joint does not want a
+    6D encoding: that would reintroduce exactly the redundancy removed above.
 """
 
 import numpy as np
@@ -34,23 +45,46 @@ import torch
 
 from manip.coarsenet.fk import NUM_JOINTS, BODY_NAMES
 
-NUM_BODIES = len(BODY_NAMES)  # 30
+NUM_BODIES = len(BODY_NAMES)  # 32; the count FK returns, not the count stored here
 
 OBJ_TRANS = slice(0, 3)
 OBJ_ROT6D = slice(3, 9)
-BODY_POS = slice(9, 9 + NUM_BODIES * 3)  # 9:99
-BODY_ROT6D = slice(BODY_POS.stop, BODY_POS.stop + NUM_BODIES * 6)  # 99:279
-JOINT_SIN = slice(BODY_ROT6D.stop, BODY_ROT6D.stop + NUM_JOINTS)  # 279:308
+# The root only. `decode` needs its position and orientation to fill the freejoint;
+# every other body's world pose is FK of the joint angles and is computed where used.
+ROOT_POS = slice(9, 12)
+ROOT_ROT6D = slice(ROOT_POS.stop, ROOT_POS.stop + 6)
+JOINT_SIN = slice(ROOT_ROT6D.stop, ROOT_ROT6D.stop + NUM_JOINTS)  # 279:308
 JOINT_COS = slice(JOINT_SIN.stop, JOINT_SIN.stop + NUM_JOINTS)  # 308:337
-CONTACT = slice(JOINT_COS.stop, JOINT_COS.stop + 2)  # 337:339
+CONTACT = slice(JOINT_COS.stop, JOINT_COS.stop + 2)  # 337:339, wrists
+# Feet-floor contact, one label per sole contact frame group: left heel/tip, right
+# heel/tip. RefineNet carries these (`build_fine_interaction_trainer` adds 4 for "Feet
+# floor contact"); CoarseNet does not, which is why the official CoarseNet sets
+# `--loss_w_feet=1` and never produces the loss -- `use_feet_contact=False` means
+# `loss_dict.get("loss_feet", 0)` is always 0 there. Ours carries them from the start,
+# because measurement says the feet are what is wrong: sliding runs 480-908 cm against
+# ground truth's 140, in every configuration, with nothing in the loss watching it.
+CONTACT_FEET = slice(CONTACT.stop, CONTACT.stop + 4)
 
-REPR_DIM = CONTACT.stop  # 339
+REPR_DIM = CONTACT_FEET.stop  # 86 (hu_d04: 31 joints), 80 (g1: 29 joints)
 
 # Where the object's 7-D pose sits inside a retargeting qpos, MuJoCo layout.
 QPOS_OBJ = slice(7 + NUM_JOINTS, 7 + NUM_JOINTS + 7)  # 36:43 (g1), 38:45 (hu_d04)
 
 
-def encode(qpos, fk, contact=None):
+def object_ref_rot(qpos):
+    """The object's orientation at frame 0, as a rotation matrix. [3, 3]
+
+    `OBJ_ROT6D` stores rotation *relative* to this, so it has to travel alongside the
+    window. It is not in the representation: relative-to-frame-0 makes frame 0 the
+    identity by construction, so a channel holding it would be a constant carrying no
+    information, and the initial orientation -- which is part of the task spec and part of
+    the conditioning -- would be lost. CHOIS keeps it out of the prediction the same way,
+    reading `reference_obj_rot_mat` from the data dict rather than from `model_out`.
+    """
+    return transforms.quaternion_to_matrix(qpos[0:1, QPOS_OBJ.start + 3:QPOS_OBJ.stop])[0]
+
+
+def encode(qpos, fk, contact=None, feet=None):
     """Retargeting `qpos` -> VLK representation.
 
     Args:
@@ -59,9 +93,11 @@ def encode(qpos, fk, contact=None):
             Published-dataset files must be reordered first (see preprocess_omomo.py --base-layout).
         fk: a `ForwardKinematics` built over `BODY_NAMES`.
         contact: [T, 2] wrist contact labels, or None to leave them zero.
+        feet: [T, 4] feet-floor contact labels, or None to leave them zero.
 
     Returns:
-        [T, REPR_DIM]
+        [T, REPR_DIM]. Object rotation is relative to frame 0 -- pair it with
+        `object_ref_rot(qpos)` and pass that to `decode`.
     """
     if qpos.shape[-1] != QPOS_OBJ.stop:
         raise ValueError(
@@ -74,9 +110,12 @@ def encode(qpos, fk, contact=None):
     T = qpos.shape[0]
     x = qpos.new_zeros(T, REPR_DIM)
 
-    body_pos, body_rot = fk.from_qpos(qpos)  # [T,30,3], [T,30,3,3]
-    x[:, BODY_POS] = body_pos.reshape(T, -1)
-    x[:, BODY_ROT6D] = transforms.matrix_to_rotation_6d(body_rot).reshape(T, -1)
+    # The root pose comes straight from the qpos freejoint rather than through FK: FK
+    # would return the same thing, and reading it directly keeps encode independent of
+    # whether `fk`'s body list happens to start at the root.
+    x[:, ROOT_POS] = qpos[:, 0:3]
+    x[:, ROOT_ROT6D] = transforms.matrix_to_rotation_6d(
+        transforms.quaternion_to_matrix(qpos[:, 3:7]))
 
     q = qpos[:, 7 : 7 + NUM_JOINTS]
     x[:, JOINT_SIN] = torch.sin(q)
@@ -85,15 +124,24 @@ def encode(qpos, fk, contact=None):
     obj = qpos[:, QPOS_OBJ]
     x[:, OBJ_TRANS] = obj[:, 0:3]
     obj_rot = transforms.quaternion_to_matrix(obj[:, 3:7])  # wxyz, as MuJoCo stores it
-    x[:, OBJ_ROT6D] = transforms.matrix_to_rotation_6d(obj_rot)
+    # Relative to frame 0, following `pred_obj_rot_mat = pred_rel @ ref`. Measured over 700
+    # windows of this corpus, the absolute orientation in the canonical frame is close to
+    # uniform on SO(3) -- median rotation angle 124.6 deg, against 126 for a random
+    # rotation -- so an absolute encoding asks the network to cover the whole group. The
+    # relative one has median 43.1 deg: it is the distribution of "how far the object
+    # turned during this window", which is what the motion is actually about.
+    ref = obj_rot[0:1]
+    x[:, OBJ_ROT6D] = transforms.matrix_to_rotation_6d(obj_rot @ ref.transpose(1, 2))
 
     if contact is not None:
         x[:, CONTACT] = contact.to(x.dtype)
+    if feet is not None:
+        x[:, CONTACT_FEET] = feet.to(x.dtype)
 
     return x
 
 
-def decode(x):
+def decode(x, obj_ref_rot=None):
     """VLK representation -> its parts, plus a reconstructed `qpos`.
 
     The joint angles come back through `atan2(sin, cos)`, so they land in (-pi, pi].
@@ -105,26 +153,34 @@ def decode(x):
     is is exactly what `--loss_w_fk` is there to shrink.
     """
     T = x.shape[0]
-    body_pos = x[:, BODY_POS].reshape(T, NUM_BODIES, 3)
-    body_rot = transforms.rotation_6d_to_matrix(x[:, BODY_ROT6D].reshape(T, NUM_BODIES, 6))
+    root_pos = x[:, ROOT_POS]
+    root_rot = transforms.rotation_6d_to_matrix(x[:, ROOT_ROT6D])
     q = torch.atan2(x[:, JOINT_SIN], x[:, JOINT_COS])
     obj_trans = x[:, OBJ_TRANS]
     obj_rot = transforms.rotation_6d_to_matrix(x[:, OBJ_ROT6D])
+    if obj_ref_rot is not None:
+        obj_rot = obj_rot @ obj_ref_rot[None].to(obj_rot.dtype)
+    else:
+        raise ValueError(
+            "decode needs obj_ref_rot: OBJ_ROT6D is relative to the object's frame-0 "
+            "orientation (see object_ref_rot), so without the reference the object comes "
+            "back rotated by an arbitrary amount and nothing downstream will notice.")
 
     qpos = x.new_zeros(T, QPOS_OBJ.stop)
-    qpos[:, 0:3] = body_pos[:, 0]  # the root is body 0
-    qpos[:, 3:7] = transforms.matrix_to_quaternion(body_rot[:, 0])  # wxyz
+    qpos[:, 0:3] = root_pos
+    qpos[:, 3:7] = transforms.matrix_to_quaternion(root_rot)  # wxyz
     qpos[:, 7 : 7 + NUM_JOINTS] = q
     qpos[:, QPOS_OBJ.start : QPOS_OBJ.start + 3] = obj_trans
     qpos[:, QPOS_OBJ.start + 3 : QPOS_OBJ.stop] = transforms.matrix_to_quaternion(obj_rot)
 
     return {
-        "body_pos": body_pos,
-        "body_rot": body_rot,
+        "root_pos": root_pos,
+        "root_rot": root_rot,
         "joint_angles": q,
         "obj_trans": obj_trans,
         "obj_rot": obj_rot,
         "contact": x[:, CONTACT],
+        "feet_contact": x[:, CONTACT_FEET],
         "qpos": qpos,
     }
 

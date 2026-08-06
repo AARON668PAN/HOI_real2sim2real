@@ -13,12 +13,21 @@ stored data eightfold for no gain.
 Split is by subject, which keeps every `_rot_N` / `_trans_N` augmentation of a sequence
 on the same side of the split as its `_original`.
 
+Reads either layout: the published set is flat, our own retargeting output is nested one
+level by object (`data/hu_d04_retargeted/<object>/*.npz`).
+
 Usage:
+  # the published G1 set
   python -m manip.coarsenet.preprocess_omomo --out ./data/g1_omomo
+
+  # our own HU_D04 corpus, balanced: 4399 originals, 175-454 per object over 13 objects
+  python -m manip.coarsenet.preprocess_omomo --src ../data/hu_d04_retargeted \
+      --variants original --out ./data/hu_d04_omomo
 """
 
 import argparse
 import glob
+import json
 import os
 import pickle
 import re
@@ -34,9 +43,174 @@ from manip.coarsenet.fk import HAND_NAMES, ForwardKinematics
 DATASET = paths.OMNIRETARGET
 MODELS = paths.MODELS
 
-# Held out for evaluation. sub16 is the highest subject id present in robot-object,
-# matching how HLI holds out its top subject ids rather than splitting within a subject.
-TEST_SUBJECTS = {"sub16"}
+# Held out for evaluation. Split is by subject, matching how HLI holds out its top
+# subject ids rather than splitting within a subject.
+#
+# This was hardcoded to {"sub16"} because sub16 is the highest id in the *published*
+# `robot-object` set, which was the only source while this port was G1-only. Our own
+# retargeting covers sub1..sub17, so that constant now holds out the second-highest
+# subject and trains on the highest -- which is not wrong, but it is not what the comment
+# claimed either. `--test-subjects auto` reads the top ids off whatever corpus is actually
+# being read, so the split follows the data instead of a remembered fact about it.
+N_AUTO_TEST_SUBJECTS = 2
+
+
+def subject_key(s):
+    """`sub17` -> 17, so that ordering is numeric and sub9 < sub10."""
+    return int(s[3:])
+
+
+def load_text_annotations(folder, seq_keys):
+    """CHOIS's per-sequence captions: `<folder>/<seq_key>.json`, keyed by the same name.
+
+    `seq_key` is the OMOMO sequence -- `sub10_largebox_000` -- with our `_original` /
+    `_rot_N` variant suffix stripped, so every augmentation of a clip inherits its
+    source's caption.
+
+    Returns {seq_key: caption}. Missing files are simply absent: CHOIS ships fewer
+    annotations than there are sequences (its own `filter_out_short_sequences` keeps only
+    those with a JSON), so a missing caption is expected rather than an error.
+    """
+    out = {}
+    for k in seq_keys:
+        p = os.path.join(folder, k + ".json")
+        if not os.path.exists(p):
+            continue
+        with open(p) as f:
+            data = json.load(f)
+        text = data.get(k)
+        if isinstance(text, str) and text.strip():
+            out[k] = text.strip()
+    return out
+
+
+def object_geometry(verts, n_basis=1024, n_kpts=256, radius=1.0, seed=0):
+    """A fixed-length shape descriptor for one object mesh, in its own centred frame.
+
+    Returns (bps, kpts):
+      bps   [n_basis*3]  CHOIS's `feature_type="deltas"`: for each of `n_basis` points on
+                         a sphere, the vector to the nearest surface point. The basis is
+                         the same for every object, so dimension k means the same thing
+                         across objects -- which is what resampling the surface cannot
+                         give you, since point k of a box and point k of a lamp describe
+                         nothing in common.
+      kpts  [n_kpts, 3]  the nearest surface points themselves, subsampled. These are the
+                         object keypoints the geometric losses act on; they come free with
+                         the BPS query and are spread over the visible hull rather than
+                         clustered wherever the mesh happens to be densely tesselated.
+
+    Computed with cdist rather than bps_torch's `encode`: that path imports a
+    `chamfer_distance` CUDA extension which is not installed, and a nearest-neighbour
+    query over 1024 x 35k is not worth building it for.
+    """
+    from bps_torch.tools import sample_sphere_uniform
+
+    g = torch.Generator().manual_seed(seed)
+    torch.manual_seed(seed)  # sample_sphere_uniform draws from the global RNG
+    basis = sample_sphere_uniform(n_points=n_basis, radius=radius).reshape(-1, 3).float().cpu()
+    v = verts.detach().float().cpu()
+    v = v - v.mean(0, keepdim=True)
+    near = v[torch.cdist(basis[None], v[None])[0].argmin(dim=1)]      # [n_basis, 3]
+    pick = torch.randperm(n_basis, generator=g)[:n_kpts]
+    return (near - basis).reshape(-1).numpy(), near[pick].numpy()
+
+
+FOOT_FRAMES = [("left", "heel"), ("left", "tip"), ("right", "heel"), ("right", "tip")]
+
+
+def feet_contact_labels(qpos, mjcf, fps, on_floor=0.01, max_speed=0.10):
+    """[T, 4] -- is each of left heel/tip, right heel/tip bearing weight.
+
+    Read off the same `*_foot_contact_*` frames scripts/traj_metrics.py measures, through
+    mj_forward, so "on the floor" means the same thing in the representation as it does in
+    the acceptance numbers. Deriving it from FK of the ankle bodies instead would need the
+    6.50 cm sole offset and would then disagree with the metric by exactly the amount that
+    offset is wrong.
+
+    Low AND slow, not low alone. Height by itself mislabels the swing phase: this corpus's
+    swing foot frequently skims along the floor rather than lifting -- one measured clip has
+    the left sole at -0.49 cm while moving 1.754 m/s -- so a height-only label calls that
+    "planted" and `loss_feet` then demands zero velocity from a frame that genuinely moves
+    at 1.7 m/s. Facing that contradiction on two thirds of frames, the model stops swinging
+    the feet at all, which is exactly what the first version produced.
+    
+    The data itself is clean: in a walking clip the stance foot runs 0.003-0.04 m/s while
+    the other swings at 1.5-2.5 m/s and lifts 4-6 cm. It is the label that was wrong, not
+    the retargeting. `max_speed` 0.10 m/s sits above the measured stance band (p90 0.043)
+    and an order of magnitude below the swing, so the gap is wide and the exact value does
+    not matter much.
+
+    The height threshold is 1 cm. Measured on the slow frames of this corpus, widening it
+    from 1 cm to 2 cm buys 4.8 percentage points of stance coverage (87.6% -> 92.4%) and
+    pays for it by admitting more of the skimming swing, so the narrower one is the better
+    trade. It also matches the 1 cm `ON_FLOOR` that scripts/traj_metrics.py uses to decide
+    which frames count towards slide, which keeps the label and the metric talking about
+    the same frames.
+
+    Note the retargeted soles sit at -0.50 cm when planted, not 0: that is exactly the QP
+    solver's tolerance (5e-3) and the one-sided floor bound is binding there, not
+    coincidentally satisfied -- see the README table. Any threshold has to be above that
+    floor, which is why "< 0 cm" would still capture 56% of stance rather than none.
+    """
+    import mujoco
+
+    model = mujoco.MjModel.from_xml_path(mjcf)
+    data = mujoco.MjData(model)
+    ids = [mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, f"{s}_foot_contact_{p}")
+           for s, p in FOOT_FRAMES]
+    if any(i < 0 for i in ids):
+        raise SystemExit(f"{mjcf} has no *_foot_contact_* bodies; cannot label feet contact")
+    z = np.zeros((len(qpos), 4), dtype=np.float64)
+    xy = np.zeros((len(qpos), 4, 2), dtype=np.float64)
+    for t in range(len(qpos)):
+        data.qpos[:] = qpos[t]
+        mujoco.mj_forward(model, data)
+        z[t] = data.xpos[ids][:, 2]
+        xy[t] = data.xpos[ids][:, :2]
+    v = np.linalg.norm(np.diff(xy, axis=0), axis=-1) * fps           # [T-1, 4] m/s
+    v = np.concatenate([v, v[-1:]]) if len(v) else np.zeros_like(z)
+    return ((z < on_floor) & (v < max_speed)).astype(np.uint8)
+
+
+def static_flag(contact, obj_xyz, fps, speed=0.2):
+    """Per-frame "the object is not under anyone's control", CHOIS's `calc_object_static_flag`:
+    neither hand in contact AND the object moving slower than `speed` m/s.
+
+    This is the condition CHOIS gives the model rather than asks it to generate
+    (`--add_object_static`). Measured on this corpus it covers 19.9% of frames, in a U
+    shape -- 40% of the first tenth and 79% of the last tenth -- but 14% of clips also
+    have a static stretch in the middle, so it cannot be simplified to "the head and tail
+    of the window".
+    """
+    v = np.linalg.norm(np.diff(obj_xyz, axis=0), axis=1) * fps
+    v = np.append(v, v[-1] if len(v) else 0.0)
+    return ((contact[:, 0] < 1) & (contact[:, 1] < 1) & (v < speed)).astype(np.uint8)
+
+
+def encode_texts(texts, device, batch=256):
+    """CLIP ViT-B/32 text embeddings, [N, 512], in CHOIS's exact tokenisation.
+
+    CHOIS freezes CLIP (`trainer_navigation_motion_diffusion.load_and_freeze_clip`), so
+    the embedding of a caption never changes during training and computing it once here
+    is equivalent to computing it every step. It also keeps CLIP off the training box.
+
+    The context length matters: CHOIS tokenises to 22 (`max_text_len` 20 + start + end)
+    and then zero-pads out to CLIP's native 77 rather than tokenising to 77 directly.
+    Those give different embeddings, so the padding dance is reproduced here.
+    """
+    import clip
+
+    model, _ = clip.load("ViT-B/32", device=device, jit=False)
+    model.eval()
+    ctx, native = 22, 77
+    out = []
+    for i in range(0, len(texts), batch):
+        tok = clip.tokenize(texts[i:i + batch], context_length=ctx, truncate=True)
+        pad = torch.zeros([tok.shape[0], native - ctx], dtype=tok.dtype)
+        tok = torch.cat([tok, pad], dim=1).to(device)
+        with torch.no_grad():
+            out.append(model.encode_text(tok).float().cpu())
+    return torch.cat(out).numpy() if out else np.zeros((0, 512), dtype=np.float32)
 
 NAME_RE = re.compile(r"^(sub\d+)_([a-z]+)_(\d+)_(.+)$")
 
@@ -113,12 +287,98 @@ def main():
     )
     ap.add_argument("--move-threshold", type=float, default=0.15,
                     help="horizontal object travel (m) above which contact is expected")
+    ap.add_argument(
+        "--variants", default="all",
+        help="comma-separated variant suffixes to keep, or 'all'. Augmentation has only "
+             "been run for largebox and tripod, so 'all' over our own corpus is 51%% two "
+             "objects; '--variants original' gives 4399 clips spread 175-454 per object "
+             "across all thirteen, which is the balanced set.",
+    )
+    ap.add_argument("--bps-points", type=int, default=1024,
+                    help="basis points for the object shape descriptor; CHOIS uses 1024")
+    ap.add_argument("--obj-kpts", type=int, default=256,
+                    help="object keypoints kept for the geometric losses, subsampled from "
+                         "the BPS nearest points. 1024 would work but the in-hand loss is "
+                         "BS x T x 2 x K x 3 and gets expensive for no extra coverage.")
+    ap.add_argument("--foot-on-floor", type=float, default=0.01,
+                    help="sole height (m) below which a foot contact frame counts as "
+                         "bearing weight, for the feet-contact labels")
+    ap.add_argument("--foot-max-speed", type=float, default=0.10,
+                    help="horizontal sole speed (m/s) below which a low foot counts as "
+                         "planted. Measured stance runs 0.003-0.043 m/s and swing "
+                         "1.5-2.5, so the gap is wide.")
+    ap.add_argument("--static-speed", type=float, default=0.2,
+                    help="object speed (m/s) below which, with neither hand in contact, "
+                         "the object counts as static. CHOIS's threshold.")
+    ap.add_argument(
+        "--text-anno", default=None,
+        help="CHOIS's omomo_text_anno_json_data folder. Given, every record gets the "
+             "caption for its source sequence plus a precomputed CLIP ViT-B/32 embedding; "
+             "omitted, no text is stored and training falls back to the unconditional "
+             "baseline. Captions key on the OMOMO sequence name, so `_rot_N` and "
+             "`_trans_N` augmentations inherit their `_original`'s caption.",
+    )
+    ap.add_argument(
+        "--test-subjects", default="auto",
+        help="comma-separated subject ids to hold out, or 'auto' for the "
+             f"{N_AUTO_TEST_SUBJECTS} highest present in the corpus being read.",
+    )
     args = ap.parse_args()
 
-    files = sorted(glob.glob(os.path.join(args.src, "*.npz")))
+    # Our own corpus is nested one level by object (`hu_d04_retargeted/<object>/*.npz`);
+    # the published set is flat. Look both ways rather than making the caller pass
+    # thirteen paths -- and note the published layout wins if both somehow match, since
+    # a flat hit means the caller pointed straight at a leaf.
+    files = sorted(glob.glob(os.path.join(args.src, "*.npz"))
+                   or glob.glob(os.path.join(args.src, "*", "*.npz")))
     if not files:
-        raise SystemExit(f"no npz under {args.src}")
-    print(f"{len(files)} sequences from {args.src}")
+        raise SystemExit(f"no npz in {args.src}/ or {args.src}/*/")
+    if args.variants != "all":
+        want = set(args.variants.split(","))
+        files = [f for f in files
+                 if parse_name(os.path.splitext(os.path.basename(f))[0])[3] in want]
+        if not files:
+            raise SystemExit(f"no sequences with variant in {sorted(want)} under {args.src}")
+
+    present = sorted({parse_name(os.path.splitext(os.path.basename(f))[0])[0] for f in files},
+                     key=subject_key)
+    if args.test_subjects == "auto":
+        test_subjects = set(present[-N_AUTO_TEST_SUBJECTS:])
+    else:
+        test_subjects = set(args.test_subjects.split(","))
+        unknown = test_subjects - set(present)
+        if unknown:
+            raise SystemExit(f"held-out subjects not in the corpus: {sorted(unknown)}")
+    if test_subjects == set(present):
+        raise SystemExit("every subject is held out; nothing would be left to train on")
+
+    print(f"{len(files)} sequences from {args.src}"
+          + (f" (variants: {args.variants})" if args.variants != "all" else ""))
+    print(f"subjects {len(present)}: {present[0]}..{present[-1]}   "
+          f"held out {sorted(test_subjects, key=subject_key)}"
+          + ("  (auto)" if args.test_subjects == "auto" else ""))
+
+    # Captions, keyed by source sequence rather than by clip, and embedded once.
+    texts, embeddings = {}, {}
+    if args.text_anno:
+        if not os.path.isdir(args.text_anno):
+            raise SystemExit(f"--text-anno is not a directory: {args.text_anno}")
+        keys = sorted({"_".join(os.path.basename(f).split("_")[:3]).replace(".npz", "")
+                       for f in files})
+        texts = load_text_annotations(args.text_anno, keys)
+        print(f"text: {len(texts)}/{len(keys)} source sequences annotated "
+              f"({100 * len(texts) / max(len(keys), 1):.1f}%)")
+        if not texts:
+            raise SystemExit(
+                f"no captions matched under {args.text_anno}. Expected files named "
+                f"<sequence>.json, e.g. {keys[0]}.json"
+            )
+        ordered = sorted(texts)
+        vecs = encode_texts([texts[k] for k in ordered], args.device)
+        embeddings = {k: v for k, v in zip(ordered, vecs)}
+        print(f"      CLIP ViT-B/32 -> {vecs.shape[1]}-D, {len(embeddings)} embeddings")
+        for k in ordered[:3]:
+            print(f"      {k}: {texts[k]!r}")
 
     fk_hands = ForwardKinematics(
         paths.URDF, body_names=HAND_NAMES, device=args.device
@@ -128,16 +388,40 @@ def main():
     )
 
     # One mesh per object name, loaded lazily. These must be the meshes the retargeting
-    # used -- see the note in repr.object_verts_world.
+    # solved against -- see the note in repr.object_verts_world, and the
+    # `_WRONG_OBJECT_SCALE` corpus on disk for what a same-topology different-scale copy
+    # costs. scripts/make_object_assets.py builds all thirteen under holosoma's models
+    # tree, which is where the retargeter reads them from; the published dataset ships
+    # only largebox (byte-identical to holosoma's), so it is the G1-era fallback.
+    OBJ_ROOTS = [os.path.dirname(MODELS), os.path.join(DATASET, "models")]
     meshes = {}
 
     def object_verts(name):
         if name not in meshes:
-            path = f"{DATASET}/models/{name}/{name}.obj"
-            if not os.path.exists(path):
-                raise SystemExit(f"no mesh for object '{name}' at {path}")
+            path = next((p for p in (os.path.join(r, name, f"{name}.obj") for r in OBJ_ROOTS)
+                         if os.path.exists(p)), None)
+            if path is None:
+                raise SystemExit(
+                    f"no mesh for object '{name}': looked for {name}/{name}.obj under "
+                    + " and ".join(OBJ_ROOTS)
+                    + "\nRun scripts/make_object_assets.py to build the missing ones."
+                )
+            print(f"  mesh {name}: {path}")
             meshes[name] = R.load_rest_verts(path, device=args.device)
         return meshes[name]
+
+    # Shape descriptors, one per object rather than one per clip: they do not vary with
+    # the motion, and 3072 floats on each of 3956 records would be 47 MB of the same
+    # thirteen vectors repeated. The dataset joins them back on `entry["object"]`.
+    obj_geo = {}
+
+    def geometry(name):
+        if name not in obj_geo:
+            bps, kpts = object_geometry(object_verts(name), n_basis=args.bps_points,
+                                        n_kpts=args.obj_kpts)
+            obj_geo[name] = {"bps": bps.astype(np.float32),
+                             "kpts": kpts.astype(np.float32)}
+        return obj_geo[name]
 
     train, test = {}, {}
     dropped = []
@@ -183,10 +467,20 @@ def main():
             "seq_id": seq_id,
             "variant": variant,
             "qpos": qpos,  # [T, 7+NUM_JOINTS+7] float32, MuJoCo layout
-            "contact": contact,  # [T,2] uint8, left/right
+            "contact": contact,  # [T,2] uint8, left/right wrist
+            "feet_contact": feet_contact_labels(
+                qpos, paths.mjcf_with(obj_name), fps,
+                args.foot_on_floor, args.foot_max_speed),  # [T,4] uint8
+            "static": static_flag(contact, qpos[:, R.QPOS_OBJ.start:R.QPOS_OBJ.start + 3],
+                                  fps, args.static_speed),  # [T] uint8
             "fps": fps,
         }
-        target = test if subject in TEST_SUBJECTS else train
+        geometry(obj_name)  # populate the side table; the record only carries the name
+        if args.text_anno:
+            src_key = f"{subject}_{obj_name}_{seq_id}"
+            entry["text"] = texts.get(src_key)
+            entry["text_emb"] = embeddings.get(src_key)  # [512] float32, or None
+        target = test if subject in test_subjects else train
         target[len(target)] = entry
         n_frames += len(qpos)
 
@@ -205,6 +499,23 @@ def main():
             print(f"    ... and {len(dropped) - 5} more")
 
     os.makedirs(args.out, exist_ok=True)
+    gp = os.path.join(args.out, "object_geo.p")
+    with open(gp, "wb") as f:
+        pickle.dump(obj_geo, f)
+    k = next(iter(obj_geo.values()))
+    print(f"object geometry: {len(obj_geo)} objects, bps {k['bps'].shape[0]}-D, "
+          f"kpts {k['kpts'].shape} -> {gp}")
+
+    every_static = np.concatenate([v["static"] for v in
+                                   list(train.values()) + list(test.values())])
+    print(f"static frames: {every_static.mean() * 100:.1f}% "
+          f"(neither hand in contact and object slower than {args.static_speed} m/s)")
+    fc = np.concatenate([v["feet_contact"] for v in
+                         list(train.values()) + list(test.values())])
+    print(f"feet contact: L-heel {fc[:, 0].mean()*100:.0f}%  L-tip {fc[:, 1].mean()*100:.0f}%  "
+          f"R-heel {fc[:, 2].mean()*100:.0f}%  R-tip {fc[:, 3].mean()*100:.0f}%  "
+          f"(sole below {args.foot_on_floor*100:.0f} cm and slower than "
+          f"{args.foot_max_speed} m/s)")
     for name, split in [("train", train), ("test", test)]:
         p = os.path.join(args.out, f"{name}_g1_omomo_seq.p")
         with open(p, "wb") as f:
@@ -214,6 +525,28 @@ def main():
         subs = sorted({v["subject"] for v in split.values()})
         print(f"{name}: {len(split)} sequences, {frames} frames, {mb:.0f} MB -> {p}")
         print(f"       subjects {subs}")
+
+    # Per-object counts, because the thing that decides whether this set is worth
+    # training on is whether it is balanced -- 51% of the augmented corpus is largebox
+    # and tripod, and that is invisible in a total.
+    for name, split in [("train", train), ("test", test)]:
+        by_obj = {}
+        for v in split.values():
+            by_obj[v["object"]] = by_obj.get(v["object"], 0) + 1
+        if by_obj:
+            print(f"{name} by object: "
+                  + "  ".join(f"{k} {v}" for k, v in sorted(by_obj.items())))
+
+    if args.text_anno:
+        # Per-clip coverage, which is the number that matters for training -- the
+        # per-source-sequence figure printed earlier does not account for how many clips
+        # each annotated sequence expands into.
+        for name, split in [("train", train), ("test", test)]:
+            if not split:
+                continue
+            n = sum(1 for v in split.values() if v.get("text_emb") is not None)
+            print(f"{name} text coverage: {n}/{len(split)} clips "
+                  f"({100 * n / len(split):.1f}%); the rest train as text-unconditioned")
 
     # A contact label that is on for every frame, or never, means the threshold is wrong.
     # Note train and test are both keyed 0..n-1, so they have to be chained as values,

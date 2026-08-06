@@ -31,9 +31,15 @@ LOGDIR="$REMOTE/.remote-logs"
 # does not use (283 MB of g1/h1/t1) plus the Isaac USD stage (84 MB). Anything the server
 # needs to *produce* lives on the server; anything it needs to *read* that is large gets
 # fetched there directly rather than pushed through this pipe.
+#
+# The leading slashes on /data/ /results/ /experiments/ matter. An rsync pattern with no
+# leading slash matches that component at *any* depth, so a bare `data/` also excluded
+# `hoifhli_release/manip/data/` and `holosoma/src/holosoma/holosoma/data/` -- both Python
+# packages, not data. The first is what `transformer_object_motion_cond_diffusion` imports,
+# so training died on the server with `No module named 'manip.data'` while working locally.
 EXCLUDES=(
   --exclude '.git/' --exclude '__pycache__/' --exclude '*.py[cod]'
-  --exclude 'data/' --exclude 'results/' --exclude 'experiments/'
+  --exclude '/data/' --exclude '/results/' --exclude '/experiments/'
   --exclude '.remote-logs/' --exclude 'openResult' --exclude 'openResults'
   --exclude 'holosoma/src/holosoma_retargeting/holosoma_retargeting/models/g1/'
   --exclude 'holosoma/src/holosoma_retargeting/holosoma_retargeting/models/h1/'
@@ -74,34 +80,91 @@ cmd_gpu() {
     awk -F", *" "{printf \"GPU %s  util %3s%%  mem %6s/%s MiB  %s\n\", \$1,\$2,\$3,\$4, (\$2<5 && \$3<500 ? \"FREE\" : \"busy\")}"'
 }
 
+# Jobs are tracked by pidfile, not by scanning command lines. The previous scheme marked
+# each job with `env R2SR_JOB=$name bash -c ...` and looked for that string with pgrep -f,
+# which cannot work: `env` *execs* bash, so the marker survives only in the environment and
+# never appears in any argv. `ps`, `kill` and the duplicate-launch guard were all reading a
+# string that is never there -- ps always said "nothing running", kill always said "not
+# running", and the guard only ever matched the checker's own command line.
+#
+# setsid makes the job a session leader, so its pid is also its process-group id and
+# `kill -TERM -$pid` takes the python child down with the wrapper. The old `pkill -f`
+# signalled the wrapper alone and orphaned the training process.
+pidfile() { echo "$LOGDIR/$1.pid"; }
+
+job_running() {
+  ssh -o ConnectTimeout=15 "$HOST" \
+    "p=\$(cat '$(pidfile "$1")' 2>/dev/null) && [ -n \"\$p\" ] && kill -0 \"\$p\" 2>/dev/null"
+}
+
 cmd_run() {
   local name=$1; shift
   [ $# -gt 0 ] || die "usage: remote.sh run <name> '<command>'"
   cmd_sync
-  local log="$LOGDIR/$name.log"
+  local log="$LOGDIR/$name.log" pidf runner
+  pidf=$(pidfile "$name")
+  runner="$LOGDIR/$name.sh"
+  ! job_running "$name" || die "job $name already running (remote.sh kill $name)"
+
+  # The job body goes up as a file rather than as a third level of nested quoting. The
+  # heredoc is unquoted on purpose: $pidf/$ENV/$REMOTE and the command itself expand here,
+  # while \$\$ and \$(date) are escaped so they reach the remote script intact.
+  ssh -o ConnectTimeout=15 "$HOST" "mkdir -p $LOGDIR && cat > $runner" <<EOF
+#!/usr/bin/env bash
+echo \$\$ > $pidf
+source /root/miniconda3/etc/profile.d/conda.sh
+conda activate $ENV
+cd $REMOTE
+echo "=== \$(date) start: $*"
+$*
+echo "=== \$(date) exit \$?"
+EOF
+
   echo "launching '$name' on $HOST"
   # setsid + nohup + closed stdin: survives this ssh session and any later disconnect.
-  ssh -o ConnectTimeout=15 "$HOST" "bash -lc '
-    mkdir -p $LOGDIR
-    if pgrep -f \"R2SR_JOB=$name \" >/dev/null; then
-      echo \"job $name already running (remote.sh kill $name)\" >&2; exit 1
-    fi
-    cd $REMOTE
-    setsid nohup env R2SR_JOB=$name bash -c \"
-      source /root/miniconda3/etc/profile.d/conda.sh
-      conda activate $ENV
-      echo \\\"=== \\\$(date) start: $* \\\"
-      $*
-      echo \\\"=== \\\$(date) exit \\\$?\\\"
-    \" > $log 2>&1 < /dev/null &
-    sleep 1; echo \"  log: $log\"'"
+  #
+  # No `cd $REMOTE &&` in front of this -- the runner cds for itself, and `A && B &`
+  # backgrounds the whole && list in a *subshell* whose own stdout/stderr are still ssh's
+  # pipes. Only the inner redirection was moved to the log, so that subshell held the
+  # connection open for the entire job: ssh blocked until training finished, and the
+  # liveness check below then ran against an already-dead pid and reported every launch
+  # as "exited immediately".
+  ssh -o ConnectTimeout=15 "$HOST" \
+    "setsid nohup bash $runner > $log 2>&1 < /dev/null & sleep 2"
+  job_running "$name" || die "job $name exited immediately -- see: remote.sh logs $name"
+  echo "  log: $log"
   echo "follow with:  bash scripts/remote.sh logs $name"
 }
 
 cmd_logs() { ssh -t -o ConnectTimeout=15 "$HOST" "tail -f -n 60 $LOGDIR/${1:?job name}.log"; }
-cmd_ps()   { ssh -o ConnectTimeout=15 "$HOST" \
-             'ps -eo pid,etime,args | grep "R2SR_JOB=" | grep -v grep || echo "nothing running"'; }
-cmd_kill() { ssh -o ConnectTimeout=15 "$HOST" "pkill -f 'R2SR_JOB=${1:?job name} ' && echo killed || echo 'not running'"; }
+
+cmd_ps() {
+  ssh -o ConnectTimeout=15 "$HOST" "
+    n=0
+    for f in $LOGDIR/*.pid; do
+      [ -e \"\$f\" ] || continue
+      p=\$(cat \"\$f\") || continue
+      kill -0 \"\$p\" 2>/dev/null || continue
+      n=\$((n+1))
+      printf '%-14s pid %-8s %s\n' \"\$(basename \"\$f\" .pid)\" \"\$p\" \\
+             \"\$(ps -o etime= -p \"\$p\" | tr -d ' ')\"
+    done
+    [ \$n -gt 0 ] || echo 'nothing running'"
+}
+
+cmd_kill() {
+  local pidf; pidf=$(pidfile "${1:?job name}")
+  # Negative pid signals the whole process group, so the python child dies with the
+  # wrapper instead of being orphaned. Falls back to the bare pid if the group is gone.
+  ssh -o ConnectTimeout=15 "$HOST" "
+    p=\$(cat '$pidf' 2>/dev/null)
+    if [ -n \"\$p\" ] && kill -0 \"\$p\" 2>/dev/null; then
+      kill -TERM -\"\$p\" 2>/dev/null || kill -TERM \"\$p\"
+      echo killed
+    else
+      echo 'not running'
+    fi"
+}
 cmd_shell(){ ssh -t "$HOST" "cd $REMOTE 2>/dev/null; bash -l"; }
 
 cmd_pull() {

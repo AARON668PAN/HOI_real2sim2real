@@ -88,9 +88,16 @@ def add_sphere(scn, pos, radius, rgba):
 class Panel:
     """One trajectory, its own model instance, its own renderer."""
 
-    def __init__(self, npz, mjcf, label, width, height, view, markers):
+    def __init__(self, npz, mjcf, label, width, height, view, markers, contact=None):
         d = np.load(npz)
         self.qpos = d["qpos"]
+        # Optional [T, 4] feet-contact labels, in (L-heel, L-tip, R-heel, R-tip) order.
+        # Given, the markers are coloured by the *label* rather than by measured height:
+        # green where the label says the sole is planted, grey where it does not. That is
+        # the only way to check a label by eye -- a marker coloured by height just restates
+        # the height, and the whole failure mode being looked for is a label that says
+        # "planted" while the foot is skimming the floor at 1 m/s.
+        self.contact = contact
         self.fps = float(d["fps"])
         self.label = label
         self.view = view
@@ -136,8 +143,18 @@ class Panel:
         self.renderer.update_scene(self.data, camera=self.cam)
         deepest = float(feet[:, 2].min()) if feet is not None else float("nan")
         if self.markers and feet is not None:
-            for p in feet:
-                add_sphere(self.renderer.scene, p, 0.022, marker_rgba(p[2]))
+            if self.contact is not None:
+                lab = self.contact[min(t, len(self.contact) - 1)]
+                # FOOT_CONTACTS is (L-heel, L-center, L-tip, R-heel, R-center, R-tip); the
+                # labels are per foot end, so the centre marker takes its foot's OR.
+                per = [lab[0], max(lab[0], lab[1]), lab[1],
+                       lab[2], max(lab[2], lab[3]), lab[3]]
+                for p, on in zip(feet, per):
+                    add_sphere(self.renderer.scene, p, 0.028 if on else 0.020,
+                               (0.1, 0.95, 0.2, 0.95) if on else (0.55, 0.55, 0.58, 0.55))
+            else:
+                for p in feet:
+                    add_sphere(self.renderer.scene, p, 0.022, marker_rgba(p[2]))
         return self.renderer.render(), deepest
 
 
@@ -164,6 +181,10 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--view", default="body", choices=sorted(VIEWS))
     ap.add_argument("--foot-markers", action="store_true")
+    ap.add_argument("--contact-npz", action="append", default=None,
+                    help="npz holding [T,4] `feet_contact` labels for the matching --npz, "
+                         "in the same order. Markers then turn green on the frames the "
+                         "label calls planted, which is what makes a wrong label visible.")
     ap.add_argument("--width", type=int, default=640)
     ap.add_argument("--height", type=int, default=520)
     ap.add_argument("--every", type=int, default=1, help="render every Nth frame")
@@ -177,13 +198,23 @@ def main():
         raise SystemExit(f"no scene model at {mjcf}")
 
     labels = list(args.label) + [""] * (len(args.npz) - len(args.label))
-    panels = [Panel(p, mjcf, lb, args.width, args.height, args.view, args.foot_markers)
-              for p, lb in zip(args.npz, labels)]
+    cnp = args.contact_npz or []
+    if cnp and len(cnp) != len(args.npz):
+        raise SystemExit(f"--contact-npz given {len(cnp)} times for {len(args.npz)} --npz")
+    contacts = [np.load(c)["feet_contact"] if c and c != "-" else None for c in cnp]
+    contacts += [None] * (len(args.npz) - len(contacts))
+    panels = [Panel(p, mjcf, lb, args.width, args.height, args.view, args.foot_markers, c)
+              for p, lb, c in zip(args.npz, labels, contacts)]
     n = min(len(p.qpos) for p in panels)
     fps = panels[0].fps / args.every
 
     os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
-    worst = [0.0] * len(panels)
+    # +inf, not 0.0. Seeding at zero and taking a running min makes the reported figure
+    # `min(0, actual)`, which is silently correct for penetration and silently blind to
+    # its opposite: a clip whose feet never touch the ground reports +0.00 cm, exactly
+    # like a clip that lands perfectly. ParaHome segments float 1-3 cm and this line
+    # reported them all as 0.00.
+    worst = [float("inf")] * len(panels)
     with imageio.get_writer(args.out, fps=fps, macro_block_size=1, quality=6) as w:
         for t in range(0, n, args.every):
             tiles = []

@@ -33,13 +33,19 @@ from manip.coarsenet.fk import BODY_NAMES, NUM_JOINTS, ForwardKinematics
 
 MODELS = paths.MODELS
 DEFAULT_URDF = paths.URDF
-STATS_NAME = "g1_min_max_mean_std_window_{window}.p"
+# The representation dimension is part of the filename. Without it, computing statistics
+# for the 86-D minimal representation silently overwrites the 365-D file in the same data
+# folder, and every later 365-D checkpoint then denormalises with an 86-long vector -- a
+# shape error if you are lucky and garbage if the broadcast happens to work. Older 365-D
+# files without the suffix are still read, so existing folders keep working.
+STATS_NAME = "g1_min_max_mean_std_window_{window}_d{dim}.p"
+STATS_NAME_LEGACY = "g1_min_max_mean_std_window_{window}.p"
 
 # Dimensions that are already bounded and meaningful on their own scale. Min-max
 # normalising sin/cos would stretch a joint that barely moves across the full [-1, 1]
 # range and make the network chase noise; contact labels must stay 0/1 so the
 # threshold the downstream tracker applies still means something.
-PASSTHROUGH = [R.JOINT_SIN, R.JOINT_COS, R.CONTACT]
+PASSTHROUGH = [R.JOINT_SIN, R.JOINT_COS, R.CONTACT, R.CONTACT_FEET]
 
 
 def _passthrough_mask(dim):
@@ -136,11 +142,41 @@ class G1ObjectTrajDataset(Dataset):
                 self.windows.append((idx, start, end))
 
         if stats is None and load_stats:
-            p = os.path.join(data_folder, STATS_NAME.format(window=window))
+            p = os.path.join(data_folder, STATS_NAME.format(window=window, dim=R.REPR_DIM))
             if not os.path.exists(p):
-                raise FileNotFoundError(f"{p}\nrun: python -m manip.coarsenet.dataset --compute-stats")
+                legacy = os.path.join(data_folder, STATS_NAME_LEGACY.format(window=window))
+                if os.path.exists(legacy) and not R.MINIMAL:
+                    p = legacy
+                else:
+                    raise FileNotFoundError(
+                        f"{p}\nrun: python -m manip.coarsenet.dataset --compute-stats")
             with open(p, "rb") as f:
                 stats = pickle.load(f)
+        # Text is optional: it only exists if preprocessing was pointed at CHOIS's
+        # `omomo_text_anno_json_data`. Probing the records rather than a flag keeps an
+        # older pickle loadable.
+        # Key presence, not the first record's value: preprocessing writes the key for
+        # every record once text is enabled, but leaves it None where CHOIS has no
+        # annotation for that sequence. Reading the first record's value would turn the
+        # whole split's text off whenever record 0 happened to be one of those.
+        self.has_text = any("text_emb" in e for e in self.data_dict.values())
+        self.text_dim = next((len(e["text_emb"]) for e in self.data_dict.values()
+                              if e.get("text_emb") is not None), 0)
+
+        # Object geometry lives in one side table keyed by object name, not on every
+        # record: it does not vary with the motion, and thirteen 3072-vectors repeated
+        # 3956 times would be 47 MB of duplication.
+        gp = os.path.join(data_folder, "object_geo.p")
+        self.obj_geo = {}
+        if os.path.exists(gp):
+            with open(gp, "rb") as f:
+                self.obj_geo = pickle.load(f)
+        self.has_geo = bool(self.obj_geo)
+        first = next(iter(self.obj_geo.values()), None)
+        self.bps_dim = len(first["bps"]) if first is not None else 0
+        self.n_kpts = len(first["kpts"]) if first is not None else 0
+        self.has_static = any("static" in e for e in self.data_dict.values())
+
         self.stats = stats
         if stats is not None:
             self.min = torch.as_tensor(stats["min"], dtype=torch.float32)
@@ -156,8 +192,17 @@ class G1ObjectTrajDataset(Dataset):
         entry = self.data_dict[idx]
         qpos = torch.from_numpy(entry["qpos"][start:end]).float().to(self.device)
         contact = torch.from_numpy(entry["contact"][start:end]).float().to(self.device)
+        # Feet-floor contact is invariant to canonicalisation: yaw-aligning and centring in
+        # xy cannot change whether a sole is on the floor, and canonicalize_qpos leaves z
+        # alone for exactly that reason.
+        feet = entry.get("feet_contact")
+        feet = (torch.from_numpy(feet[start:end]).float().to(self.device)
+                if feet is not None else None)
         cano, yaw, offset = canonicalize_qpos(qpos)
-        return R.encode(cano, self.fk, contact=contact), yaw, offset
+        # The object-rotation reference travels with the window: OBJ_ROT6D is relative to
+        # it, so decode and every geometric loss need it back.
+        ref = R.object_ref_rot(cano)
+        return R.encode(cano, self.fk, contact=contact, feet=feet), yaw, offset, ref
 
     def normalize(self, x):
         """-> [-1, 1] on the min-max dimensions, untouched on the rest."""
@@ -175,7 +220,7 @@ class G1ObjectTrajDataset(Dataset):
     def __getitem__(self, i):
         idx, start, end = self.windows[i]
         entry = self.data_dict[idx]
-        x, yaw, offset = self.encode_window(idx, start, end)
+        x, yaw, offset, obj_ref = self.encode_window(idx, start, end)
         actual = x.shape[0]
 
         motion = self.normalize(x)
@@ -187,7 +232,7 @@ class G1ObjectTrajDataset(Dataset):
         mask = torch.zeros(self.window, dtype=torch.float32)
         mask[:actual] = 1.0
 
-        return {
+        out = {
             "motion": motion,  # [window, REPR_DIM] normalised
             "ori_motion": x,  # [window, REPR_DIM] canonicalised, unnormalised
             "mask": mask,  # [window]
@@ -196,9 +241,32 @@ class G1ObjectTrajDataset(Dataset):
             "obj_name": entry["object"],
             "cano_yaw": yaw,
             "cano_offset": offset,
+            "obj_ref_rot": obj_ref,                       # [3,3]
+            "obj_ref_rot6d": transforms.matrix_to_rotation_6d(obj_ref),   # [6], for the condition
             "window_s_idx": start,
             "window_e_idx": end,
         }
+        # Only present when preprocessing found CHOIS's language annotations. A sequence
+        # with no annotation gets a zero vector rather than being dropped, which is the
+        # same thing text dropout produces during training -- so it degrades to
+        # "unconditioned on text" instead of biasing towards some other sequence's caption.
+        if self.has_text:
+            emb = entry.get("text_emb")
+            out["text_emb"] = (torch.zeros(self.text_dim, dtype=torch.float32)
+                               if emb is None else torch.as_tensor(emb, dtype=torch.float32))
+            out["text"] = entry.get("text") or ""
+        if self.has_geo:
+            g = self.obj_geo[entry["object"]]
+            out["bps"] = torch.as_tensor(g["bps"], dtype=torch.float32)
+            out["obj_kpts"] = torch.as_tensor(g["kpts"], dtype=torch.float32)
+        if self.has_static:
+            # Padded frames are never static -- they are not frames. Marking them static
+            # would condition the object onto the zero-padding, which is the same trap
+            # build_cond_mask avoids for the final-pose waypoint.
+            s = torch.zeros(self.window, dtype=torch.float32)
+            s[:actual] = torch.as_tensor(entry["static"][start:end], dtype=torch.float32)
+            out["static"] = s
+        return out
 
 
 def compute_stats(data_folder, window=120, urdf=DEFAULT_URDF, device="cuda"):
@@ -214,7 +282,7 @@ def compute_stats(data_folder, window=120, urdf=DEFAULT_URDF, device="cuda"):
     s2 = torch.zeros(R.REPR_DIM, dtype=torch.float64, device=device)
 
     for i, (idx, start, end) in enumerate(ds.windows):
-        x, _, _ = ds.encode_window(idx, start, end)
+        x, _, _, _ = ds.encode_window(idx, start, end)
         lo = torch.minimum(lo, x.min(0).values)
         hi = torch.maximum(hi, x.max(0).values)
         s1 += x.double().sum(0)
@@ -235,12 +303,13 @@ def compute_stats(data_folder, window=120, urdf=DEFAULT_URDF, device="cuda"):
         "window": window,
     }
 
-    out = os.path.join(data_folder, STATS_NAME.format(window=window))
+    out = os.path.join(data_folder, STATS_NAME.format(window=window, dim=R.REPR_DIM))
     with open(out, "wb") as f:
         pickle.dump(stats, f)
     print(f"\n{len(ds.windows)} windows, {n} frames -> {out}")
 
-    for name in ["OBJ_TRANS", "OBJ_ROT6D", "BODY_POS", "BODY_ROT6D", "JOINT_SIN", "JOINT_COS", "CONTACT"]:
+    for name in ["OBJ_TRANS", "OBJ_ROT6D", "ROOT_POS", "ROOT_ROT6D", "JOINT_SIN",
+                 "JOINT_COS", "CONTACT", "CONTACT_FEET"]:
         sl = getattr(R, name)
         print(f"  {name:11s} min {lo[sl].min():8.3f}  max {hi[sl].max():8.3f}  "
               f"std {std[sl].mean():7.4f}")

@@ -35,6 +35,188 @@ from manip.model.transformer_object_motion_cond_diffusion import (
 )
 
 
+HAND_BODIES = [24, 31]   # left/right wrist_roll_link in BODY_NAMES -- the arm chain's end
+FOOT_BODIES = [6, 12]    # left/right ankle_roll_link
+# The four feet-contact labels are (L-heel, L-tip, R-heel, R-tip), but FK only gives body
+# origins, and there is no separate heel/tip body -- both sit on the same ankle_roll_link.
+# So the velocity term reads that one body twice per foot, once against each of its two
+# labels: heel-planted and tip-planted are different frames of the same gait, and a foot
+# with either in contact should not be translating.
+FOOT_FRAME_BODIES = [6, 6, 12, 12]
+
+FPS = 30.0
+
+# A `glide` term lived here and was removed. It penalised a foot that was low AND moving,
+# the dual of `feet`, aimed at the 60% of frames every configuration spent neither planted
+# nor lifted against ground truth's 15.9%. Its four-quadrant unit test passed exactly as
+# designed and it still failed, because it left an exit the test could not see: the height
+# factor `(2cm - z)+` is zero whenever the foot is above 2 cm, so lifting the whole robot
+# clears the term everywhere at once, far more cheaply than learning a gait.
+#
+# `feet` should have anchored the foot down, and did not, because it gates on the model's
+# own predicted contact labels: feet that never land make the model predict "never
+# planted", which zeroes that term too. One action escaped both. Anything reintroduced here
+# needs an anchor that does not depend on labels the model also produces -- constraining
+# the predicted stance fraction towards ground truth's 73.4% is the obvious candidate,
+# since levitating is then the *most* expensive option rather than the cheapest.
+
+
+def build_cond_mask(x, valid, waypoint_every=30, static=None):
+    """Which entries of the representation are *given*. CHOIS's convention: 0 = given,
+    1 = to be generated, and the condition itself is `x * (1 - cond_mask)`.
+
+    Given here:
+      * frame 0, object pose [0:9] --- the initial state
+      * every `waypoint_every`-th frame, object translation [0:3] --- the waypoints
+      * the last valid frame, object pose [0:9] --- the final target
+
+    The two changes the plan asks for against CHOIS are both free in this representation
+    rather than being work:
+
+      * "way point 由 [x, y] 改为 [x, y, z]" --- CHOIS masks `data[:, :, :2]`, an xy pair,
+        because its waypoints are floor positions. `OBJ_TRANS` is already the full 3-vector
+        (repr.py:39), so conditioning on it is xyz by construction.
+      * "物体最终目标位置改为目标位置 + rot6d" --- `OBJ_ROT6D` already sits at [3:9]
+        (repr.py:40), so the goal slice is [0:9] rather than a position alone.
+
+    Waypoints past the end of a short window are dropped. Windows are zero-padded to a
+    fixed length, so conditioning on a padded frame would teach the model that the object
+    goes to the origin whenever a clip runs out.
+    """
+    m = torch.ones_like(x)
+    bs, T, _ = x.shape
+    ar = torch.arange(T, device=x.device)
+
+    wp = torch.zeros(bs, T, dtype=torch.bool, device=x.device)
+    wp[:, ar[waypoint_every - 1::waypoint_every]] = True
+    wp &= valid.bool()
+    m[..., R.OBJ_TRANS] = torch.where(
+        wp[..., None], torch.zeros_like(m[..., R.OBJ_TRANS]), m[..., R.OBJ_TRANS]
+    )
+
+    goal = slice(R.OBJ_TRANS.start, R.OBJ_ROT6D.stop)  # [0:9], translation + rot6d
+    m[:, 0, goal] = 0
+    last = (valid.sum(dim=1).long() - 1).clamp_min(0)
+    m[torch.arange(bs, device=x.device), last, goal] = 0
+
+    if static is not None:
+        # CHOIS's `--add_object_static`: wherever neither hand is on the object and it is
+        # not moving, its position is *given* rather than generated. Measured on our
+        # samples, those are exactly the frames that go wrong -- the object floats
+        # +2.06 cm there while frames under an actual carry are off by -1.50 cm, and the
+        # generated object keeps drifting for 1.5 s after ground truth has put it down.
+        # Nothing has to learn "resting means perfectly still" if it is simply told.
+        s = static.bool()
+        m[..., R.OBJ_TRANS] = torch.where(
+            s[..., None], torch.zeros_like(m[..., R.OBJ_TRANS]), m[..., R.OBJ_TRANS])
+        # Orientation is given only on a random subset of the static clips, matching
+        # upstream. Always giving it would let the model lean on a channel it will not
+        # have at sampling time for a novel task; never giving it wastes the easiest
+        # supervision there is.
+        keep = (torch.rand(bs, 1, device=x.device) > 0.5).float()[..., None]
+        so = (static * keep.squeeze(-1)).bool()
+        m[..., R.OBJ_ROT6D] = torch.where(
+            so[..., None], torch.zeros_like(m[..., R.OBJ_ROT6D]), m[..., R.OBJ_ROT6D])
+    return m
+
+
+ANKLE_ROLL = [6, 12]  # left/right ankle_roll_link in BODY_NAMES
+# The sole sits 6.50 cm below the ankle_roll_link origin, measured with mj_forward over a
+# retargeted clip: the six `*_foot_contact_*` frames bottom out at -0.0050 m while the
+# ankle body origin bottoms out at 0.0583 m. FK gives body origins, so without this offset
+# a floor term reads `min(ankle_z, 0)` and stays at exactly zero through 6.5 cm of real
+# penetration -- which is what the first version of this did. Same trap as `hand_gap` vs
+# `hand_surface` in scripts/traj_metrics.py: the frame is not the surface.
+SOLE_BELOW_ANKLE = 0.0650
+
+# How far the wrist_roll_link origin sits from the nearest object keypoint when the
+# demonstration says that hand is holding: median 9.93 cm, p95 15.38 cm over 75865 frames
+# of 400 clips. Frames the demonstration calls *not* holding sit at 51.89 cm median, and
+# only 3% of them fall inside this margin -- so the two populations barely overlap and the
+# threshold is not a tuning knob. Measured rather than assumed, for the same reason
+# SOLE_BELOW_ANKLE is: the wrist frame is not the palm.
+GRASP_MARGIN = 0.154
+
+
+def guidance_loss(x0, ds, fk, x_known, cond_mask,
+                  w_floor=1.0, w_way=0.3, w_static=0.3, normalize_terms=False):
+    """Differentiable constraints on a predicted clean trajectory, for sampling-time
+    guidance. Returns (total, parts) with everything in metres.
+
+    Three terms, one per defect that measurement actually found in the samples:
+
+      floor   the ankle-roll bodies sit 1.5-3.6 cm through the ground. One-sided, like the
+              retargeting solver's floor bound and CHOIS's `loss_floor_object` --- it
+              penalises going below, never being above, so stepping stays possible. The
+              two-sided version pins the feet down; see the README table.
+      way     the object misses its own waypoints by ~12 cm when the trajectory is left
+              free, and jumps 10-40 cm in one frame when they are hard-replaced instead.
+              A gradient pulls it towards them over many steps rather than teleporting it
+              in one, which is what makes the difference between the two visible.
+      static  a resting object wobbles 1.7 cm where ground truth is flat to 0.00 cm.
+              Penalises object velocity wherever the model's own contact labels say
+              neither hand is on it, which is CHOIS's static-flag condition
+              (`no contact AND slow`) used as a loss instead of as a condition.
+
+    Positions come from FK of the predicted joint angles rather than from the predicted
+    body positions: the two disagree by 1-3 cm in these samples, and FK is the half that
+    the robot can actually hold.
+    """
+    # `.to()` on a module is in-place, and sample_coarsenet's `diagnose` moves this same
+    # FK to the CPU to check a ground-truth window before sampling starts. Pinning the
+    # device here rather than trusting the caller keeps that from turning into a
+    # mid-sampling device mismatch.
+    fk = fk.to(x0.device)
+    raw = ds.denormalize(x0)
+    parts = {}
+
+    import pytorch3d.transforms as transforms
+    q = torch.atan2(raw[..., R.JOINT_SIN], raw[..., R.JOINT_COS])
+    root_quat = transforms.matrix_to_quaternion(
+        transforms.rotation_6d_to_matrix(raw[..., R.ROOT_ROT6D]))
+    fk_pos, _ = fk(raw[..., R.ROOT_POS], root_quat, q)    # [B, T, 32, 3]
+
+    sole_z = fk_pos[..., ANKLE_ROLL, 2] - SOLE_BELOW_ANKLE
+    parts["floor"] = torch.minimum(sole_z, torch.zeros_like(sole_z)).abs().mean()
+
+    # The floor term must not be free to drag the object along with it. It acts on the
+    # root and the leg joints; the object channels are a separate part of the same vector,
+    # and with one summed loss the optimiser will happily pay 76 cm of waypoint error to
+    # buy 5 cm of foot clearance -- which is exactly what an unseparated version did.
+    # Detaching here keeps each term's gradient on the channels it is actually about.
+    obj = raw[..., R.OBJ_TRANS]
+    known = ds.denormalize(x_known)[..., R.OBJ_TRANS]
+    # cond_mask is 0 where an entry is given; collapse the 3 translation channels to a
+    # per-frame weight so a frame counts once whether 3 or 9 of its entries were pinned.
+    w = (1.0 - cond_mask[..., R.OBJ_TRANS]).amax(dim=-1)  # [B, T]
+    # `.norm()` is exactly zero when a sample already sits on its waypoint, and the
+    # gradient of the Euclidean norm at the origin is undefined -- autograd returns NaN
+    # there and it spreads through the whole step. The epsilon keeps it differentiable.
+    def safe_norm(v):
+        return (v.pow(2).sum(dim=-1) + 1e-12).sqrt()
+
+    parts["way"] = (safe_norm(obj - known) * w).sum() / w.sum().clamp_min(1)
+
+    v = safe_norm(obj[:, 1:] - obj[:, :-1])               # [B, T-1]
+    free = (raw[..., R.CONTACT] < 0.5).all(dim=-1).float()[:, 1:]
+    parts["static"] = (v * free).sum() / free.sum().clamp_min(1)
+
+    # Terms stay in metres and are summed with fixed weights. Dividing each by a detached
+    # copy of its own magnitude was tried and is worse, not better: a term that starts
+    # near zero -- `way` is exactly 0 when the sample already sits on its waypoints --
+    # gets its gradient amplified by 1/clamp_min(1e-4), i.e. ten thousand-fold, and the
+    # first step throws the object four metres before the amplification decays enough to
+    # crawl back. Kept behind a flag as a record of that.
+    if normalize_terms:
+        total = sum(w * p / p.detach().clamp_min(1e-4)
+                    for w, p in [(w_floor, parts["floor"]), (w_way, parts["way"]),
+                                 (w_static, parts["static"])])
+    else:
+        total = (w_floor * parts["floor"] + w_way * parts["way"]
+                 + w_static * parts["static"])
+    return total, parts
+
+
 class G1CoarseNet(torch.nn.Module):
     """x0-prediction diffusion over the 339-D G1 representation."""
 
@@ -49,11 +231,22 @@ class G1CoarseNet(torch.nn.Module):
         max_timesteps=121,
         timesteps=1000,
         urdf=DEFAULT_URDF,
+        conditional=False,
+        clip_dim=512,
+        bps_dim=0,
+        bps_feat=256,
+        obj_ref_dim=6,
     ):
         super().__init__()
         self.d_feats = d_feats
+        self.conditional = conditional
+        self.bps_dim = bps_dim
+        # CHOIS concatenates a masked copy of the motion onto the input channels, which is
+        # why its `d_input_feats` is `2 * d_feats`. Unconditional keeps the zero-width
+        # condition the port started with, so both modes share one architecture.
         self.denoise_fn = TransformerDiffusionModel(
-            d_input_feats=d_feats,  # unconditional for now: no condition channels
+            d_input_feats=(2 * d_feats + (bps_feat if bps_dim else 0) + obj_ref_dim)
+            if conditional else d_feats,
             d_feats=d_feats,
             d_model=d_model,
             n_dec_layers=n_dec_layers,
@@ -74,6 +267,21 @@ class G1CoarseNet(torch.nn.Module):
         self.register_buffer("sqrt_alphas_cumprod", alphas_cumprod.sqrt())
         self.register_buffer("sqrt_one_minus_alphas_cumprod", (1.0 - alphas_cumprod).sqrt())
 
+        # Text arrives as a precomputed 512-D CLIP embedding, not as a string: CHOIS
+        # freezes CLIP (`load_and_freeze_clip`), so encoding once during preprocessing is
+        # equivalent and keeps CLIP out of the training loop and off the GPU box. This
+        # projection is the only learned part, and it matches CHOIS's own `clip_encoder`.
+        self.clip_encoder = torch.nn.Linear(clip_dim, d_model) if conditional else None
+
+        # Object shape, as CHOIS feeds it: a 1024x3 basis-point-set descriptor squeezed
+        # to 256 and repeated across time, so it sits in the condition channels beside
+        # the waypoints rather than in the timestep embedding beside the text. Shape is
+        # the one input the model has never had -- with only a 9-D object pose it decides
+        # where to put a hand while knowing nothing about where the surface is.
+        self.bps_encoder = (torch.nn.Sequential(
+            torch.nn.Linear(bps_dim, 512), torch.nn.ReLU(), torch.nn.Linear(512, bps_feat))
+            if (conditional and bps_dim) else None)
+
         # Kept on the module so the FK loss runs on whatever device the model is on.
         self.fk = ForwardKinematics(urdf, body_names=BODY_NAMES)
 
@@ -83,27 +291,11 @@ class G1CoarseNet(torch.nn.Module):
             + extract(self.sqrt_one_minus_alphas_cumprod, t, x_start.shape) * noise
         )
 
-    def fk_loss(self, x0, ds):
-        """Pull the predicted body positions onto FK of the predicted joint angles.
-
-        This is the term VLK adds. Both halves come out of the same prediction, so it
-        constrains the network against itself rather than against the data --- what it
-        buys is that `p` stops drifting away from a pose the robot can actually hold.
-        """
-        raw = ds.denormalize(x0)
-        q = torch.atan2(raw[..., R.JOINT_SIN], raw[..., R.JOINT_COS])
-        pos = raw[..., R.BODY_POS].reshape(*raw.shape[:-1], -1, 3)
-        rot6d = raw[..., R.BODY_ROT6D].reshape(*raw.shape[:-1], -1, 6)
-
-        # The root pose is not predicted separately: body 0 *is* the pelvis.
-        import pytorch3d.transforms as transforms
-
-        root_rot = transforms.rotation_6d_to_matrix(rot6d[..., 0, :])
-        root_quat = transforms.matrix_to_quaternion(root_rot)
-        fk_pos, _ = self.fk(pos[..., 0, :], root_quat, q)
-        return F.l1_loss(pos, fk_pos)
-
-    def forward(self, x_start, mask, ds=None, loss_w_fk=0.0):
+    def forward(self, x_start, mask, ds=None,
+                cond_mask=None, text_emb=None, text_drop=0.0,
+                obj_kpts=None, bps=None, weights=None,
+                obj_ref_rot=None, obj_ref_rot6d=None):
+        weights = weights or {}
         bs = x_start.shape[0]
         t = torch.randint(0, self.num_timesteps, (bs,), device=x_start.device).long()
         noise = torch.randn_like(x_start)
@@ -115,28 +307,463 @@ class G1CoarseNet(torch.nn.Module):
         )[:, None, :]
         # `condition` is concatenated onto the input channels; a zero-width tensor is
         # how "no conditioning" is expressed without touching the architecture.
-        cond = x_noisy.new_zeros(bs, x_noisy.shape[1], 0)
-        x0 = self.denoise_fn(x_noisy, t, cond, padding_mask=padding_mask)
+        if self.conditional and cond_mask is not None:
+            cond = x_start * (1.0 - cond_mask)
+        else:
+            cond = x_noisy.new_zeros(bs, x_noisy.shape[1], 0)
+        cond = self._add_bps(cond, bps)
+        cond = self._add_obj_ref(cond, obj_ref_rot6d)
+
+        lang = None
+        if self.clip_encoder is not None and text_emb is not None:
+            lang = self.clip_encoder(text_emb)
+            if text_drop > 0:
+                # Classifier-free guidance needs the unconditional branch to exist, so a
+                # fraction of samples are trained with the text dropped. Without this the
+                # model has never seen "no text" and guidance at sampling time is
+                # extrapolating from a distribution it was never given.
+                keep = (torch.rand(bs, 1, device=lang.device) >= text_drop).float()
+                lang = lang * keep
+
+        x0 = self.denoise_fn(x_noisy, t, cond, language_embedding=lang,
+                             padding_mask=padding_mask)
 
         w = mask[:, :, None]
         loss = (F.l1_loss(x0, x_start, reduction="none") * w).sum() / w.sum().clamp_min(1) / x_start.shape[-1]
 
         parts = {"diffusion": loss.detach()}
-        if loss_w_fk > 0 and ds is not None:
-            fk = self.fk_loss(x0, ds)
-            parts["fk"] = fk.detach()
-            loss = loss + loss_w_fk * fk
+        for k, v in self.aux_losses(x0, x_start, mask, ds, obj_kpts, weights,
+                                    obj_ref_rot).items():
+            parts[k] = v.detach()
+            if k.startswith("_"):     # a reported diagnostic, not a term of the objective
+                continue
+            loss = loss + weights[f"w_{k.split('_')[0] if k.startswith('pose') else k}"] * v
         return loss, parts
 
+    def aux_losses(self, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None):
+        """The geometric terms CHOIS trains with and this port did not have.
+
+        The diffusion L1 already covers every channel, so none of these adds information
+        the network could not in principle extract. What they add is *weight*, aimed at
+        the four quantities that measurement said were wrong, in the units they are wrong
+        in -- metres of end-effector error, not normalised-vector L1 spread evenly over
+        361 channels where the object holds 2.5% and a hand holds 0.8%.
+        """
+        out = {}
+        if ds is None or not any(w.get(f"w_{k}", 0) > 0
+                                 for k in ("ee", "obj_pts", "obj_pts_in_hand",
+                                           "feet", "pose", "grasp")):
+            return out
+        # An `object` term lived here and was removed: an extra L1 on the nine object
+        # channels, which is literally the object slice of the diffusion loss with a
+        # different denominator. It carried no information the main loss did not already
+        # have -- only reweighting. `obj_pts` reaches the same goal through geometry
+        # instead, where a rotation error is measured in metres at the object's extremities
+        # and so scales with the object: 0.1 of rot6d error moves a floorlamp's end 20 cm
+        # and a smallbox's 2, which channel-space L1 cannot distinguish.
+        raw, gt = ds.denormalize(x0), ds.denormalize(x_start)
+        m = mask[:, :, None]
+        n = m.sum().clamp_min(1)
+
+        need_fk = (w.get("w_ee", 0) > 0 or w.get("w_obj_pts_in_hand", 0) > 0
+                   or w.get("w_grasp", 0) > 0
+                   or w.get("w_feet", 0) > 0 or w.get("w_pose", 0) > 0)
+        need_gt_fk = (w.get("w_ee", 0) > 0 or w.get("w_pose", 0) > 0
+                      or w.get("w_obj_pts_in_hand", 0) > 0)
+        if need_fk:
+            fk_pos, fk_rot = self._fk_from_repr(raw)
+
+        if need_gt_fk:
+            gt_pos, gt_rot = self._fk_from_repr(gt)
+
+        if w.get("w_ee", 0) > 0:
+            # FK of the *predicted* joint angles against *ground-truth* positions, hands
+            # and feet only -- CHOIS's `fk_hand_loss + fk_foot_loss`. This is a different
+            # Subsumed by `pose`, which does the same thing over all 32 bodies and their
+            # orientations. Kept only to be able to reproduce the earlier runs.
+            idx = HAND_BODIES + FOOT_BODIES
+            d = F.l1_loss(fk_pos[..., idx, :], gt_pos[..., idx, :], reduction="none")
+            out["ee"] = (d * m[..., None]).sum() / n / (len(idx) * 3)
+
+        if w.get("w_pose", 0) > 0:
+            # Every body's position AND orientation, against ground truth, through FK.
+            #
+            # `ee` pins four bodies out of thirty-two and only their positions. The leg
+            # chain has six degrees of freedom reaching a three-dimensional target, so
+            # three dimensions of null space are free, and measurement finds exactly the
+            # gradient that predicts: ankle error 0.21 rad where it is pinned, hip 1.33 rad
+            # (76 deg) where it is not. Orientation is unconstrained even at the pinned
+            # bodies -- the sole tilts 9.9 deg against ground truth's 1.85, because an
+            # ankle at the right point may rotate freely about it, and `feet` (a velocity
+            # term) is satisfied by a foot that spins in place.
+            #
+            # FK already returns rotations; the earlier version computed and discarded
+            # them. Rotation error is measured on the matrices rather than on 6D or an
+            # angle: the geodesic needs an arccos that is numerically sharp near identity,
+            # which is where most of these live.
+            dp = F.l1_loss(fk_pos, gt_pos, reduction="none")
+            out["pose_p"] = (dp * m[..., None]).sum() / n / (fk_pos.shape[-2] * 3)
+            dr = F.l1_loss(fk_rot, gt_rot, reduction="none")
+            out["pose_r"] = (dr * m[..., None, None]).sum() / n / (fk_rot.shape[-3] * 9)
+
+        if w.get("w_feet", 0) > 0:
+            # A planted foot must not move: foot velocity, zeroed wherever ground truth
+            # says that sole is not bearing weight, pushed towards zero everywhere else.
+            # CHOIS's `loss_feet`, and the only one of its five terms that defends the
+            # feet -- which is why it carries the highest weight upstream (1.0, against
+            # 0.5 for fk).
+            #
+            # Note upstream *sets* --loss_w_feet=1 for CoarseNet and never computes it:
+            # `use_feet_contact=False` there, so `loss_dict.get("loss_feet", 0)` is 0 and
+            # only RefineNet gets the term. We compute it from the start because
+            # measurement puts the feet at the top of the defect list -- sliding is
+            # 480-908 cm against ground truth's 140 in every configuration measured,
+            # geometric losses or not.
+            #
+            # Gated on the model's OWN predicted labels, not ground truth's.
+            #
+            # This is the opposite choice from `obj_pts_in_hand` above, and the difference
+            # is that stance is a *phase* -- it has to line up in time. Measured, the
+            # generated gait agrees with ground truth's stance/swing pattern on only 45% of
+            # frames, so a ground-truth gate spends more than half its effort holding still
+            # a foot that is mid-swing and letting the actually-planted one slide. It
+            # scrambles the gait rather than cleaning it.
+            #
+            # The obvious worry -- that the model can switch the constraint off by
+            # predicting "not planted" everywhere -- does not apply: those four channels are
+            # simultaneously supervised against ground truth by the diffusion L1, where the
+            # target is planted 73.4% of the time. Zeroing them to dodge this term costs
+            # more there than it saves here.
+            fv = fk_pos[:, 1:] - fk_pos[:, :-1]                      # [B,T-1,32,3]
+            fv = fv[..., FOOT_FRAME_BODIES, :]                       # [B,T-1,4,3]
+            # Clamped: the predicted labels are a continuous regression, not a sigmoid,
+            # so they can land outside [0, 1]. Used raw as a multiplicative gate, a
+            # negative label would make this term negative and the model could drive the
+            # total loss down by predicting ever more negative "not planted" -- a reward
+            # for nonsense. Clamping removes that gradient path entirely.
+            g = raw[:, 1:, R.CONTACT_FEET].clamp(0.0, 1.0)[..., None]   # [B,T-1,4,1]
+            mm = m[:, 1:][..., None]
+            out["feet"] = (fv.abs() * g * mm).sum() / (g * mm).sum().clamp_min(1) / 3
+
+        if obj_kpts is not None and (w.get("w_obj_pts", 0) > 0
+                                     or w.get("w_obj_pts_in_hand", 0) > 0
+                                     or w.get("w_grasp", 0) > 0):
+            pk = self._object_points(raw, obj_kpts, obj_ref_rot)
+            gk = self._object_points(gt, obj_kpts, obj_ref_rot)
+
+            if w.get("w_obj_pts", 0) > 0:
+                # Object keypoints in world, predicted vs ground truth. This is what makes
+                # rotation error mean something geometric: the same 0.1 of rot6d L1 moves
+                # a floorlamp's far end by 20 cm and a smallbox's by 2, and the raw
+                # channel loss cannot tell those apart.
+                d = F.l1_loss(pk, gk, reduction="none")
+                out["obj_pts"] = (d * m[..., None]).sum() / n / (pk.shape[-2] * 3)
+
+            if w.get("w_obj_pts_in_hand", 0) > 0:
+                # The same keypoints expressed in each wrist's frame. Once a hand is on
+                # the object this is what must stay constant through the carry, so it
+                # penalises the grip sliding -- CHOIS's `add_object_in_wrist_loss`, and
+                # the same relationship the plan asserts as an assumption
+                # ("抓取后物体相对手的姿态固定") rather than something the model is told.
+                #
+                # Gated by contact, per hand, exactly as upstream does it
+                # (`loss_obj_pts_in_hand *= data_dict["contact_labels"][:, :, :2]`).
+                # Leaving the gate out is not a small omission: on frames where the object
+                # is already on the floor and the hand has left, its in-wrist coordinates
+                # are a metre or more, those large values dominate an L1, and the cheapest
+                # way to shrink them is to bring the object back towards the hand. Measured
+                # on the ungated run, the object sits 24.3 cm closer to the wrist than
+                # ground truth over the last third of a clip against 15.9 cm without this
+                # loss at all -- it visibly snaps back onto the hand after being put down.
+                # Which of the two may this term move? It is a *relative* quantity --
+                # `R_wrist^T (p_obj - t_wrist)` -- so its gradient is equal and opposite on
+                # the object and on the hand, and by symmetry it is as willing to bring the
+                # object to a misplaced hand as the hand to the object. The two are not
+                # equally easy, though: the object's pose is three channels the network
+                # writes directly, while a wrist moves only through six arm joints and the
+                # root, spread by the FK Jacobian and already spoken for by `pose`. The
+                # direct path is cheaper, so left free this term drifts towards moving the
+                # object -- the same complaint that produced the gate, arriving by a
+                # different route.
+                #
+                # Detaching the object leaves only one direction open: put the hand where
+                # the object is. Absolute object placement then belongs entirely to
+                # `obj_pts` and the diffusion L1, which is where it was already supervised.
+                pk_h = pk.detach() if w.get("in_hand_detach_object") else pk
+                ph = self._in_wrist(pk_h, fk_pos, fk_rot)
+                gh = self._in_wrist(gk, gt_pos, gt_rot)
+                # Ground truth's own contact labels, not the predicted ones: the target is
+                # "hold the grip where the demonstration held it", and gating on a channel
+                # the model also produces would let it switch the constraint off.
+                gate = gt[..., R.CONTACT][..., None, None]          # [B,T,2,1,1]
+                d = F.l1_loss(ph, gh, reduction="none") * gate
+                out["obj_pts_in_hand"] = (
+                    (d * m[..., None, None]).sum()
+                    / (gate * m[..., None, None]).sum().clamp_min(1) / (ph.shape[-2] * 3))
+
+            if w.get("w_grasp", 0) > 0:
+                # A claim of contact must be true of the model's own geometry.
+                #
+                # Nothing else reads the two predicted contact channels. `obj_pts_in_hand`
+                # gates on ground truth's copy, so the model's own labels feed no loss and
+                # are supervised only as 2 channels of 86 in the diffusion L1 -- 2.3% of
+                # its weight. Measured, they are wrong on 38% of frames and wrong in one
+                # direction: contact predicted on 75% of frames against truth's 50%, and on
+                # three test clips out of six the grasp is never released at all. That is
+                # what an L1 does to an under-determined binary channel -- its optimum is
+                # the posterior median, so it commits to the majority class and hedging
+                # costs nothing.
+                #
+                # Upweighting the L1 would not move a median. This says something the L1
+                # cannot: where you claim to hold, your wrist must be within GRASP_MARGIN
+                # of the object. Claiming a grasp 50 cm away now costs, so the release
+                # comes back for a geometric reason rather than a memorised time.
+                #
+                # The geometry is detached, so the term acts only on the claim, never on
+                # the hand. Un-detached it would also drag a wrist down to an object
+                # already on the floor for as long as the label was wrong -- fixing a bad
+                # label by breaking the motion. Moving the hand *onto* the object is
+                # already `obj_pts_in_hand`'s job on the frames where truth says so.
+                #
+                # Self-gated, and the escape hatch is the one the feet term has: predicting
+                # "not holding" everywhere zeroes this, but truth holds on half the frames
+                # and the diffusion L1 charges for that. Here the pressure is wanted
+                # downward anyway -- the measured error is over-claiming.
+                # Detached by default, so the term moves the claim and not the hand: a
+                # label that is briefly wrong would otherwise drag a wrist down onto an
+                # object already on the floor for as long as it stayed wrong, fixing the
+                # label by breaking the motion. `--grasp-move-hand` opens the other
+                # direction, where the `close` side pushes a released hand away from the
+                # object -- the one thing here that could act on the post-release drift
+                # rather than only reporting it. Which is worth more is a question for
+                # measurement, not for this comment.
+                hp, kp_ = fk_pos[..., HAND_BODIES, :], pk
+                if not w.get("grasp_move_hand"):
+                    hp, kp_ = hp.detach(), kp_.detach()
+                near = torch.cdist(hp, kp_).min(dim=-1).values          # [B,T,2]
+                g = raw[..., R.CONTACT].clamp(0.0, 1.0)                 # [B,T,2]
+
+                # Two-sided, and it has to be. The one-sided version -- charge only for
+                # claiming a grasp the geometry denies -- was written first and the
+                # contact fraction it prints went 0.48 -> 0.00 in two hundred steps: the
+                # model stopped claiming contact anywhere, which zeroes a self-gated term
+                # for free. That is the feet failure verbatim. The diffusion L1 was
+                # supposed to charge for the lie, and it does, but only 2 channels of 86
+                # of it, against a term carrying weight 1.0; abstaining was a bargain.
+                #
+                # So charge the other lie too. The margin measurement licenses it in both
+                # directions at once: 97% of the frames the demonstrations call "not
+                # holding" sit outside GRASP_MARGIN, so a hand inside the margin claiming
+                # nothing is as wrong as a hand outside it claiming a grasp. Now silence
+                # costs exactly what it would have saved, and the denominator is a
+                # constant rather than the gate's own mass -- there is nothing left to
+                # shrink.
+                # Both sides normalised by the margin and capped at 1, or they are not
+                # comparable: a hand can be a metre past the margin but only 15 cm inside
+                # it, so in raw metres over-claiming is charged up to ten times what
+                # staying silent is, and the first two-sided version still collapsed to
+                # contact 0.01 for that reason. Dimensionless, the trade reads properly --
+                # at ground truth's own geometry (holding at 9.93 cm, released at 51.89)
+                # silence costs 0.36 per held frame and a false claim costs 1.0, so
+                # abstaining is cheaper than over-claiming but dearer than being right.
+                far = ((near - GRASP_MARGIN) / GRASP_MARGIN).clamp(0, 1)
+                close = ((GRASP_MARGIN - near) / GRASP_MARGIN).clamp(0, 1)
+                out["grasp"] = ((g * far + (1 - g) * close) * m).sum() / (m.sum() * 2).clamp_min(1)
+                out["_contact_frac"] = (g * m).sum() / (m.sum() * 2).clamp_min(1)
+        return out
+
+    def _add_obj_ref(self, cond, ref6d):
+        """Append the object's frame-0 orientation to the condition, constant in time.
+
+        Not a prediction: `OBJ_ROT6D` is relative to this, so without it the network would
+        be asked to produce a turn with no idea what it is turning from -- and the initial
+        orientation is given anyway, both in training and in a task spec at generation
+        time. Same placement as the BPS descriptor, beside the waypoints rather than in
+        the timestep embedding.
+        """
+        if ref6d is None:
+            return cond
+        return torch.cat([cond, ref6d[:, None, :].repeat(1, cond.shape[1], 1)], dim=-1)
+
+    def _add_bps(self, cond, bps):
+        """Append the object shape descriptor to the condition channels, constant in time."""
+        if self.bps_encoder is None or bps is None:
+            return cond
+        f = self.bps_encoder(bps)[:, None, :].repeat(1, cond.shape[1], 1)
+        return torch.cat([cond, f], dim=-1)
+
+    def _fk_from_repr(self, raw):
+        """Every body's world position and rotation, from the root pose and joint angles.
+
+        The representation stores only the root; the other 31 bodies are FK of `q`, exact
+        and cheap, so they are computed here rather than carried as 279 channels that
+        could never reach the output. Used for both the prediction and the target -- the
+        geometric losses compare FK against FK, which is what makes them geometric.
+        """
+        import pytorch3d.transforms as transforms
+        q = torch.atan2(raw[..., R.JOINT_SIN], raw[..., R.JOINT_COS])
+        root_rot = transforms.rotation_6d_to_matrix(raw[..., R.ROOT_ROT6D])
+        root_quat = transforms.matrix_to_quaternion(root_rot)
+        return self.fk(raw[..., R.ROOT_POS], root_quat, q)
+
+    @staticmethod
+    def _object_points(raw, kpts, ref_rot=None):
+        """Object keypoints carried into world by the object's predicted pose. [B,T,K,3]
+
+        `ref_rot` composes the stored relative rotation back to absolute. Both sides of a
+        loss use the same reference, so omitting it would still compare like with like --
+        but every one of these points would then sit at the wrong place in the world, and
+        anything absolute built on top later (a floor term, a hand-object distance) would
+        be silently wrong. Cheaper to be correct here than to remember the caveat.
+        """
+        import pytorch3d.transforms as transforms
+        rot = transforms.rotation_6d_to_matrix(raw[..., R.OBJ_ROT6D])       # [B,T,3,3]
+        if ref_rot is not None:
+            rot = rot @ ref_rot[:, None]
+        return (torch.einsum("btij,bkj->btki", rot, kpts)
+                + raw[..., R.OBJ_TRANS][:, :, None, :])
+
+    @staticmethod
+    def _in_wrist(kpts_world, body_pos, body_rot):
+        """Object keypoints in each wrist frame. [B,T,2,K,3]
+
+        (p - t) @ R, i.e. R^T (p - t), matching manip/utils/model_utils.py's
+        `calculate_obj_kpts_in_wrist`.
+        """
+        wp = body_pos[..., HAND_BODIES, :]                    # [B,T,2,3]
+        wr = body_rot[..., HAND_BODIES, :, :]                 # [B,T,2,3,3]
+        rel = kpts_world[:, :, None] - wp[..., None, :]       # [B,T,2,K,3]
+        return torch.einsum("bthkj,bthjm->bthkm", rel, wr)
+
     @torch.no_grad()
-    def sample(self, shape, device):
+    def evaluate(self, loader, device, ds, max_batches=20, seed=0,
+                 waypoint_every=30, weights=None):
+        """Mean loss on a held-out split, with the diffusion draw pinned.
+
+        `forward` samples its own `t` and `noise`, so an unseeded evaluation asks a
+        different question every time it runs and the resulting curve is mostly draw
+        noise -- which is exactly the curve that has to be read carefully here, since the
+        whole point of the held-out split is to tell generalisation from memorisation.
+        Seeding makes every evaluation ask the same question; saving and restoring the
+        RNG state around it keeps that from perturbing the training stream.
+        """
+        was_training = self.training
+        self.eval()
+        cpu_state = torch.get_rng_state()
+        cuda_state = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+        torch.manual_seed(seed)
+
+        total, n = 0.0, 0
+        for i, batch in enumerate(loader):
+            if i >= max_batches:
+                break
+            x = batch["motion"].to(device)
+            m = batch["mask"].to(device)
+            # Conditioned exactly as training is, minus the text dropout: an evaluation
+            # that quietly ran unconditional would be measuring a different model.
+            st = batch["static"].to(device) if "static" in batch else None
+            cm = (build_cond_mask(x, m, waypoint_every, st) if self.conditional else None)
+            te = batch["text_emb"].to(device) if "text_emb" in batch else None
+            bp = batch["bps"].to(device) if "bps" in batch else None
+            kp = batch["obj_kpts"].to(device) if "obj_kpts" in batch else None
+            rr = batch["obj_ref_rot"].to(device)
+            r6 = batch["obj_ref_rot6d"].to(device)
+            loss, _ = self(x, m, ds=ds,
+                           cond_mask=cm, text_emb=te, text_drop=0.0,
+                           obj_kpts=kp, bps=bp, weights=weights,
+                           obj_ref_rot=rr, obj_ref_rot6d=r6)
+            total += loss.item()
+            n += 1
+
+        torch.set_rng_state(cpu_state)
+        if cuda_state is not None:
+            torch.cuda.set_rng_state_all(cuda_state)
+        if was_training:
+            self.train()
+        return total / max(n, 1)
+
+    def sample(self, shape, device, x_known=None, cond_mask=None, text_emb=None,
+               guidance=1.0, replace_known=True, bps=None, obj_ref_rot6d=None,
+               guide_ds=None, guide_scale=0.0,
+               guide_steps=10, guide_weights=None, guide_clip=1.0):
         x = torch.randn(shape, device=device)
         mask = torch.ones(shape[0], shape[1], device=device)
         padding_mask = torch.cat([torch.ones(shape[0], 1, device=device), mask], dim=1)[:, None, :]
-        cond = x.new_zeros(shape[0], shape[1], 0)
+
+        if self.conditional and cond_mask is not None:
+            if x_known is None:
+                raise ValueError("cond_mask given without x_known: there is nothing to "
+                                 "condition on. Pass the waypoints/goal as x_known.")
+            cond = x_known * (1.0 - cond_mask)
+        else:
+            cond = x.new_zeros(shape[0], shape[1], 0)
+        cond = self._add_bps(cond, bps)
+        cond = self._add_obj_ref(cond, obj_ref_rot6d)
+        lang = (self.clip_encoder(text_emb)
+                if self.clip_encoder is not None and text_emb is not None else None)
+
+        guiding = guide_scale > 0 and guide_ds is not None and cond_mask is not None
+        last = {}
         for i in reversed(range(self.num_timesteps)):
             t = torch.full((shape[0],), i, device=device, dtype=torch.long)
-            x0 = self.denoise_fn(x, t, cond, padding_mask=padding_mask)
+
+            # Guidance needs a gradient through the denoiser, so the no_grad that wraps
+            # ordinary sampling is applied per-branch rather than to the whole method.
+            with torch.enable_grad() if (guiding and i < guide_steps) else torch.no_grad():
+                if guiding and i < guide_steps:
+                    x = x.detach().requires_grad_(True)
+                x0 = self.denoise_fn(x, t, cond, language_embedding=lang,
+                                     padding_mask=padding_mask)
+                if lang is not None and guidance != 1.0:
+                    x0_uncond = self.denoise_fn(x, t, cond, language_embedding=None,
+                                                padding_mask=padding_mask)
+                    x0 = x0_uncond + guidance * (x0 - x0_uncond)
+
+                if guiding and i < guide_steps:
+                    # Only the last `guide_steps` denoising steps are guided. Early on the
+                    # prediction is still mostly noise, so its gradient points nowhere
+                    # useful and pulling on it distorts the whole trajectory; CHOIS gates
+                    # its own guidance the same way (`i > 0 and i < 10`).
+                    _, last = guidance_loss(x0, guide_ds, self.fk, x_known, cond_mask,
+                                            **(guide_weights or {}))
+                    # Per-term gradients, each normalised to unit norm before weighting.
+                    #
+                    # A single weighted-sum backward cannot work here: measured on one
+                    # clip, `static` produces a gradient of 1.8e-1 on the object channels
+                    # while `floor` produces 3.3e-3 on the body channels -- a factor of 55.
+                    # Any step large enough to lift the feet out of the ground drives the
+                    # object meters off its waypoints, and any step small enough to leave
+                    # the object alone does nothing to the feet. Normalising each term
+                    # separately makes `guide_scale` mean the same thing for all of them
+                    # and makes the weights actually express priority.
+                    w = {"floor": 1.0, "way": 0.3, "static": 0.3}
+                    w.update({k[2:]: v for k, v in (guide_weights or {}).items()})
+                    g = torch.zeros_like(x)
+                    for name, term in last.items():
+                        if w.get(name, 0.0) == 0.0 or not term.requires_grad:
+                            continue
+                        gi = torch.autograd.grad(term, x, retain_graph=True,
+                                                 allow_unused=True)[0]
+                        if gi is None:
+                            continue
+                        n = gi.norm()
+                        if n > 1e-12:
+                            g = g - w[name] * gi / n
+                    x0 = (x0 + guide_scale * g).detach()
+                    x = x.detach()
+            x0 = x0.detach()
+            if cond_mask is not None and replace_known:
+                # Known entries are re-imposed every step rather than only at the end --
+                # this is CHOIS's line 782. Letting them drift and fixing them once at the
+                # end produces a trajectory whose ending does not match its own goal.
+                #
+                # This is also what makes the object teleport: the pinned frames are held
+                # at their true values while their neighbours are generated freely, so any
+                # disagreement between the two shows up as a single-frame jump. Turning it
+                # off with replace_known=False measures that disagreement directly -- the
+                # distance from the free-running trajectory to the waypoints it was told
+                # to pass through.
+                x0 = (1.0 - cond_mask) * x_known + cond_mask * x0
             a_t = extract(self.alphas_cumprod, t, x.shape)
             if i > 0:
                 a_prev = extract(self.alphas_cumprod, t - 1, x.shape)
@@ -144,7 +771,13 @@ class G1CoarseNet(torch.nn.Module):
                 x = a_prev.sqrt() * x0 + (1 - a_prev).sqrt() * eps
             else:
                 x = x0
+        if last:
+            print("  guidance at the final step:  "
+                  + "  ".join(f"{k} {v.item() * 100:.2f} cm" for k, v in last.items()))
         return x
+
+
+WEIGHTS = {}
 
 
 def main():
@@ -156,7 +789,6 @@ def main():
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--lr", type=float, default=2e-4)
     ap.add_argument("--steps", type=int, default=200000)
-    ap.add_argument("--loss-w-fk", type=float, default=0.0)
     ap.add_argument("--overfit", type=int, default=0,
                     help="train on this many windows only, to check the loss can fall")
     ap.add_argument("--min-lift", type=float, default=0.0,
@@ -165,6 +797,63 @@ def main():
                          "overfit run without this learns approaching, not carrying.")
     ap.add_argument("--log-every", type=int, default=100)
     ap.add_argument("--save-every", type=int, default=10000)
+    ap.add_argument("--val-every", type=int, default=1000,
+                    help="held-out loss every N steps; 0 disables. The held-out subjects "
+                         "are chosen in preprocess_omomo.py, and this is the only number "
+                         "that separates generalising from memorising -- train loss falls "
+                         "either way.")
+    ap.add_argument("--conditional", action="store_true",
+                    help="condition on object waypoints, the final target pose and CLIP "
+                         "text -- the three modifications in section 2.3 of the plan. "
+                         "Without it the model is the unconditional baseline.")
+    ap.add_argument("--waypoint-every", type=int, default=30,
+                    help="give the object's xyz every N frames (50 Hz, so 30 = 0.6 s). "
+                         "CHOIS uses fixed frames 29/59/89/119 over its window.")
+    ap.add_argument("--use-bps", action="store_true",
+                    help="feed the object's BPS shape descriptor into the condition "
+                         "channels. Needs a dataset preprocessed with object_geo.p.")
+    ap.add_argument("--object-static", action="store_true",
+                    help="give the object's position on frames where neither hand touches "
+                         "it and it is not moving, instead of generating them "
+                         "(CHOIS --add_object_static). Covers ~20% of frames.")
+    ap.add_argument("--loss-w-ee", type=float, default=0.0,
+                    help="FK of the predicted joint angles vs GROUND-TRUTH hand and foot "
+                         "positions. A strict subset of --loss-w-pose; kept only to "
+                         "predicted positions and the predicted angles to agree with each "
+                         "other; both can be self-consistent and both wrong.")
+    ap.add_argument("--loss-w-pose", type=float, default=0.0,
+                    help="every body's FK position and orientation against ground truth. "
+                         "Subsumes --loss-w-ee (4 bodies, position only) and "
+                         "the four-body position-only --loss-w-ee, which it implies. "
+                         "ground truth everywhere. Aimed at the hip's 1.33 rad error and "
+                         "the sole's 9.9 deg tilt, neither of which any position-only term "
+                         "on four bodies can see.")
+    ap.add_argument("--loss-w-feet", type=float, default=0.0,
+                    help="foot velocity where ground truth says the sole is planted. The "
+                         "only term that defends the feet; upstream weights it 1.0, the "
+                         "highest of the five, and then never computes it for CoarseNet.")
+    ap.add_argument("--loss-w-obj-pts", type=float, default=0.0,
+                    help="object keypoints in world, predicted pose vs ground truth. Turns "
+                         "rotation error into a geometric quantity: the same rot6d error "
+                         "moves a floorlamp's end 10x further than a smallbox's.")
+    ap.add_argument("--loss-w-obj-pts-in-hand", type=float, default=0.0,
+                    help="the same keypoints in each wrist frame -- penalises the grip "
+                         "sliding once a hand is on the object")
+    ap.add_argument("--loss-w-grasp", type=float, default=0.0,
+                    help="where the model claims wrist contact, that wrist must be within "
+                         "GRASP_MARGIN of the object -- the only term that reads the "
+                         "predicted contact channels")
+    ap.add_argument("--grasp-move-hand", action="store_true",
+                    help="let the grasp term move the hand as well as the claim")
+    ap.add_argument("--in-hand-detach-object", action="store_true",
+                    help="let the in-wrist term move only the hand, never the object: "
+                         "block its gradient into the object channels")
+    ap.add_argument("--text-drop", type=float, default=0.1,
+                    help="probability of dropping the text embedding during training, so "
+                         "classifier-free guidance has an unconditional branch to use")
+    ap.add_argument("--val-batches", type=int, default=20,
+                    help="batches per evaluation (pinned draw, so this bounds cost "
+                         "rather than accuracy)")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = ap.parse_args()
 
@@ -195,9 +884,47 @@ def main():
         persistent_workers=not args.overfit,
     )
 
-    model = G1CoarseNet(max_timesteps=args.window + 1).to(args.device)
+    # Held-out split. It reads the same statistics file, which is computed over the
+    # training windows only -- normalising the test split by its own statistics would
+    # leak it. `--overfit` deliberately skips this: the point of that mode is to watch a
+    # handful of windows be memorised, so a held-out number is meaningless there.
+    val_loader = None
+    if args.val_every > 0 and not args.overfit:
+        ds_val = G1ObjectTrajDataset(False, args.data_folder, window=args.window,
+                                     stats=ds.stats)
+        val_loader = DataLoader(ds_val, batch_size=args.batch_size, shuffle=False,
+                                num_workers=2, drop_last=False, persistent_workers=True)
+        print(f"held-out: {len(ds_val)} windows over {len(ds_val.data_dict)} sequences")
+
+    WEIGHTS.update(w_ee=args.loss_w_ee,
+                   w_feet=args.loss_w_feet, w_pose=args.loss_w_pose,
+                   w_obj_pts=args.loss_w_obj_pts,
+                   w_obj_pts_in_hand=args.loss_w_obj_pts_in_hand,
+                   w_grasp=args.loss_w_grasp,
+                   grasp_move_hand=args.grasp_move_hand,
+                   in_hand_detach_object=args.in_hand_detach_object)
+    bps_dim = ds.bps_dim if (args.use_bps and ds.has_geo) else 0
+    if args.use_bps and not ds.has_geo:
+        raise SystemExit(
+            f"--use-bps but {args.data_folder} has no object_geo.p. Re-run "
+            "preprocess_omomo.py to build the shape descriptors.")
+    if args.object_static and not ds.has_static:
+        raise SystemExit(
+            f"--object-static but {args.data_folder} records have no `static` field. "
+            "Re-run preprocess_omomo.py.")
+    model = G1CoarseNet(max_timesteps=args.window + 1,
+                        conditional=args.conditional, bps_dim=bps_dim).to(args.device)
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    print(f"model {n_params / 1e6:.1f}M params   repr_dim {R.REPR_DIM}   window {args.window}")
+    print(f"model {n_params / 1e6:.1f}M params   repr_dim {R.REPR_DIM}   window {args.window}"
+          f"   {'CONDITIONAL' if args.conditional else 'unconditional'}")
+    if args.conditional:
+        has_text = ds.has_text if hasattr(ds, "has_text") else False
+        print(f"  waypoints every {args.waypoint_every} frames (object xyz), "
+              f"initial + final object pose (xyz + rot6d)")
+        print(f"  text: {'CLIP 512-D, drop ' + str(args.text_drop) if has_text else 'NONE'}")
+        print(f"  bps: {bps_dim or 'off'}   object_static: {args.object_static}")
+        act = {k: v for k, v in WEIGHTS.items() if v}
+        print(f"  extra losses: {act or 'none'}")
 
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
     out_dir = os.path.join(args.project, args.exp_name)
@@ -214,8 +941,20 @@ def main():
 
         x = batch["motion"].to(args.device)
         mask = batch["mask"].to(args.device)
+        static = batch["static"].to(args.device) if (
+            "static" in batch and args.object_static) else None
+        cond_mask = (build_cond_mask(x, mask, args.waypoint_every, static)
+                     if args.conditional else None)
+        text_emb = batch["text_emb"].to(args.device) if "text_emb" in batch else None
+        bps = batch["bps"].to(args.device) if ("bps" in batch and args.use_bps) else None
+        obj_kpts = batch["obj_kpts"].to(args.device) if "obj_kpts" in batch else None
+        obj_ref = batch["obj_ref_rot"].to(args.device)
+        obj_ref6 = batch["obj_ref_rot6d"].to(args.device)
 
-        loss, parts = model(x, mask, ds=ds, loss_w_fk=args.loss_w_fk)
+        loss, parts = model(x, mask, ds=ds,
+                            cond_mask=cond_mask, text_emb=text_emb,
+                            text_drop=args.text_drop, obj_kpts=obj_kpts, bps=bps,
+                            weights=WEIGHTS, obj_ref_rot=obj_ref, obj_ref_rot6d=obj_ref6)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -224,12 +963,24 @@ def main():
         run.append(loss.item())
         step += 1
         if step % args.log_every == 0:
+            # `grasp` reaching zero is ambiguous: either the claims became true, or the
+            # model stopped claiming. Only the second is a failure, and it is the exact
+            # escape the feet term took, so print the thing that tells them apart rather
+            # than reading it off a sample half an hour later.
+            cf = parts.pop("_contact_frac", None)
             extra = "  ".join(f"{k} {v.item():.4f}" for k, v in parts.items())
+            if cf is not None:
+                extra += f"  [contact {cf.item():.2f}]"
             # flush: stdout is block-buffered when redirected to a file, so without this a
             # backgrounded run looks silent for its whole duration even though it is fine.
             print(f"step {step:7d}   loss {sum(run) / len(run):.5f}   {extra}   "
                   f"{(time.time() - t0) / step * 1000:.0f} ms/step", flush=True)
             run = []
+        if val_loader is not None and step % args.val_every == 0:
+            v = model.evaluate(val_loader, args.device, ds,
+                               max_batches=args.val_batches,
+                               waypoint_every=args.waypoint_every, weights=WEIGHTS)
+            print(f"step {step:7d}   HELD-OUT {v:.5f}", flush=True)
         if step % args.save_every == 0 or step == args.steps:
             p = os.path.join(out_dir, "weights", f"model-{step}.pt")
             torch.save({"step": step, "model": model.state_dict(), "args": vars(args)}, p)
