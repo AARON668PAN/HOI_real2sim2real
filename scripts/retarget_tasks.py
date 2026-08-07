@@ -400,7 +400,7 @@ def retarget_one(job):
     """One clip, in its own process -- the retargeter holds MuJoCo and CVXPY state."""
     (seq, obj, out_path, waist_cost, root_floor, corpus, pen_tol, lift, blend,
      nominal, window, foot_policy, aug, stick_ramp, ankle_smooth, self_collision,
-     torso_lean, posture, hand_weight) = job
+     torso_lean, posture, hand_weight, ceil_margin) = job
     airborne = 0.0
     human_stance = None
     import robot_limits
@@ -609,9 +609,18 @@ def retarget_one(job):
             # `FootLockConfig.ceiling` that it "can never be the reason a frame goes
             # infeasible" holds only for the case it was written for.
             if lift > 0:
+                # The 1 cm margin is not always enough. Upstream's claim that this bound is
+                # "satisfied by the nominal pose by construction, so it can never be why a
+                # frame goes infeasible" holds only while the solve stays near the nominal,
+                # and under a lift it does not: the mesh wants the whole robot higher, and on
+                # a WALKING clip that pressure lands on the swing foot at the same frames the
+                # step already needs it high. Measured, sub15_suitcase_054 and
+                # sub7_smallbox_046 are infeasible at lift 0.20 with every pose limit,
+                # self-collision and the sticking ramp switched off, and feasible the moment
+                # the lift is dropped -- this bound is the only thing the lift installs.
                 rt._init_foot_lock(FootLockConfig(
                     enable=True, z_floor=0.0, tolerance=5e-3,
-                    ceiling=foot_ceiling(rt.robot_model, q_nom, 0.01)))
+                    ceiling=foot_ceiling(rt.robot_model, q_nom, ceil_margin)))
             pin_with_fallback(rt)
             warped = obj_poses
             if aug:
@@ -769,6 +778,14 @@ def main():
                          "in the object's frame. 0 (the shipped default) leaves the hands to "
                          "the Laplacian, which places them by shape only and can park one on "
                          "the wrong face until a constraint releases.")
+    ap.add_argument("--foot-ceiling-margin", type=float, default=0.02,
+                    help="m of headroom above the nominal solve's own per-frame foot height, "
+                         "for the ceiling --lift installs. The ceiling only exists to stop "
+                         "the robot floating -- without it a 0.30 m lift put the pelvis at "
+                         "114.7 cm and the feet 30 cm up -- so slack costs nothing it was "
+                         "protecting. 1 cm was the original value and is too tight for "
+                         "WALKING clips: 2 of 25 in t4 went infeasible at it and both solve "
+                         "at every margin from 2 cm up.")
     ap.add_argument("--measure-only", action="store_true")
     args = ap.parse_args()
 
@@ -821,7 +838,7 @@ def main():
              (args.plant_cm, args.clearance_cm) if args.foot_policy else None,
              AUG_CONFIGS[args.aug] if args.aug and args.aug != "original" else None,
              args.stick_ramp, args.ankle_smooth, args.self_collision,
-             tl, po, args.hand_weight)
+             tl, po, args.hand_weight, args.foot_ceiling_margin)
             for r in picks if not args.measure_only and not os.path.exists(dest(r))]
 
     print(f"{args.task}: {len(picks)} 段抽样, {len(jobs)} 待解 "
