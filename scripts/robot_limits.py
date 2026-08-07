@@ -116,9 +116,9 @@ SHOULDER_YAW_COST = 0.05
 # Defaults, so every caller asking for "the constrained robot" gets the same robot.
 WAIST_COST = 0.0        # withdrawn -- see the module docstring
 
-# Withdrawn for the same reason as the waist cost, and the two turned out to be the same
-# defect: a bound that looks like it limits how far the robot bends actually only says where
-# the pelvis may be, and the lean goes somewhere else.
+# Back, but loose, and only as a backstop -- it was withdrawn once and the reason it failed
+# then is the reason it is safe now. On its own this bound says where the pelvis may be, not
+# how far the robot bends, and the lean simply goes somewhere else:
 #
 # Measured on the six OMOMO clips whose UNCONSTRAINED pelvis minimum is deepest (28-47 cm),
 # waist cost off in both arms, medians at each clip's deepest frame:
@@ -132,15 +132,21 @@ WAIST_COST = 0.0        # withdrawn -- see the module docstring
 # Released, it squats the way the subject did, the knees take it (111 -> 136 deg) and the
 # torso comes back up. Sole penetration is -0.50 cm either way, so nothing was traded for it.
 #
-# The bound was never the right shape for the goal. "Do not hunch" is a statement about the
-# TORSO's world attitude; `root z` is the pelvis's height, and those come apart exactly in
-# the deep-squat case the bound was written for. If a limit on hunching is wanted, measure
-# the torso.
+# The bound was never the right shape for the goal on its own. "Do not hunch" is a statement
+# about the TORSO's world attitude; `root z` is the pelvis's height, and those come apart
+# exactly in the deep-squat case the bound was written for.
 #
-# Watch the knee if this ever comes back: unbounded squats reach the 148 deg knee limit and
-# sit on it for 3-8% of frames on the two deepest clips. That is the joint the squat is
-# actually spending, and it is nearly out of room.
-ROOT_FLOOR = None
+# What changed is that TORSO_LEAN_MAX below now holds the lean, so there is nowhere for it to
+# escape to and the floor stops squeezing the balloon. Measured on the same clips with both
+# on: floor 0.70 + lean 60 gives pelvis 70.0 cm AND lean 60.0 AND knee 104.3, where the floor
+# alone gave 75.0 / 118.1 / 111.3. Three channels held at once, which neither bound could do
+# by itself.
+#
+# 0.5 m rather than the 0.75 that failed, because it is not the mechanism here -- KNEE_UB is.
+# The measured binning says 80 deg of knee already stops the pelvis near 72 cm, so this floor
+# sits 22 cm below where the knee ceiling puts it and never binds in practice. It is here for
+# whatever the knee ceiling fails to catch.
+ROOT_FLOOR = 0.5
 
 # Dead as long as ROOT_FLOOR is None, and dead anyway now that the >= 80 cm object filter in
 # build_task_subsets.py removes every chair from the subsets. Kept because it records why a
@@ -149,8 +155,54 @@ ROOT_FLOOR = None
 NO_ROOT_FLOOR = {"whitechair", "woodchair", "chair"}
 
 
+# ---------------------------------------------------------------------------------------
+# Posture: how far the robot may fold, and how much of itself it may spend doing it.
+#
+# The two entries above record the same failure twice -- bound one slot of q_a and the pose
+# it was meant to fix moves to another slot. The reason is that "how far the robot is bent
+# over" is not any one slot: it is the world attitude of the torso, which the free joint and
+# the three waist joints produce together. So the ceiling on it is one row in the QP over
+# all of them (`RetargeterConfig.torso_lean_max`), not a box, and the boxes below are only
+# for the channels that are real joints AND are parking on their hardware limits.
+#
+# Measured over 68 clips of the four task subsets, each at its own deepest frame:
+#
+#                     p25    median    p75     p90     p95     max      URDF
+#     torso lean      4.7      18.0   59.5    74.7    76.3    80.1        --
+#     knee           46.9      65.7   81.8    89.0   102.4   140.5       148
+#     hip yaw        15.4      21.7   31.5    44.9    63.1   100.5       150
+#     hip roll        8.0      17.3   38.1    44.1    49.1    50.0        50
+#     pelvis z (cm)  78.0      81.1   87.6    91.8    92.4    44.3        --
+#
+# Torso lean is bimodal, not spread: 57 clips sit at a median of 18 deg and 11 fold to
+# 57-80. TORSO_LEAN_MAX is put in the gap, so the ceiling is invisible to five clips in six
+# and only pulls back the fold cluster.
+#
+# The other three are all at or near a hardware limit, which is the signature of a
+# null-space joint rather than a joint in use -- hip roll's p95 IS its URDF limit. Capping
+# them costs nothing the task wants and keeps a margin for the controller downstream.
+#
+# Deliberately NOT here: a floor under the pelvis. 44 cm of squat is not the defect; the
+# knee reaching 140.5 of its 148 deg range is, and KNEE_UB says that directly. ROOT_FLOOR
+# above records what happens when the height is bounded instead.
+TORSO_LEAN_MAX = 1.05           # rad, 60 deg -- the gap in the bimodal distribution
+KNEE_IDX = ("10", "16")
+KNEE_UB = 1.40                  # rad, 80 deg
+HIP_YAW_IDX = ("9", "15")
+HIP_YAW_LIM = 0.79              # rad, 45 deg -- p90 is 44.9, so this is the tail only
+HIP_ROLL_IDX = ("8", "14")
+HIP_ROLL_LIM = 0.61             # rad, 35 deg -- p75 is 38.1 and p95 sits on the URDF limit
+
+# 80 deg of knee is what actually sets the squat depth, and it makes ROOT_FLOOR redundant
+# rather than the other way round. From the measured binning above, a pelvis at 65-75 cm
+# already costs 81.8 deg of knee and 55-65 cm costs 99.8, so a knee ceiling of 80 stops the
+# pelvis at roughly 72 cm -- 22 cm above the 0.5 m floor, which therefore never binds. The
+# floor is kept as a backstop for whatever the knee ceiling fails to catch, not as the
+# mechanism. Anything wanting a specific pelvis height should move KNEE_UB.
+
+
 def gentle_robot_config(waist_cost=WAIST_COST, waist_ceiling=None, root_floor=ROOT_FLOOR,
-                        object_name=None):
+                        object_name=None, posture=True):
     """hu_d04's own manual bounds, plus a torso-pitch pull and a pelvis-height floor.
 
     `RobotConfig.MANUAL_LB/UB/COST` REPLACE the whole dict when overridden -- see
@@ -179,4 +231,13 @@ def gentle_robot_config(waist_cost=WAIST_COST, waist_ceiling=None, root_floor=RO
         ub[WAIST_PITCH_IDX] = waist_ceiling
     if root_floor is not None and object_name not in NO_ROOT_FLOOR:
         lb[ROOT_Z_IDX] = root_floor
+    if posture:
+        # The three joints that park on a hardware limit. Symmetric on the two that are
+        # twist/side-lean; the knee bends one way only, and its URDF lower bound (-5 deg)
+        # is left alone.
+        for i in KNEE_IDX:
+            ub[i] = KNEE_UB
+        for idx, lim in ((HIP_YAW_IDX, HIP_YAW_LIM), (HIP_ROLL_IDX, HIP_ROLL_LIM)):
+            for i in idx:
+                lb[i], ub[i] = -lim, lim
     return RobotConfig(robot_type="hu_d04", manual_lb=lb, manual_ub=ub, manual_cost=cost)

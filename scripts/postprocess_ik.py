@@ -22,6 +22,25 @@ feet and base are untouched by construction, so every foot metric is preserved e
 
     # only fix the hand that actually grips (default: both)
     python scripts/postprocess_ik.py ... --hands grip
+
+Two things this also fixes, both found later:
+
+`--lift` makes the retargeting park a hand on the wrong face of the object for a dozen
+frames and then cross up to 16.7 cm in a single step -- the warp moves the object on the
+robot's side only, so the target differential coordinates describe a hand on an object
+`lift` lower than the one being held, and that has no unique resolution. Nothing inside the
+QP fixed it: an absolute palm cost (`w_hand_position`) was tried at 0/5/20/60 and left the
+jump at 13.9-16.7 cm. Here it goes away by construction, because the target is continuous
+and each frame warm-starts from the last. Measured over six clips, worst single-frame palm
+displacement in the object frame, and clips with a step over 6 cm:
+
+    lift 0.30            9.2 cm, 3 of 6        after this step   4.8 cm, 0 of 6
+    lift 0.20 + limits  11.4 cm, 1 of 6                          4.8 cm, 0 of 6
+    lift 0.40 + limits  16.7 cm, 3 of 6                          4.8 cm, 0 of 6
+
+And it returns the grasp accuracy the pose limits cost: hand-to-object-surface 0.45 -> 0.07
+cm. Torso lean, knee, pelvis height, sole penetration and ankle jitter come out bit-for-bit
+unchanged, since only the fourteen arm DoFs move.
 """
 
 import argparse
@@ -45,18 +64,29 @@ ARM_JOINTS = ["shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow",
 
 def build(obj, seq):
     """The retargeter (for its authoritative joint bounds and link mapping) plus the same
-    per-frame targets the retargeting itself was scored against."""
+    per-frame targets the retargeting itself was scored against.
+
+    The bounds MUST come from `robot_limits.gentle_robot_config`, not from a bare
+    `RobotConfig`. A bare one ships `MANUAL_UB "27"/"34" = 1.4 rad`, which on this robot's
+    sign convention permits 80 deg of elbow HYPEREXTENSION -- see `robot_limits.ELBOW_UB`.
+    The retargeting is protected from that by a cost and by continuity with the previous
+    frame; IK here is not, and it is the one part of the pipeline that will take the
+    hyperextended branch outright, because reflecting the elbow through the shoulder-wrist
+    axis puts the wrist in the same place for free. Measured with the bare config on four
+    clips, elbows at -6.6 deg before this step and +80.2 after, on up to 83% of frames.
+    """
     from types import SimpleNamespace
-    from config_types.robot import RobotConfig
     from config_types.retargeter import RetargeterConfig
     from config_types.data_type import MotionDataConfig
     from examples.robot_retarget import build_retargeter_kwargs_from_config, create_task_constants
     from interaction_mesh_retargeter import InteractionMeshRetargeter
     from render_targets import build_targets
 
+    import robot_limits
+
     cwd = os.getcwd()
     os.chdir(PKG)
-    robot_cfg = RobotConfig(robot_type="hu_d04")
+    robot_cfg = robot_limits.gentle_robot_config(object_name=obj)
     motion_cfg = MotionDataConfig(data_format="smplh", robot_type="hu_d04")
     task_cfg = SimpleNamespace(object_name=obj, object_dir=None)
     constants = create_task_constants(robot_cfg, motion_cfg, task_cfg, "object_interaction")
@@ -64,9 +94,9 @@ def build(obj, seq):
         RetargeterConfig(), constants, os.path.join(PKG, f"models/{obj}/{obj}.urdf"),
         "object_interaction")
     rt = InteractionMeshRetargeter(**kwargs)
-    targets, keys, scale = build_targets(seq, obj, rt)
+    targets, keys, scale, src_obj = build_targets(seq, obj, rt)
     os.chdir(cwd)
-    return rt, targets, keys, scale
+    return rt, targets, keys, scale, src_obj
 
 
 def object_verts(model):
@@ -106,24 +136,74 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--hands", default="both", choices=("both", "grip"))
     ap.add_argument(
-        "--threshold", type=float, default=8.0,
+        "--threshold", type=float, default=0.0,
         help="cm. Correct a hand only if its median baseline error is at least this. "
-             "Below it the correction is a net loss: measured on the five test objects, "
-             "hands starting 8-12 cm out (floorlamp/tripod/clothesstand) end up both on "
-             "target AND smoother (wrist jitter 38.9->4.1 mrad on floorlamp), while hands "
-             "already touching the object (largebox 0.06 cm, whitechair 0.03 cm) gain "
-             "nothing measurable and get jerkier (9.6->31.2 mrad). 0 disables the check.")
+             "0 (the default) corrects every hand.\n\n"
+             "This used to default to 8, because correcting a hand that was already on the "
+             "object gained nothing measurable and made it jerkier -- largebox 0.06 cm and "
+             "whitechair 0.03 cm, wrist jitter 9.6 -> 31.2 mrad. `--smooth` removes that "
+             "reason: the jitter came from the null space, not from the correction. Measured "
+             "on six lifted-and-constrained clips at --smooth 1e-2, correcting both hands "
+             "unconditionally takes hand-to-surface 0.45 -> 0.07 cm AND arm jitter 12.2 -> "
+             "9.7 mrad, i.e. better on both. Raise it again only if --smooth is off.")
+    ap.add_argument("--smooth", type=float, default=1e-2,
+                    help="weight on |x - previous frame's x|^2, added to the squared "
+                         "position error. A tie-break, not a tradeoff: seven arm DoFs "
+                         "against a three-vector target leaves a four-dimensional null "
+                         "space, and with the residual driven to 1e-6 m any member of it is "
+                         "as good, so L-BFGS-B returns whichever one it happened to reach "
+                         "and consecutive frames disagree. At the optimum the position error "
+                         "this buys is about w * |dx| / |J|, so 1e-3 with a 0.05 rad step "
+                         "and a 0.5 m/rad Jacobian costs 0.01 cm.\n\n"
+                         "Measured on six clips, median over the set -- arm jitter, and the "
+                         "median hand-to-target it costs:\n"
+                         "  w=0     26.6 mrad, 0.0006 cm      w=1e-3  16.8, ~0.02\n"
+                         "  w=1e-4  21.7,      ~0.001         w=1e-2   9.7, 0.16\n"
+                         "  w=1e-1   -- ,      1.78 cm  <- too far\n"
+                         "1e-2 is the default: hand-to-SURFACE is 0.06 cm at every weight "
+                         "up to and including it, so the 0.16 cm is spent on the part of the "
+                         "target that was never on the object anyway.")
+    ap.add_argument("--anchor", type=float, default=1e-2,
+                    help="weight on |x - the RETARGETED arm pose at this frame|^2. Same "
+                         "role as --smooth and a different failure it fixes: --smooth only "
+                         "asks consecutive IK frames to agree, so the arm can walk steadily "
+                         "away from what the retargeting decided and never look jerky doing "
+                         "it. That is how a null-space joint ends up somewhere absurd -- "
+                         "measured, shoulder yaw reaches 103 deg after IK against 53 before, "
+                         "and `robot_limits.SHOULDER_YAW_COST` cannot help because it is a "
+                         "COST and IK here only reads bounds. Anchoring to the input pose "
+                         "gives the same damping that cost gives the QP.")
     ap.add_argument("--max-iter", type=int, default=400)
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
     args.npz, args.out = os.path.abspath(args.npz), os.path.abspath(args.out)
 
-    rt, targets, keys, _ = build(args.object, args.seq)
+    rt, targets, keys, _, src_obj = build(args.object, args.seq)
     model = rt.robot_model
     data = mujoco.MjData(model)
     d_in = np.load(args.npz)
     qpos = d_in["qpos"].copy()
     n = min(len(qpos), len(targets))
+
+    # Carry the targets through the object, so they follow an augmented one.
+    #
+    # `build_targets` gives the human's wrist in the WORLD frame, which is right only while
+    # the robot's object sits where the human's did. It does not under `--lift`: the warp
+    # raises the object on the robot's side alone, so a world-frame target would pull the
+    # hand to where the object used to be, `lift` below the one it is holding. Re-expressing
+    # each target in the source object's frame and back out through the pose the trajectory
+    # actually carries fixes that, and costs nothing when the two poses agree -- which is
+    # exactly the un-augmented case, where this reduces to the identity.
+    if src_obj is not None and len(src_obj) >= n:
+        from scipy.spatial.transform import Rotation as _R
+        so = np.asarray(src_obj, dtype=float)
+        # source is [qw,qx,qy,qz,x,y,z]; the trajectory's object channel is MuJoCo order.
+        R_src = _R.from_quat(so[:n, [1, 2, 3, 0]]).as_matrix()
+        p_src = so[:n, 4:7]
+        R_aug = _R.from_quat(qpos[:n][:, [42, 43, 44, 41]]).as_matrix()
+        p_aug = qpos[:n, 38:41]
+        local = np.einsum("tji,tkj->tki", R_src, targets[:n] - p_src[:, None, :])
+        targets = np.einsum("tij,tkj->tki", R_aug, local) + p_aug[:, None, :]
 
     obj_m = object_verts(model)
     sides = {"L_Wrist": "left", "R_Wrist": "right"}
@@ -215,14 +295,22 @@ def main():
                                 for g, v in hverts])
                 pen_before.append(tree.query(hv)[0].min())
 
-            def err(x, _q=q, _tgt=tgt, _adr=adr, _hid=hand_id):
+            prev = warm[wk]
+            anchor = qpos[t][adr].copy()      # the retargeted arm, before this step edits it
+
+            def err(x, _q=q, _tgt=tgt, _adr=adr, _hid=hand_id, _prev=prev, _anc=anchor):
                 qq = _q.copy()
                 qq[_adr] = x
                 data.qpos[:] = qq
                 mujoco.mj_forward(model, data)
-                return float(np.sum((data.xpos[_hid] - _tgt) ** 2))
+                e = float(np.sum((data.xpos[_hid] - _tgt) ** 2))
+                if args.smooth and _prev is not None:
+                    e += args.smooth * float(np.sum((x - _prev) ** 2))
+                if args.anchor:
+                    e += args.anchor * float(np.sum((x - _anc) ** 2))
+                return e
 
-            x0 = q[adr].copy() if warm[wk] is None else warm[wk].copy()
+            x0 = q[adr].copy() if prev is None else prev.copy()
             x0 = np.clip(x0, lo, hi)
             r = minimize(err, x0, method="L-BFGS-B", bounds=list(zip(lo, hi)),
                          options={"maxiter": args.max_iter, "ftol": 1e-14})

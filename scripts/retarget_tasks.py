@@ -399,7 +399,8 @@ def preprocess_scene(human, obj_poses, demo_joints, toe_names, scale, mat_height
 def retarget_one(job):
     """One clip, in its own process -- the retargeter holds MuJoCo and CVXPY state."""
     (seq, obj, out_path, waist_cost, root_floor, corpus, pen_tol, lift, blend,
-     nominal, window, foot_policy, aug, stick_ramp, ankle_smooth, self_collision) = job
+     nominal, window, foot_policy, aug, stick_ramp, ankle_smooth, self_collision,
+     torso_lean, posture, hand_weight) = job
     airborne = 0.0
     human_stance = None
     import robot_limits
@@ -422,7 +423,7 @@ def retarget_one(job):
     os.chdir(PKG)
     try:
         robot_cfg = robot_limits.gentle_robot_config(
-            waist_cost=waist_cost, root_floor=root_floor, object_name=obj)
+            waist_cost=waist_cost, root_floor=root_floor, object_name=obj, posture=posture)
         fmt = {"omomo": "smplh", "parahome": "parahome"}.get(corpus, "smplx")
         motion_cfg = MotionDataConfig(data_format=fmt, robot_type="hu_d04")
         task_cfg = SimpleNamespace(object_name=obj, object_dir=None,
@@ -468,6 +469,27 @@ def retarget_one(job):
         # between two frames -- measured, the five biggest whole-body jumps in
         # sub16_trashcan_000 land exactly on its five flips.
         rt.foot_sticking_ramp = stick_ramp
+        # An absolute target for the palms, in the object's own frame. Off by default, and
+        # tested against the palm-teleport defect below without success -- it is kept for the
+        # thin-object case it was written for, not as a fix for that.
+        #
+        # The defect: with the object lifted, a hand can sit on the wrong face for a dozen
+        # frames and then cross 16.7 cm in one step. It looked like the Laplacian's branch
+        # ambiguity, so an absolute palm target should have broken the tie. Measured on the
+        # three clips that show it, at w = 0 / 5 / 20 / 60:
+        #
+        #     sub16_plasticbox_008   11.4  8.4  9.3  9.2 cm     frames over 6 cm: 1 2 2 2
+        #     sub7_smallbox_049      16.7 15.8 14.7 13.9        1 1 1 1
+        #     sub7_smallbox_017       7.1  8.5  7.9  7.4        1 1 1 1
+        #
+        # i.e. no weight removes it, and on one clip more weight makes it more frequent. The
+        # reason is that this target is the human's palm in the ORIGINAL object's frame,
+        # which is the same information the Laplacian already has -- see the note on `lift`
+        # further down for what actually drives it.
+        rt.w_hand_position = hand_weight
+        # One QP row shared by the free joint and the three waist joints, so neither the
+        # pelvis nor the spine can pay for the other's ceiling. See TORSO_LEAN_MAX.
+        rt.torso_lean_max = torso_lean or None
         if ankle_smooth:
             # Per-joint smoothness, heavier on ankle roll. The shipped weight is a scalar
             # 0.2 on every DoF, and `solve_single_iteration` already accepts a vector.
@@ -614,6 +636,21 @@ def retarget_one(job):
                     np.asarray(translation, dtype=float), float(rotation),
                     translation_tau=tau, rotation_tau=max(tau // 2, 1))
             if lift > 0:
+                # Keep this small. The warp moves the object on the ROBOT's side only --
+                # `object_poses` (unwarped) builds the demo mesh and `object_poses_augmented`
+                # (warped) is the scene the robot is solved against -- so the target
+                # differential coordinates describe a hand on an object `lift` lower than the
+                # one the robot is holding. Reconciling that has no unique answer, and the
+                # ambiguity grows with the gap: a hand parks on the wrong face for a dozen
+                # frames and then crosses several cm in a single step. Worst single-frame
+                # palm displacement in the object frame, and frames over 6 cm, on six clips:
+                #
+                #     upstream nominal (no lift)   2.5-4.8 cm, 0 frames on 5 of 6
+                #     lift 0.20                    1.8-3.3 on 5 of 6, one clip 11.4
+                #     lift 0.30                    3 of 6 clips jump, worst 9.2
+                #     lift 0.40                    3 of 6 clips jump, worst 16.7
+                #
+                # 0.20 is the setting that buys posture without buying this.
                 warped, _, _ = warp_object_z(warped, lift, blend)
             aug_mj = convert_object_poses_to_mujoco_order(warped)
             is_original = False   # augmentation pass: nominal tracking decays, as upstream
@@ -715,15 +752,35 @@ def main():
                          "planted-flag flip. 0 keeps the shipped hard switch, which puts the "
                          "clip's five largest whole-body jumps on its five flips; 3 halves "
                          "them for 11%% more sole slide, and past 3 only the slide grows.")
+    ap.add_argument("--torso-lean", type=float, default=None,
+                    help="deg. Ceiling on the torso's world tilt from vertical, as one QP "
+                         "row over the free joint AND the waist joints together. 0 disables. "
+                         "60 sits in the gap of a bimodal distribution -- five clips in six "
+                         "never reach it. A box bound on either channel alone was measured "
+                         "twice to relocate the lean rather than reduce it; see "
+                         "scripts/robot_limits.py.")
+    ap.add_argument("--posture", action=argparse.BooleanOptionalAction, default=True,
+                    help="cap knee at 130 deg and hip yaw/roll at 45/35, the three joints "
+                         "measured to park on their URDF limits. Companion to --torso-lean: "
+                         "that one stops the folding, this one stops the folding being paid "
+                         "for out of a joint that has no range left.")
+    ap.add_argument("--hand-weight", type=float, default=0.0,
+                    help="weight on an absolute palm target taken from the human's own palm "
+                         "in the object's frame. 0 (the shipped default) leaves the hands to "
+                         "the Laplacian, which places them by shape only and can park one on "
+                         "the wrong face until a constraint releases.")
     ap.add_argument("--measure-only", action="store_true")
     args = ap.parse_args()
 
     import robot_limits
     if args.no_limits:
-        wc, rf = 0.0, None
+        wc, rf, tl, po = 0.0, None, 0.0, False
     else:
         wc = robot_limits.WAIST_COST if args.waist_cost is None else args.waist_cost
         rf = robot_limits.ROOT_FLOOR if args.root_floor is None else args.root_floor
+        tl = (robot_limits.TORSO_LEAN_MAX if args.torso_lean is None
+              else np.radians(args.torso_lean))
+        po = args.posture
 
     man = json.load(open(os.path.join(SUBSETS, args.task, "manifest.json")))
     srcs = {c: v for c, v in man["sources"].items() if v}
@@ -763,7 +820,8 @@ def main():
              args.lift, args.blend, nominal_of(r), r.get("window"),
              (args.plant_cm, args.clearance_cm) if args.foot_policy else None,
              AUG_CONFIGS[args.aug] if args.aug and args.aug != "original" else None,
-             args.stick_ramp, args.ankle_smooth, args.self_collision)
+             args.stick_ramp, args.ankle_smooth, args.self_collision,
+             tl, po, args.hand_weight)
             for r in picks if not args.measure_only and not os.path.exists(dest(r))]
 
     print(f"{args.task}: {len(picks)} 段抽样, {len(jobs)} 待解 "

@@ -140,6 +140,41 @@ class RetargeterConfig:
     """Tolerance (m) at the flip itself, when `foot_sticking_ramp` is on. Wide enough to be
     no constraint at all; the ramp brings it back to `foot_sticking_tolerance`."""
 
+    torso_lean_max: float | None = None
+    """Radians. Ceiling on the torso's tilt from vertical. None = off.
+
+    This exists because the two obvious ways of limiting how far the robot folds over both
+    failed, and failed the same way -- see the module docstring of scripts/robot_limits.py.
+    A cost on `waist_pitch` took the joint to zero and the hip compensated -37 deg; a 0.75 m
+    floor under the pelvis raised the pelvis 29 cm and drove torso lean UP 20.6 deg with the
+    waist pinned on its 45 deg URDF limit. Both are BOX bounds on one slot of q_a, and the
+    lean is a property of several slots at once, so bounding any one of them relocates the
+    lean rather than reducing it.
+
+    What this bounds instead is the composed quantity: the world attitude of
+    `torso_lean_body`, which sits at the end of the waist chain and therefore carries the
+    free joint's own rotation AND all three waist joints. Pelvis and waist land on the same
+    side of one inequality, so neither can pay for the other. Which of them gives way is
+    left to the solver, and the height of the pelvis is left alone entirely -- squatting is
+    not the defect, and forbidding it is what caused the defect last time.
+
+    Measured over 68 clips at each one's deepest frame, torso lean is bimodal: median 18 deg
+    for the 57 clips that stay upright, and a separate cluster at 57-80 deg for the 11 that
+    fold. 60 deg (1.05 rad) sits in the gap."""
+
+    torso_lean_body: str = "waist_pitch_link"
+    """Body whose world attitude `torso_lean_max` bounds. Every frame in this model is z-up
+    at qpos0, so the measure is the angle of the body's own +z from world +z, which is
+    invariant to which way the robot is facing."""
+
+    torso_lean_rate: float = 0.05
+    """Radians per frame. How fast a clip that STARTS over the ceiling is walked back to it.
+
+    The per-frame SQP has a single trust region, so demanding the whole violation be removed
+    in one step is how a constraint makes a frame infeasible. Asking for `torso_lean_rate` of
+    it instead keeps every step inside the trust region and reaches the ceiling within a few
+    frames, which at 30 fps is under a tenth of a second."""
+
     foot_lock: FootLockConfig = field(default_factory=FootLockConfig)
     """Configuration for explicit frame-range based foot locking."""
 

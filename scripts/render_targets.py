@@ -102,9 +102,15 @@ def build_targets(task_name, object_name, retargeter):
     )
     human_joints = result[0]  # (T, J, 3), world frame, floor-aligned + scaled
 
+    # The processed object poses come back too, in the SAME frame as the targets. A caller
+    # correcting an AUGMENTED trajectory needs them: the targets are world-frame, so they
+    # know nothing about an object that has been lifted or spun on the robot's side, and
+    # re-expressing them through the object is only possible against this pose.
+    obj_out = result[1] if isinstance(result, tuple) and len(result) > 1 else None
+
     mapped_idx = retargeter.smplh_mapped_joint_indices  # rows -> laplacian_match_links keys
     keys = list(retargeter.laplacian_match_links.keys())
-    return human_joints[:, mapped_idx], keys, smpl_scale
+    return human_joints[:, mapped_idx], keys, smpl_scale, obj_out
 
 
 def main():

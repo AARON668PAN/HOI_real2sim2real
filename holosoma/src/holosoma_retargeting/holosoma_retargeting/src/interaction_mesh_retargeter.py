@@ -137,6 +137,11 @@ class InteractionMeshRetargeter:
         self.foot_sticking_ramp = 0
         self.foot_sticking_release = 0.05
 
+        self.torso_lean_max = None
+        self.torso_lean_body = "waist_pitch_link"
+        self.torso_lean_rate = 0.05
+        self._torso_bid = None
+
         self._stick_tol = None
         self._init_foot_lock(foot_lock)
         self._self_collision_config = self_collision
@@ -282,6 +287,47 @@ class InteractionMeshRetargeter:
             out[side] = (self.foot_sticking_tolerance
                          + (self.foot_sticking_release - self.foot_sticking_tolerance) * w)
         self._stick_tol = out
+
+    def _torso_lean_row(self):
+        """One linear row for `torso lean <= torso_lean_max`, or None when it is slack.
+
+        Assumes `mj_forward` has already run for the current q, as `_compute_self_collision_
+        constraints` next door does.
+
+        With `u` the body's own +z expressed in world, the lean is `arccos(u_z)`. Rotating
+        the body by `omega` moves it by `du = omega x u`, so `du_z = omega_x u_y - omega_y
+        u_x`, and
+
+            d(lean) = -du_z / sin(lean) = (u_x J_wy - u_y J_wx) / sin(lean)
+
+        The Jacobian is taken to qpos rather than qvel -- `q_a_init_idx` is -7 here, so the
+        floating base including its four quaternion components IS an optimisation variable,
+        and `dqa` is indexed by qpos. That is the same `J_nv @ T` conversion
+        `_calc_contact_jacobian_from_point` uses for the translational case.
+
+        Returns (row over q_a, lean in rad).
+        """
+        if not self.torso_lean_max:
+            return None
+        m, d = self.robot_model, self.robot_data
+        if self._torso_bid is None:
+            self._torso_bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, self.torso_lean_body)
+            if self._torso_bid < 0:
+                raise ValueError(f"torso_lean_body {self.torso_lean_body!r} is not a body")
+
+        u = d.xmat[self._torso_bid].reshape(3, 3)[:, 2]
+        lean = float(np.arccos(np.clip(u[2], -1.0, 1.0)))
+        # Only build the row near the ceiling: away from it this is one more dense row on
+        # every frame of every clip for nothing, and at lean ~ 0 the 1/sin is singular.
+        if lean < self.torso_lean_max - 0.20:
+            return None
+
+        Jp = np.zeros((3, m.nv), dtype=np.float64, order="C")
+        Jr = np.zeros((3, m.nv), dtype=np.float64, order="C")
+        mujoco.mj_jacBody(m, d, Jp, Jr, int(self._torso_bid))
+        Jr_q = Jr @ self._build_transform_qdot_to_qvel_fast()
+        row = (u[0] * Jr_q[1] - u[1] * Jr_q[0]) / max(np.sin(lean), 1e-3)
+        return row[self.q_a_indices], lean
 
     def _init_self_collision(self, self_collision: SelfCollisionConfig | None) -> None:
         """Initialize self-collision configuration and precompute geom pairs."""
@@ -849,6 +895,15 @@ class InteractionMeshRetargeter:
             # Enforce: new_distance >= tolerance  =>  phi + J @ dqa >= tol
             rhs = self._self_collision_tolerance - phi
             constraints += [Ja_n @ dqa >= rhs]
+
+        # Torso lean ceiling -- one row that the pelvis and the waist share
+        torso = self._torso_lean_row()
+        if torso is not None:
+            row, lean = torso
+            # A clip already over the ceiling is walked back at torso_lean_rate rather than
+            # asked to fix the whole violation inside one trust region.
+            rhs = max(self.torso_lean_max - lean, -self.torso_lean_rate)
+            constraints += [cp.Constant(row) @ dqa <= rhs]
 
         # Joint limits constraints (actuated)
         if self.activate_joint_limits:
