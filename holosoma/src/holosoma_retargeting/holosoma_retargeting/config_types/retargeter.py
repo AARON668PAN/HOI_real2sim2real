@@ -52,8 +52,14 @@ class FootLockConfig:
     box by 30 cm on sub3_largebox_017 put the pelvis at 114.7 cm and the feet 30 cm off the
     ground. Feeding this the original solve's own per-frame foot heights plus a small margin
     says "you may not lift a foot any higher than the un-augmented motion did", which kills
-    the float while leaving the step it actually took untouched -- and, being satisfied by
-    the nominal pose by construction, it can never be the reason a frame goes infeasible."""
+    the float while leaving the step it actually took untouched.
+
+    Only use it for a VERTICAL displacement. Being satisfied by the nominal pose makes it
+    harmless when the augmentation does not change where the robot must stand, and useless
+    otherwise: a horizontal object offset requires the robot to step across, a step needs a
+    foot higher than the nominal had it at that frame, and this bound forbids it. Measured on
+    sub8_suitcase_019 with a 0.2 m forward offset, the solve is infeasible with the ceiling
+    and clean without it; 6 of 18 augmented solves failed that way before it was gated."""
 
     window_tolerance: float | None = None
     """Tolerance for the two-sided pin inside a window; falls back to `tolerance`.
@@ -86,7 +92,6 @@ class SelfCollisionConfig:
     tolerance: float = 0.02
     """Minimum distance (meters) to maintain between body pairs."""
 
-
 @dataclass(frozen=True)
 class RetargeterConfig:
     """Configuration for retargeter parameters.
@@ -113,6 +118,27 @@ class RetargeterConfig:
 
     foot_sticking_tolerance: float = 1e-3
     """Tolerance for foot sticking constraints in x, y."""
+
+    foot_sticking_ramp: int = 0
+    """Frames over which the foot-sticking tolerance relaxes around a flag flip. 0 = off.
+
+    Foot sticking is a hard xy box of +-1 mm that exists on the frames the human's foot is
+    flagged planted and does not exist on the others. The flag is boolean, so at every flip
+    two constraints appear or vanish between one frame and the next, and a per-frame SQP with
+    a single trust region has to absorb that in one step. Measured on sub16_trashcan_000, the
+    five largest whole-body second differences in the clip sit exactly on the five flag flips,
+    and the object augmentations make it worse because the robot has further to travel:
+
+        original      joint 2nd-diff max 392 mrad     root 2nd-diff max  1.5 cm
+        spin +35      505                             4.3
+        spin +90      711                            11.1
+
+    With a ramp the box widens toward `foot_sticking_release` as a flip approaches and closes
+    again after, so the constraint fades in and out instead of switching."""
+
+    foot_sticking_release: float = 0.05
+    """Tolerance (m) at the flip itself, when `foot_sticking_ramp` is on. Wide enough to be
+    no constraint at all; the ramp brings it back to `foot_sticking_tolerance`."""
 
     foot_lock: FootLockConfig = field(default_factory=FootLockConfig)
     """Configuration for explicit frame-range based foot locking."""

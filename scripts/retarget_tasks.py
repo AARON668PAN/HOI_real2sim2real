@@ -40,6 +40,71 @@ sys.path[:0] = [PKG, os.path.join(PKG, "src"), os.path.dirname(os.path.dirname(P
 
 OBJ_Q = 7 + 31
 
+# Body pairs that this robot actually passes through, from `scripts/audit_self_collision.py`
+# over 10 unaugmented clips. Nothing has ever forbidden self-intersection here --
+# `SelfCollisionConfig.enable` defaults to False, neither driver sets it, and upstream's own
+# only forwards the config -- so it went unmeasured until object augmentation made the feet
+# cross. Worst penetration and share of frames within 2 cm, on the model's group-3 collision
+# primitives:
+#
+#     right_elbow / right_hip_yaw        -5.45 cm    6.0%     the worst, and the most frequent
+#     right_wrist_pitch / right_hip_yaw  -3.62       0.0%
+#     left_wrist_pitch / left_hip_yaw    -3.15       0.0%
+#     left_ankle_roll / right_ankle_roll -2.24       4.8%     0.03 cm once augmented
+#     left_elbow / left_hip_yaw          -2.00       3.6%
+#
+# 15 of 317 checked pairs intersect at some point. These five are the ones worth constraining:
+# they cover the deepest and the most frequent, and everything below them is under 1 cm.
+# The two feet are NOT here, and cannot be: `foot_sticking` pins a planted foot's xy to
+# within 1 mm of the previous frame while self-collision would demand it move 2.4 cm to
+# undo an existing 2.24 cm overlap, both as hard constraints. Measured, every solve with the
+# foot pair enabled is infeasible at any tolerance above zero, while these four succeed at
+# 2 and 5 mm. Separating the feet needs the sticking pin relaxed on the same frames -- see
+# `foot_sticking_ramp` for the machinery -- and is left undone rather than half-done.
+SELF_COLLISION_PAIRS = [
+    ("left_elbow_link", "left_hip_yaw_link"),
+    ("right_elbow_link", "right_hip_yaw_link"),
+    ("left_wrist_pitch_link", "left_hip_yaw_link"),
+    ("right_wrist_pitch_link", "right_hip_yaw_link"),
+]
+
+# Object augmentation. Upstream ships six variants in
+# `examples/parallel_robot_retarget.py:generate_augmentation_configs` -- 0.2 m forward/left/
+# right plus +-45 deg each paired with a 0.2 m lateral shift -- and measurement replaced all
+# of them. What survives is spin alone, capped at 45 degrees.
+#
+# Translation was dropped. The interaction mesh is a Laplacian on differential coordinates
+# and is invariant to a rigid transform of the whole scene, so the solver answers a
+# horizontal offset by moving the robot with it -- the root follows 79-87% whatever the
+# magnitude. In the frame the network is actually trained in (`dataset.canonicalize_qpos`,
+# centred and yaw-aligned on the robot) 0.2 m of command survives as 2.7 cm and 0.8 m as
+# 17 cm, and 17 cm of it is distance rather than bearing. Pushed hard enough to matter --
+# 2.57 m, found by closed-loop targeting -- the motion stops being the motion: foot lift 7.5
+# -> 32.8 cm, the soles never touch the ground, ankle jitter +33%.
+#
+# Spin survives because it does not ask the robot to follow, it asks it to STAND SOMEWHERE
+# ELSE. Turning the object turns its grasp points, and the robot has to walk round to reach
+# them; the object's world position never moves at all. Measured over 8 clips:
+#
+#     spin +-20    object moves  6.9 cm in the robot's frame, bearing  7.3 deg
+#     spin +-35                 11.7                                  13.2
+#     spin +-45                 15.7                                  17.3
+#     spin +-90                 30.9                                  35.2
+#
+# with the grasp unchanged to 0.02 cm and sole penetration pinned at -0.50 cm throughout.
+# 90 deg is the strongest and is not used: it makes the robot travel 58 cm to get round the
+# object, which reads as striding rather than repositioning.
+#
+# The paired 0.2 m shift upstream attaches to its rotations contributes 3 cm of the 40, so it
+# is dropped too -- these are pure spins.
+AUG_CONFIGS = {
+    "original": ((0.0, 0.0, 0.0), 0.0),
+    "spin+20":  ((0.0, 0.0, 0.0), np.radians(20)),
+    "spin-20":  ((0.0, 0.0, 0.0), np.radians(-20)),
+    "spin+45":  ((0.0, 0.0, 0.0), np.radians(45)),
+    "spin-45":  ((0.0, 0.0, 0.0), np.radians(-45)),
+}
+
 # SMPL-X's first 22 output joints, in order. Duplicated from
 # config_types/data_type.py rather than imported, because importing it needs the package
 # on sys.path which only happens inside the worker.
@@ -277,26 +342,6 @@ def load_parahome(seq_id, obj, window, robot_height):
             airborne, stance)
 
 
-def mujoco_jid(model, name):
-    import mujoco
-    return mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, name)
-
-
-def mujoco_bid(model, name):
-    import mujoco
-    return mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, name)
-
-
-def aim_cam_link():
-    import aim_head
-    return aim_head.CAM_LINK
-
-
-def aim_cam_offset():
-    import aim_head
-    return aim_head.CAM_OFFSET
-
-
 def preprocess_scene(human, obj_poses, demo_joints, toe_names, scale, mat_height=0.1):
     """Ground and scale the human AND the object with one and the same transform.
 
@@ -354,7 +399,7 @@ def preprocess_scene(human, obj_poses, demo_joints, toe_names, scale, mat_height
 def retarget_one(job):
     """One clip, in its own process -- the retargeter holds MuJoCo and CVXPY state."""
     (seq, obj, out_path, waist_cost, root_floor, corpus, pen_tol, lift, blend,
-     nominal, window, foot_policy, fov_push) = job
+     nominal, window, foot_policy, aug, stick_ramp, ankle_smooth, self_collision) = job
     airborne = 0.0
     human_stance = None
     import robot_limits
@@ -362,13 +407,15 @@ def retarget_one(job):
     from pathlib import Path
 
     from config_types.data_type import MotionDataConfig
-    from config_types.retargeter import RetargeterConfig, FootLockConfig
+    from config_types.retargeter import (FootLockConfig, RetargeterConfig,
+                                             SelfCollisionConfig)
     from examples.robot_retarget import (build_retargeter_kwargs_from_config,
                                          convert_object_poses_to_mujoco_order,
                                          create_task_constants, load_motion_data,
                                          setup_object_data)
     from interaction_mesh_retargeter import InteractionMeshRetargeter
-    from utils import extract_foot_sticking_sequence_velocity, preprocess_motion_data
+    from utils import (augment_object_poses, extract_foot_sticking_sequence_velocity,
+                       extract_object_first_moving_frame, preprocess_motion_data)
 
     cwd = os.getcwd()
     pin_state = None
@@ -404,11 +451,41 @@ def retarget_one(job):
         # plane and the solver cannot lift them in one step while foot sticking pins their
         # XY -- whitechair went from infeasible at frame 4 to a complete solve at 0.05".
         # Not applied blanket -- at 0.05 the foot mesh also reaches -3 cm into the floor.
+        # A small tolerance, not the 2 cm default. `right_elbow / right_hip_yaw` sits at a
+        # median 0.15 cm apart because carrying a box genuinely puts the elbow against the
+        # hip; asking for 2 cm there would rewrite the motion rather than fix a defect. The
+        # goal is only to forbid passing THROUGH.
+        scfg = SelfCollisionConfig(enable=bool(self_collision),
+                                   pairs=SELF_COLLISION_PAIRS,
+                                   tolerance=float(self_collision or 0.0))
         rcfg = RetargeterConfig(foot_lock=FootLockConfig(enable=True, z_floor=0.0),
-                                penetration_tolerance=pen_tol)
+                                penetration_tolerance=pen_tol, self_collision=scfg)
         rt = InteractionMeshRetargeter(
             **build_retargeter_kwargs_from_config(rcfg, constants, obj_urdf,
                                                   "object_interaction"))
+        # Fade the foot-sticking box in and out instead of switching it. The flag is boolean
+        # and the box is +-1 mm, so every flip is a hard constraint appearing or vanishing
+        # between two frames -- measured, the five biggest whole-body jumps in
+        # sub16_trashcan_000 land exactly on its five flips.
+        rt.foot_sticking_ramp = stick_ramp
+        if ankle_smooth:
+            # Per-joint smoothness, heavier on ankle roll. The shipped weight is a scalar
+            # 0.2 on every DoF, and `solve_single_iteration` already accepts a vector.
+            #
+            # Ankle roll needs more than the rest for the reason `_manual_cost` in
+            # config_types/robot.py records: it is a null-space direction of the interaction
+            # mesh -- locking it across its whole range moves the objective under 5% -- so
+            # nothing asks it to be anything, and it rings. Measured on frames 86-92 of
+            # sub16_trashcan_000 it swings -7.7 -> +0.6 -> +5.3 -> -0.2 deg, 5-8 deg between
+            # adjacent frames, and those frames are the ones that read as a jump.
+            #
+            # The existing MANUAL_COST of 0.1 cannot fix this: it penalises the ANGLE, so it
+            # pulls the joint toward zero without caring how fast it gets there. Chatter is a
+            # statement about consecutive frames, which is what the smoothness term is.
+            w = np.full(rt.nq_a, 0.2)
+            for i in (12, 18):          # left / right ankle roll
+                w[i] = ankle_smooth
+            rt.smooth_weight = w
 
         if foot_policy and fmt in ("smplx", "parahome"):
             # Take the feet out of the shape match entirely.
@@ -481,8 +558,8 @@ def retarget_one(job):
             from augment_grasp_height import pin_with_fallback
             pin_state = pin_with_fallback(rt)
 
-        aug, q_nom, is_original = mj, None, True
-        if lift > 0 or fov_push:
+        aug_mj, q_nom, is_original = mj, None, True
+        if lift > 0 or aug:
             # The lift is what actually removes the NEED to bend -- measured on
             # sub3_largebox_017, raising the box 30 cm took the torso's world tilt from
             # 56.7 to 42.1 deg, where the waist cost on its own moved it 2.7 deg by
@@ -494,37 +571,58 @@ def retarget_one(job):
             q_nom = np.load(nominal)["qpos"]
             if len(q_nom) != len(obj_poses):
                 raise ValueError(f"nominal {len(q_nom)} frames vs motion {len(obj_poses)}")
-            rt._init_foot_lock(FootLockConfig(
-                enable=True, z_floor=0.0, tolerance=5e-3,
-                ceiling=foot_ceiling(rt.robot_model, q_nom, 0.01)))
+            # The foot ceiling belongs to the VERTICAL augmentation only.
+            #
+            # It caps each contact point's world z per frame at what the nominal solve did,
+            # because raising the object asks the whole robot to rise and nothing else forbids
+            # that -- a 30 cm lift put the pelvis at 114.7 cm without it. A HORIZONTAL offset
+            # creates no such pressure; what it does need is for the robot to step across, and
+            # a step means lifting a foot higher than the nominal did at that frame. The cap
+            # forbids exactly that, and with the floor bound underneath and foot sticking
+            # holding xy there is nowhere left to go.
+            #
+            # Measured on sub8_suitcase_019 with the 0.2 m forward augmentation: infeasible
+            # with the ceiling, infeasible with pen_tol raised to 0.05, and a clean solve with
+            # the ceiling dropped. 6 of 18 augmented solves failed this way. So the claim in
+            # `FootLockConfig.ceiling` that it "can never be the reason a frame goes
+            # infeasible" holds only for the case it was written for.
+            if lift > 0:
+                rt._init_foot_lock(FootLockConfig(
+                    enable=True, z_floor=0.0, tolerance=5e-3,
+                    ceiling=foot_ceiling(rt.robot_model, q_nom, 0.01)))
             pin_with_fallback(rt)
             warped = obj_poses
+            if aug:
+                # Upstream's own object augmentation, `utils.augment_object_poses`, driven by
+                # the same six configs `examples/parallel_robot_retarget.py` ships: original
+                # plus 0.2 m forward / left / right, plus +-45 deg paired with a 0.2 m lateral
+                # shift. The translation is given in the HUMAN's initial frame, so "forward"
+                # means forward for the subject rather than for the world.
+                #
+                # The shape of it is the part worth understanding. The offset is applied in
+                # full only up to `object_moving_frame_idx` and then decays with tau = 50
+                # frames, so it moves where the object STARTS and has faded by the time the
+                # hand arrives -- the grasp is left intact. A constant offset does not work,
+                # and not for a subtle reason: the objective is a function of the robot's pose
+                # RELATIVE to the object, so given the whole clip to do it in the root simply
+                # translates too. Measured on a constant 0.47-0.49 m push, the root followed
+                # 79-84% of the way and the net camera-to-object distance changed by 4 cm.
+                # Decaying it denies the solver that time.
+                translation, rotation, tau = (aug if len(aug) == 3 else (*aug, 50))
+                warped = augment_object_poses(
+                    warped, extract_object_first_moving_frame(warped), human[0, 0, :],
+                    np.asarray(translation, dtype=float), float(rotation),
+                    translation_tau=tau, rotation_tau=max(tau // 2, 1))
             if lift > 0:
                 warped, _, _ = warp_object_z(warped, lift, blend)
-            if fov_push:
-                # Push the object out until the head camera can see it at frame 0. Measured
-                # on 254 OMOMO clips that failed the gate: every one failed on ELEVATION, the
-                # robot standing a median 0.42 m from a box on the floor while its camera can
-                # only look 67.5 deg down. Distance is the cure, not height -- see
-                # scripts/augment_fov.py. Median push 19 cm, max 49 cm, all inside 2 m.
-                import augment_fov as afov
-                j = mujoco_jid(rt.robot_model, "head_pitch_joint")
-                dx, dy, why = afov.fov_push(
-                    rt.robot_model, q_nom, warped[:, -3:],
-                    mujoco_bid(rt.robot_model, aim_cam_link()), aim_cam_offset(),
-                    rt.robot_model.jnt_qposadr[j], tuple(rt.robot_model.jnt_range[j]))
-                if why is None:
-                    warped = afov.push_object_poses(warped, dx, dy)
-                pin_state = {"skip": []} if pin_state is None else pin_state
-                pin_state["fov"] = {"dx": dx, "dy": dy, "why": why}
-            aug = convert_object_poses_to_mujoco_order(warped)
+            aug_mj = convert_object_poses_to_mujoco_order(warped)
             is_original = False   # augmentation pass: nominal tracking decays, as upstream
 
         q_init = (q_nom[0] if q_nom is not None else
                   _compute_q_init_base("object_interaction", fmt, human, obj_poses,
                                        constants, rt))
         rt.retarget_motion(
-            human_joint_motions=human, object_poses=mj, object_poses_augmented=aug,
+            human_joint_motions=human, object_poses=mj, object_poses_augmented=aug_mj,
             object_points_local_demo=opts_demo, object_points_local=opts,
             foot_sticking_sequences=foot, q_a_init=q_init, q_nominal_list=q_nom,
             original=is_original, dest_res_path=out_path)
@@ -600,10 +698,23 @@ def main():
     ap.add_argument("--suffix", default="",
                     help="appended to each output filename, so a no-limits run sits beside "
                          "the constrained one instead of overwriting it")
-    ap.add_argument("--fov-push", action="store_true",
-                    help="move the object out until the head camera sees it at frame 0, "
-                         "instead of dropping the clip. Needs a nominal solve, so OMOMO only "
-                         "for now. See scripts/augment_fov.py.")
+    ap.add_argument("--aug", default=None, choices=sorted(AUG_CONFIGS),
+                    help="object augmentation: SPIN the object's starting yaw, in the human's "
+                         "own frame, decaying to nothing by the time the hand gets there. "
+                         "Capped at +-45 deg; translation variants were measured and dropped "
+                         "(see AUG_CONFIGS). Needs a nominal solve, so OMOMO only for now.")
+    ap.add_argument("--self-collision", type=float, default=0.0,
+                    help="m of clearance to hold between the four body pairs measured to "
+                         "intersect (see SELF_COLLISION_PAIRS). 0 disables. Small values "
+                         "forbid passing through; large ones rewrite the motion.")
+    ap.add_argument("--ankle-smooth", type=float, default=0.0,
+                    help="smoothness weight on the two ankle-roll DoFs; the rest stay at the "
+                         "shipped 0.2. 0 disables the override.")
+    ap.add_argument("--stick-ramp", type=int, default=3,
+                    help="frames over which the foot-sticking xy box relaxes around a "
+                         "planted-flag flip. 0 keeps the shipped hard switch, which puts the "
+                         "clip's five largest whole-body jumps on its five flips; 3 halves "
+                         "them for 11%% more sole slide, and past 3 only the slide grows.")
     ap.add_argument("--measure-only", action="store_true")
     args = ap.parse_args()
 
@@ -643,15 +754,16 @@ def main():
         return os.path.join(ROOT,
                             f"data/hu_d04_retargeted/{r['obj']}/{r['id']}_original.npz")
 
-    if (args.lift > 0 or args.fov_push) and corpus != "omomo":
-        raise SystemExit("--lift / --fov-push need a nominal solve to derive the foot "
-                         "ceiling and the frame-0 geometry from; only OMOMO has one "
+    if (args.lift > 0 or args.aug) and corpus != "omomo":
+        raise SystemExit("--lift / --aug need a nominal solve to derive the foot ceiling "
+                         "and the nominal-tracking target from; only OMOMO has one "
                          "(data/hu_d04_retargeted/*_original.npz).")
 
     jobs = [(r["id"], r["obj"], dest(r), wc, rf, corpus, args.pen_tol,
              args.lift, args.blend, nominal_of(r), r.get("window"),
              (args.plant_cm, args.clearance_cm) if args.foot_policy else None,
-             args.fov_push)
+             AUG_CONFIGS[args.aug] if args.aug and args.aug != "original" else None,
+             args.stick_ramp, args.ankle_smooth, args.self_collision)
             for r in picks if not args.measure_only and not os.path.exists(dest(r))]
 
     print(f"{args.task}: {len(picks)} 段抽样, {len(jobs)} 待解 "

@@ -36,6 +36,32 @@ from PIL import Image, ImageDraw, ImageFont
 
 import aim_head as ah   # CAM_LINK / CAM_OFFSET -- one definition of the camera mount
 
+CAM_NAME = "d435_view"
+
+
+def with_head_camera(mjcf):
+    """Write a sibling XML with a real camera bolted to the head, and return its path.
+
+    A body-fixed camera rather than MuJoCo's free camera, because the free camera cannot
+    express roll and its azimuth degenerates as the optical axis nears vertical -- see
+    `aim_head.mujoco_camera_quat`. The copy goes next to the original so every relative
+    asset path in it still resolves.
+    """
+    with open(mjcf) as f:
+        xml = f.read()
+    anchor = f'<body name="{ah.CAM_LINK}"'
+    i = xml.index(anchor)
+    j = xml.index(">", i) + 1
+    w, x, y, z = ah.mujoco_camera_quat()
+    fovy = 2 * np.degrees(np.arctan(ah.CY / ah.FY))
+    cam = (f'\n<camera name="{CAM_NAME}" pos="{ah.CAM_OFFSET[0]:.6f} '
+           f'{ah.CAM_OFFSET[1]:.6f} {ah.CAM_OFFSET[2]:.6f}" '
+           f'quat="{w:.8f} {x:.8f} {y:.8f} {z:.8f}" fovy="{fovy:.4f}" />')
+    out = mjcf.replace(".xml", f"_{CAM_NAME}.xml")
+    with open(out, "w") as f:
+        f.write(xml[:j] + cam + xml[j:])
+    return out
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 FOOT_CONTACTS = [f"{s}_foot_contact_{p}" for s in ("left", "right")
@@ -50,13 +76,26 @@ VIEWS = {
     # First person, through the head camera. Its numbers are placeholders -- azimuth and
     # elevation are recomputed per frame from the head's own optical axis.
     "cam": (1.0, 0.0, 0.0),
+    # Pinned to the clip's own first frame instead of following the pelvis. The tracking
+    # views hide exactly what object augmentation changes: the robot follows the object by
+    # about 80%, so a camera locked to the robot cancels most of the displacement out.
+    "fixed": (3.2, -10.0, 135.0),
+    # Near-overhead, pinned like `fixed`. Bearing -- where the object sits relative to the
+    # way the robot faces -- is an angle in the ground plane, and no side view shows it.
+    "top": (2.8, -72.0, 135.0),
+    # The robot's OWN frame, from above: the camera rides its root position and heading, so
+    # the robot sits still in the picture and the object moves around it. This is the frame
+    # the network is trained in -- `dataset.canonicalize_qpos` centres and yaw-aligns every
+    # window on its first frame -- so it is the only view in which "did the object's bearing
+    # change" is a question you can answer by looking.
+    "ego": (2.6, -68.0, 0.0),
 }
 
-# The d435's vertical FoV at 640x480. Horizontal follows from the aspect ratio: the camera's
-# 54.7 x 42.4 deg is tan(27.35)/tan(21.2) = 1.333, i.e. exactly 4:3, so a 4:3 render frame IS
-# the camera's field of view with no fudging. `--view cam` therefore shows precisely what the
-# robot would see, which is the only honest way to check a FoV claim.
-CAM_FOVY = 42.4
+# From the robot's real intrinsics (fx = fy = 625.23, 640x480), so `--view cam` renders the
+# actual image the d435 would return: vertical 2*atan(240/625.23) = 42.00 deg, and 4:3 gives
+# the horizontal 54.21 automatically. The mount -- including its 30 deg downward pre-tilt --
+# comes from aim_head, one definition shared with the aiming solver.
+CAM_FOVY = 2 * np.degrees(np.arctan(ah.CY / ah.FY))
 
 # The floor constraint is `Jz·dq >= z_floor - tolerance`, so a sole frame is allowed to
 # sit up to one tolerance low. Colouring anything below zero red would flag the
@@ -114,6 +153,8 @@ class Panel:
         self.view = view
         self.markers = markers
 
+        if view == "cam":
+            mjcf = with_head_camera(mjcf)
         self.model = mujoco.MjModel.from_xml_path(mjcf)
         if self.model.nq != self.qpos.shape[1]:
             raise SystemExit(f"{os.path.basename(npz)}: model nq={self.model.nq} "
@@ -123,14 +164,16 @@ class Panel:
         self.data = mujoco.MjData(self.model)
         self.renderer = mujoco.Renderer(self.model, height=height, width=width, max_geom=2000)
 
-        if view == "cam":
-            self.model.vis.global_.fovy = CAM_FOVY
         self.cam = mujoco.MjvCamera()
         mujoco.mjv_defaultCamera(self.cam)
         self.cam.distance, self.cam.elevation, self.cam.azimuth = VIEWS[view]
         # One definition of where the camera is bolted on, shared with aim_head.py, so the
         # view being rendered and the aim being solved for cannot drift apart.
         self.head = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, ah.CAM_LINK)
+        if view == "cam":
+            self.cam.type = mujoco.mjtCamera.mjCAMERA_FIXED
+            self.cam.fixedcamid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_CAMERA,
+                                                    CAM_NAME)
 
         def ids(names):
             out = {}
@@ -142,6 +185,7 @@ class Panel:
 
         self.feet = ids(FOOT_CONTACTS)
         self.hands = ids(HAND_CONTACTS)
+        self.anchor = self.qpos[0, :3].copy()
 
     def frame(self, t):
         self.data.qpos[:] = self.qpos[min(t, len(self.qpos) - 1)]
@@ -149,14 +193,16 @@ class Panel:
 
         pts = lambda d: np.array([self.data.xpos[i] for i in d.values()]) if d else None
         feet, hands = pts(self.feet), pts(self.hands)
-        if self.view == "cam" and self.head >= 0:
-            R = self.data.xmat[self.head].reshape(3, 3)
-            eye = self.data.xpos[self.head] + R @ ah.CAM_OFFSET
-            fwd = R[:, 0]
-            self.cam.distance = 1.0
-            self.cam.lookat[:] = eye + fwd
-            self.cam.azimuth = np.degrees(np.arctan2(fwd[1], fwd[0]))
-            self.cam.elevation = np.degrees(np.arcsin(np.clip(fwd[2], -1.0, 1.0)))
+        if self.view == "cam":
+            pass            # body-fixed camera: MuJoCo places it, nothing to update
+        elif self.view == "ego":
+            q = self.data.qpos
+            w, x, y, z = q[3], q[4], q[5], q[6]
+            yaw = np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
+            self.cam.lookat[:] = q[:3]
+            self.cam.azimuth = np.degrees(yaw)   # look along the robot's forward
+        elif self.view in ("fixed", "top"):
+            self.cam.lookat[:] = self.anchor
         elif self.view == "feet" and feet is not None:
             self.cam.lookat[:] = feet.mean(axis=0)
         elif self.view == "hands" and hands is not None:

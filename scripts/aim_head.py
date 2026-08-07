@@ -38,22 +38,59 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKG = os.path.join(ROOT, "holosoma/src/holosoma_retargeting/holosoma_retargeting")
 OBJ_Q = 7 + 31
 
-# d435 at 640x480: 54.7 x 42.4 deg full, so these are the half-angles a point must be within.
-HFOV_HALF = 54.7 / 2
-VFOV_HALF = 42.4 / 2
+# The real d435 config, from the robot's IsaacLab env (`loco_mani_env_cfg.py`), not guessed.
+# Intrinsics rather than a quoted FoV: the image bounds ARE cx/fx and cy/fy, so the test below
+# is the projection itself with no half-angle approximation. These work out to 54.21 x 42.00
+# deg, slightly narrower than the 54.7 x 42.4 usually quoted for this sensor.
+FX = FY = 625.23
+CX, CY = 320.0, 240.0
+HFOV_HALF = np.degrees(np.arctan(CX / FX))     # 27.11 deg
+VFOV_HALF = np.degrees(np.arctan(CY / FY))     # 21.00 deg
 MAX_RANGE = 2.0        # m, the plan's "距离 <= 2 m"
 
-# The camera mount is an ASSUMPTION: hu_d04_31dof.urdf defines no camera link (the `camera`
-# elements in the scene XMLs are MuJoCo's render camera `track`, not a robot sensor). This
-# places the d435 on the front face of the head -- the head mesh spans x in [-0.101, +0.048]
-# in `head_pitch_link` coordinates -- with its optical axis along the link's +x, which at the
-# zero pose is the same forward direction as the torso's.
+# The real mount, `TiledCameraCfg` on prim `head_pitch_link/d435`, convention="ros".
 #
-# Sensitivity to getting this wrong is small at the ranges that matter: 2 cm of mount error
-# is 1.1 deg of bearing at 1 m and 0.6 deg at 2 m, against half-angles of 27.4 and 21.2. Fix
-# the constant when the real mount is published; nothing else here changes.
+# It is not what guessing from the head mesh produced, and the difference matters more than
+# the position: the calibration carries a 30 deg DOWNWARD PRE-TILT. Decoded, the optical axis
+# sits at (0.866, 0, -0.5) in link coordinates, i.e. 30.00 deg below the link's +x, with no
+# lateral bias. Nodding `head_pitch` to its +45 deg limit therefore aims 75 deg down and the
+# frame's lower edge reaches 96 deg -- past straight down. A guess of "axis along +x" understates
+# how far this robot can see beneath itself by exactly that 30 deg, which is the whole question
+# for objects on the floor.
+#
+#     guessed  (0.085,   0,       0.045)   axis +x
+#     actual   (0.07453, 0.04711, 0.11500) axis 30 deg down, 7.0 cm higher, 4.7 cm off centre
+#
+# ROS convention, so in the CAMERA frame +z is the optical axis, +x is image-right and +y is
+# image-DOWN. `CAM_ROT` maps camera-frame vectors into `head_pitch_link`.
 CAM_LINK = "head_pitch_link"
-CAM_OFFSET = np.array([0.048, 0.0, 0.0])
+CAM_OFFSET = np.array([0.07453, 0.04711, 0.11500])
+CAM_QUAT_WXYZ = (0.35355339, -0.61237244, 0.61237244, -0.35355339)
+
+
+def _cam_rot():
+    from scipy.spatial.transform import Rotation as _R
+    w, x, y, z = CAM_QUAT_WXYZ
+    return _R.from_quat([x, y, z, w]).as_matrix()
+
+
+CAM_ROT = _cam_rot()
+
+
+def mujoco_camera_quat():
+    """`CAM_ROT` in MuJoCo's camera convention, as wxyz -- for putting a real camera in the XML.
+
+    MuJoCo cameras look along their own -z with +y up; the ROS optical frame looks along +z
+    with +y down. So the two frames differ by diag(1, -1, -1), and that is the whole
+    conversion. It matters because MuJoCo's FREE camera has no roll -- it is parameterised by
+    azimuth and elevation with the world's up vector -- and `azimuth = atan2(fwd_y, fwd_x)`
+    degenerates as the axis approaches vertical. With a 30 deg pre-tilt plus a 45 deg nod this
+    camera reaches 75 deg down, close enough to that singularity that the rendered view
+    visibly flipped part-way through a clip. A body-fixed camera has no such failure mode.
+    """
+    from scipy.spatial.transform import Rotation as _R
+    q = _R.from_matrix(CAM_ROT @ np.diag([1.0, -1.0, -1.0])).as_quat()   # xyzw
+    return (q[3], q[0], q[1], q[2])
 
 
 def head_model(obj):
@@ -65,19 +102,37 @@ def head_model(obj):
     return m, mujoco.MjData(m), ad, lim, mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, CAM_LINK)
 
 
+def camera_frame(m, d, cam_body):
+    """(optical centre, rotation camera->world). Columns are image-right, image-down, axis."""
+    R_link = d.xmat[cam_body].reshape(3, 3)
+    return d.xpos[cam_body] + R_link @ CAM_OFFSET, R_link @ CAM_ROT
+
+
 def bearing(m, d, cam_body, target):
     """(azimuth, elevation, range) of `target` in the camera frame, degrees and metres.
 
-    Azimuth is rotation about the camera's z (left/right), elevation about its y (up/down);
-    both are zero when the target is dead centre on the +x optical axis.
+    Both are zero on the optical axis. Azimuth is positive to image-right, elevation positive
+    UP, which is the opposite sign to the camera's own +y -- worth stating, because the ROS
+    convention has +y pointing down and reading `el` as if it were +y would flip every
+    verdict about objects on the floor.
     """
-    R = d.xmat[cam_body].reshape(3, 3)
-    p = d.xpos[cam_body] + R @ CAM_OFFSET
-    v = R.T @ (target - p)
+    p, R = camera_frame(m, d, cam_body)
+    v = R.T @ (target - p)          # camera frame: x right, y down, z forward
     rng = float(np.linalg.norm(v))
-    az = np.degrees(np.arctan2(v[1], v[0]))
-    el = np.degrees(np.arctan2(v[2], np.hypot(v[0], v[1])))
+    fwd = max(v[2], 1e-9)
+    az = np.degrees(np.arctan2(v[0], fwd))
+    el = -np.degrees(np.arctan2(v[1], fwd))
     return az, el, rng
+
+
+def in_image(m, d, cam_body, target, max_range=MAX_RANGE):
+    """The projection test itself: is `target` inside the 640x480 frame and close enough?"""
+    p, R = camera_frame(m, d, cam_body)
+    v = R.T @ (target - p)
+    if v[2] <= 0:
+        return False
+    return (abs(v[0] / v[2]) <= CX / FX and abs(v[1] / v[2]) <= CY / FY
+            and np.linalg.norm(v) <= max_range)
 
 
 def jacobian(m, d, ad, cam_body, qrow, target):

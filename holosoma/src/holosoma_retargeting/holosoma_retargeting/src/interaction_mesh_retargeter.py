@@ -134,6 +134,10 @@ class InteractionMeshRetargeter:
         self.smooth_weight = 0.2
         # Tolerance for foot sticking constraints in x, y.
         self.foot_sticking_tolerance = foot_sticking_tolerance
+        self.foot_sticking_ramp = 0
+        self.foot_sticking_release = 0.05
+
+        self._stick_tol = None
         self._init_foot_lock(foot_lock)
         self._self_collision_config = self_collision
 
@@ -235,6 +239,49 @@ class InteractionMeshRetargeter:
                 z_floors.append(z)
             self._foot_lock_windows[side] = tuple(normalized_windows)
             self._foot_lock_z_floors[side] = tuple(z_floors)
+
+    def _sticking_tolerance(self, foot_link_key: str, frame_idx: int) -> float:
+        """The xy box half-width for this foot on this frame. See `foot_sticking_ramp`."""
+        if self._stick_tol is None:
+            return self.foot_sticking_tolerance
+        side = "left" if "left" in foot_link_key.lower() else "right"
+        row = self._stick_tol.get(side)
+        if row is None:
+            return self.foot_sticking_tolerance
+        return float(row[min(frame_idx, len(row) - 1)])
+
+    def _build_sticking_tolerance(self, foot_sticking_sequences) -> None:
+        """Per-frame, per-side xy tolerance: wide at a flag flip, tight away from one.
+
+        Distance in frames to the nearest flip, linearly mapped onto
+        [`foot_sticking_release`, `foot_sticking_tolerance`]. Both edges of a flip get the
+        treatment: releasing a foot and re-planting it are the same discontinuity seen from
+        either side, and the measured jumps sit on both kinds.
+        """
+        self._stick_tol = None
+        if not self.foot_sticking_ramp or not foot_sticking_sequences:
+            return
+        keys = list(foot_sticking_sequences[0].keys())
+        left = next((k for k in keys if k.lower().startswith("l")), None)
+        right = next((k for k in keys if k.lower().startswith("r")), None)
+        n = len(foot_sticking_sequences)
+        ramp = max(int(self.foot_sticking_ramp), 1)
+        out = {}
+        for side, key in (("left", left), ("right", right)):
+            if key is None:
+                continue
+            flags = np.array([bool(f[key]) for f in foot_sticking_sequences])
+            flips = np.flatnonzero(np.diff(flags.astype(int)) != 0)
+            if flips.size == 0:
+                out[side] = np.full(n, self.foot_sticking_tolerance)
+                continue
+            # A flip between t and t+1 is a discontinuity at both, so measure to either.
+            edges = np.unique(np.concatenate([flips, flips + 1]))
+            dist = np.abs(np.arange(n)[:, None] - edges[None, :]).min(axis=1)
+            w = np.clip(1.0 - dist / ramp, 0.0, 1.0)
+            out[side] = (self.foot_sticking_tolerance
+                         + (self.foot_sticking_release - self.foot_sticking_tolerance) * w)
+        self._stick_tol = out
 
     def _init_self_collision(self, self_collision: SelfCollisionConfig | None) -> None:
         """Initialize self-collision configuration and precompute geom pairs."""
@@ -454,6 +501,8 @@ class InteractionMeshRetargeter:
         tetrahedra = []
         obj_pts_demo_list = []  # scaled object pts
         obj_pts_list = []  # original size object pts
+
+        self._build_sticking_tolerance(foot_sticking_sequences)
 
         print(f"\nStarting motion retargeting for {num_frames} frames...")
 
@@ -723,8 +772,9 @@ class InteractionMeshRetargeter:
                     apply_left = ("left" in key) and foot_sticking[left_key]
                     apply_right = ("right" in key) and foot_sticking[right_key]
                     if apply_left or apply_right:
-                        p_lb = p_WF_t_last_dict[key] - p_WF_dict[key] - self.foot_sticking_tolerance
-                        p_ub = p_lb + 2 * self.foot_sticking_tolerance  # symmetric window
+                        tol = self._sticking_tolerance(key, frame_idx)
+                        p_lb = p_WF_t_last_dict[key] - p_WF_dict[key] - tol
+                        p_ub = p_lb + 2 * tol  # symmetric window
 
                         Jxy = J_WF[:2, self.q_a_indices]  # (2 x nq_act)
                         constraints += [
