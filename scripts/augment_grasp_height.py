@@ -130,6 +130,26 @@ def foot_ceiling(model, q_nominal, margin):
     0.51 cm from 6.36). What is left over -- the mesh still wanting the robot `lift` higher
     -- has to be paid where the constraints allow, which is the legs and the back. That is
     standing up and reaching, i.e. the pose we were asking for.
+
+    THE LAST SENTENCE IS WRONG, and it matters when picking `margin`. The residual is not
+    paid by the legs and the back: it is paid by the feet rising to this bound and staying
+    there. THE MARGIN IS THE FLOAT. Measured on the generated grid, over 40 clips each, on
+    the contact points the nominal had on the ground:
+
+        margin 2 cm   float 2.00 cm median, 29 of 40 clips over 1 cm, several at the
+                      ceiling for 100% of their stance frames
+        margin 5 cm   float 5.00 cm
+
+    So raising it to cure infeasibility buys float one for one, across every clip, to
+    rescue a few. Two attempts to have it both ways were measured and neither works: a
+    matching lower bound at nominal - m changes nothing (it stops a foot SINKING, which was
+    never the problem -- 2/3/5/10 cm still float 2.00/3.00/5.00/9.61), and a margin that
+    ramps with the nominal height, tight on stance and loose on swing, cut the feasible
+    fraction from 5 of 8 test clips to 2 of 8 for reasons not yet understood -- it is a
+    pointwise superset of the uniform bound, so it should not have.
+
+    Leave it at 2 cm and drop the clips that fail. If the float has to go, the fix is
+    upstream of this bound: stop the object warp from asking the robot to rise at all.
     """
     import mujoco
 

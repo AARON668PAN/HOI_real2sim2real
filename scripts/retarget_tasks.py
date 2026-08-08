@@ -788,7 +788,11 @@ def main():
                          "114.7 cm and the feet 30 cm up -- so slack costs nothing it was "
                          "protecting. 1 cm was the original value and is too tight for "
                          "WALKING clips: 2 of 25 in t4 went infeasible at it and both solve "
-                         "at every margin from 2 cm up.")
+                         "at every margin from 2 cm up.\n\n"
+                         "DO NOT RAISE IT to buy feasibility. This margin is not headroom, "
+                         "it is the float: see `foot_ceiling`. 153 of 12,180 grid solves go "
+                         "infeasible at 2 cm and the right answer is to drop those 153, not "
+                         "to give the other 12,027 more room to hover in.")
     ap.add_argument("--lift-skip-above", type=float, default=0.50,
                     help="m. Skip --lift entirely when the object already rests at or above "
                          "this. The lift is a RELATIVE offset on each object's own resting "
