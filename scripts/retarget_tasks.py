@@ -400,7 +400,7 @@ def retarget_one(job):
     """One clip, in its own process -- the retargeter holds MuJoCo and CVXPY state."""
     (seq, obj, out_path, waist_cost, root_floor, corpus, pen_tol, lift, blend,
      nominal, window, foot_policy, aug, stick_ramp, ankle_smooth, self_collision,
-     torso_lean, posture, hand_weight, ceil_margin) = job
+     torso_lean, posture, hand_weight, ceil_margin, lift_skip_above) = job
     airborne = 0.0
     human_stance = None
     import robot_limits
@@ -660,7 +660,10 @@ def retarget_one(job):
                 #     lift 0.40                    3 of 6 clips jump, worst 16.7
                 #
                 # 0.20 is the setting that buys posture without buying this.
-                warped, _, _ = warp_object_z(warped, lift, blend)
+                warped, z_rest, off = warp_object_z(warped, lift, blend,
+                                                    skip_above=lift_skip_above)
+                if off.max() == 0.0:
+                    print(f"  {seq}: 物体静止在 {z_rest*100:.0f} cm，已在桌面高度，跳过抬升")
             aug_mj = convert_object_poses_to_mujoco_order(warped)
             is_original = False   # augmentation pass: nominal tracking decays, as upstream
 
@@ -786,6 +789,12 @@ def main():
                          "protecting. 1 cm was the original value and is too tight for "
                          "WALKING clips: 2 of 25 in t4 went infeasible at it and both solve "
                          "at every margin from 2 cm up.")
+    ap.add_argument("--lift-skip-above", type=float, default=0.50,
+                    help="m. Skip --lift entirely when the object already rests at or above "
+                         "this. The lift is a RELATIVE offset on each object's own resting "
+                         "height, so without this an object already on a table gets raised "
+                         "off it. Measured: OMOMO objects rest at 6.5-34.3 cm and want the "
+                         "lift, GRAB/ParaHome at 69-117 cm and do not. 0 disables the gate.")
     ap.add_argument("--measure-only", action="store_true")
     args = ap.parse_args()
 
@@ -838,7 +847,8 @@ def main():
              (args.plant_cm, args.clearance_cm) if args.foot_policy else None,
              AUG_CONFIGS[args.aug] if args.aug and args.aug != "original" else None,
              args.stick_ramp, args.ankle_smooth, args.self_collision,
-             tl, po, args.hand_weight, args.foot_ceiling_margin)
+             tl, po, args.hand_weight, args.foot_ceiling_margin,
+             args.lift_skip_above or None)
             for r in picks if not args.measure_only and not os.path.exists(dest(r))]
 
     print(f"{args.task}: {len(picks)} 段抽样, {len(jobs)} 待解 "

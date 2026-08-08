@@ -79,10 +79,23 @@ PKG = os.path.join(ROOT, "holosoma/src/holosoma_retargeting/holosoma_retargeting
 sys.path[:0] = [PKG, os.path.join(PKG, "src"), os.path.dirname(os.path.dirname(PKG))]
 
 
-def warp_object_z(object_poses, lift, blend):
+def warp_object_z(object_poses, lift, blend, skip_above=0.50):
     """Height-gated z offset on object poses in [qw,qx,qy,qz,x,y,z] order.
 
-    Returns (warped, z_rest, offset) with offset in metres per frame.
+    The offset is RELATIVE to each object's own resting height, not a placement into some
+    absolute band: an object resting at 8 cm ends up at 28 cm and one resting at 90 cm would
+    end up at 110. `skip_above` is what stops the second case. The lift exists to remove the
+    robot's need to fold over a floor object, so an object already at waist height has
+    nothing to gain from it, and raising it anyway only floats it above the surface it was
+    sitting on. None disables the gate.
+
+    Measured over the four task subsets: OMOMO objects rest at 6.5-34.3 cm and are what the
+    lift is for; GRAB/ParaHome objects rest at 69-117 cm, on a table, and are not. Those two
+    corpora happen to be spared today only because `--lift` needs a nominal solve and only
+    OMOMO has one -- an accident of coverage, not a rule, which is why the rule is here.
+
+    Returns (warped, z_rest, offset) with offset in metres per frame; offset is all zeros
+    when the gate fires, so a caller can tell.
     """
     if lift >= blend:
         raise SystemExit(f"--lift ({lift}) must be < --blend ({blend}); see the module docstring")
@@ -91,6 +104,8 @@ def warp_object_z(object_poses, lift, blend):
     # a pickup clip, and a percentile ignores both a single low outlier and a clip that
     # happens to start mid-carry.
     z_rest = float(np.percentile(z, 5))
+    if skip_above is not None and z_rest >= skip_above:
+        return object_poses.copy(), z_rest, np.zeros(len(z))
     offset = lift * np.clip(1.0 - (z - z_rest) / blend, 0.0, 1.0)
     out = object_poses.copy()
     out[:, -1] = z + offset
