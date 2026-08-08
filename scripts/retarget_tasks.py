@@ -795,6 +795,14 @@ def main():
                          "height, so without this an object already on a table gets raised "
                          "off it. Measured: OMOMO objects rest at 6.5-34.3 cm and want the "
                          "lift, GRAB/ParaHome at 69-117 cm and do not. 0 disables the gate.")
+    ap.add_argument("--nominal-dir", default=None,
+                    help="directory of un-augmented solves to use as the nominal, instead "
+                         "of upstream's data/hu_d04_retargeted/*_original.npz. This is what "
+                         "lets --aug run on GRAB and ParaHome, which have no upstream "
+                         "nominal: solve the task once with no --lift/--aug, then point "
+                         "this at the output.")
+    ap.add_argument("--nominal-suffix", default="",
+                    help="suffix the files in --nominal-dir carry, e.g. _base")
     ap.add_argument("--measure-only", action="store_true")
     args = ap.parse_args()
 
@@ -820,27 +828,61 @@ def main():
 
     rng = np.random.default_rng(args.seed)
     recs = srcs[corpus]
-    idx = rng.choice(len(recs), size=min(args.n, len(recs)), replace=False)
-    picks = [recs[int(i)] for i in idx]
+    # A permutation truncated to n, not rng.choice(size=n): choice draws a fresh subset for
+    # every n, so -n 3 is not a subset of -n 25 and an augmented pass would land on
+    # different clips than the base pass it is supposed to augment.
+    order = rng.permutation(len(recs))
+    picks = [recs[int(i)] for i in order[:min(args.n, len(recs))]]
 
     out_dir = os.path.join(OUT_ROOT, args.task)
     os.makedirs(out_dir, exist_ok=True)
-    def dest(r):
+    def stem_of(r):
         # ParaHome ids repeat -- one sequence contributes many segments -- so the window
         # goes in the filename or they overwrite each other.
-        stem = r["id"].replace("/", "__")
+        s = r["id"].replace("/", "__")
         if corpus == "parahome":
-            stem += "_%d_%d" % tuple(r["window"])
-        return os.path.join(out_dir, stem + args.suffix + ".npz")
+            s += "_%d_%d" % tuple(r["window"])
+        return s
+
+    def dest(r):
+        return os.path.join(out_dir, stem_of(r) + args.suffix + ".npz")
 
     def nominal_of(r):
+        """The un-augmented solve an augmented one is tracked against.
+
+        Upstream ships one per OMOMO sequence. For GRAB and ParaHome there is none, and
+        the fix is not to ship one -- it is that a clip's own un-augmented solve IS its
+        nominal. `--nominal-dir` points at a directory of those (this driver's own output
+        from a pass with no --lift and no --aug), which is what lets rotation cover the
+        other two corpora at all: 2060 of the 2872 segments are GRAB or ParaHome.
+        """
+        if args.nominal_dir:
+            # Absolute: `retarget_one` chdir's into PKG before it opens this, so a relative
+            # path passes the exists() check here in the parent and then fails in the worker.
+            p = os.path.abspath(
+                os.path.join(args.nominal_dir, f"{stem_of(r)}{args.nominal_suffix}.npz"))
+            if not os.path.exists(p):
+                # Loud, because the fallback below is an upstream path that does not exist
+                # for GRAB/ParaHome at all -- silently taking it turns a missing base solve
+                # into a FileNotFoundError from inside a worker, twenty minutes later.
+                raise SystemExit(f"nominal missing: {p}\n"
+                                 f"run this task once with no --lift/--aug and the same "
+                                 f"--seed/-n first.")
+            return p
         return os.path.join(ROOT,
                             f"data/hu_d04_retargeted/{r['obj']}/{r['id']}_original.npz")
 
-    if (args.lift > 0 or args.aug) and corpus != "omomo":
-        raise SystemExit("--lift / --aug need a nominal solve to derive the foot ceiling "
-                         "and the nominal-tracking target from; only OMOMO has one "
-                         "(data/hu_d04_retargeted/*_original.npz).")
+    if args.lift > 0 and corpus != "omomo":
+        # Height augmentation is OMOMO's alone, and not for a code reason: GRAB and
+        # ParaHome objects rest at 69-117 cm, on a table, and --lift-skip-above declines
+        # them one by one anyway. Saying so here beats solving 2060 clips to no effect.
+        raise SystemExit("--lift needs the object to be on the floor and needs a nominal "
+                         "solve for the foot ceiling; only OMOMO has both. Use --aug alone "
+                         "for GRAB/ParaHome, with --nominal-dir pointing at their "
+                         "un-augmented solves.")
+    if args.aug and not args.nominal_dir and corpus != "omomo":
+        raise SystemExit("--aug needs a nominal to track against. Solve this task once with "
+                         "no --lift/--aug, then re-run with --nominal-dir <that output dir>.")
 
     jobs = [(r["id"], r["obj"], dest(r), wc, rf, corpus, args.pen_tol,
              args.lift, args.blend, nominal_of(r), r.get("window"),
