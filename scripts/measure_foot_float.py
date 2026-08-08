@@ -28,37 +28,42 @@ def feetz(p, obj):
         out[t] = [d.xpos[i][2] for i in ids]
     return out * 100
 
-pat = sys.argv[1] if len(sys.argv) > 1 else "t*/*_h20_s0.npz"
-N = int(sys.argv[2]) if len(sys.argv) > 2 else 40
-fs = sorted(glob.glob(os.path.join(ROOT, "data/hu_d04_tasks", pat)))
-random.Random(0).shuffle(fs); fs = fs[:N]
-rows = []
-for p in fs:
-    stem = os.path.basename(p)[:-4]
-    import re
-    m0 = re.match(r"^(sub\d+_([a-z]+)_\d+)", stem)   # OMOMO only: it is the lifted corpus
-    if not m0: continue
-    seq, obj = m0.group(1), m0.group(2)
-    nom = os.path.join(ROOT, f"data/hu_d04_retargeted/{obj}/{seq}_original.npz")
-    if not os.path.exists(nom): continue
-    try:
-        a = feetz(p, obj); b = feetz(nom, obj)
-    except Exception:
-        continue
-    n = min(len(a), len(b)); a, b = a[:n], b[:n]
-    plant = b < 1.0
-    if plant.sum() == 0: continue
-    exc = (a - b)[plant]
-    rows.append((stem, float(np.median(exc)), float(np.percentile(exc, 95)),
-                 float(exc.max()), float(100*(exc > 1.0).mean())))
-if not rows:
-    raise SystemExit("no clips matched")
-med = np.array([r[1] for r in rows])
-print(f"{pat}   {len(rows)} 条抽样")
-print(f"  支撑腿浮起（相对 nominal）中位的中位  {np.median(med):5.2f} cm")
-print(f"  最差的一条                          {max(r[1] for r in rows):5.2f} cm")
-print(f"  超过 1 cm 的支撑帧占比 中位          {np.median([r[4] for r in rows]):5.1f}%")
-print(f"  中位浮起 >1cm 的 clip               {sum(1 for x in med if x>1.0)}/{len(rows)}")
-print("\n  最差 6 条:")
-for s, m2, p95, mx, pc in sorted(rows, key=lambda r: -r[1])[:6]:
-    print(f"    {s[:34]:36s}中位 {m2:5.2f}  p95 {p95:5.2f}  最大 {mx:5.2f} cm  >1cm 的帧 {pc:4.0f}%")
+def main():
+    pat = sys.argv[1] if len(sys.argv) > 1 else "t*/*_h20_s0.npz"
+    N = int(sys.argv[2]) if len(sys.argv) > 2 else 40
+    fs = sorted(glob.glob(os.path.join(ROOT, "data/hu_d04_tasks", pat)))
+    random.Random(0).shuffle(fs); fs = fs[:N]
+    rows = []
+    for p in fs:
+        stem = os.path.basename(p)[:-4]
+        import re
+        m0 = re.match(r"^(sub\d+_([a-z]+)_\d+)", stem)   # OMOMO only: it is the lifted corpus
+        if not m0: continue
+        seq, obj = m0.group(1), m0.group(2)
+        nom = os.path.join(ROOT, f"data/hu_d04_retargeted/{obj}/{seq}_original.npz")
+        if not os.path.exists(nom): continue
+        try:
+            a = feetz(p, obj); b = feetz(nom, obj)
+        except Exception:
+            continue
+        n = min(len(a), len(b)); a, b = a[:n], b[:n]
+        plant = b < 1.0
+        if plant.sum() == 0: continue
+        exc = (a - b)[plant]
+        rows.append((stem, float(np.median(exc)), float(np.percentile(exc, 95)),
+                     float(exc.max()), float(100*(exc > 1.0).mean())))
+    if not rows:
+        raise SystemExit("no clips matched")
+    med = np.array([r[1] for r in rows])
+    print(f"{pat}   {len(rows)} 条抽样")
+    print(f"  支撑腿浮起（相对 nominal）中位的中位  {np.median(med):5.2f} cm")
+    print(f"  最差的一条                          {max(r[1] for r in rows):5.2f} cm")
+    print(f"  超过 1 cm 的支撑帧占比 中位          {np.median([r[4] for r in rows]):5.1f}%")
+    print(f"  中位浮起 >1cm 的 clip               {sum(1 for x in med if x>1.0)}/{len(rows)}")
+    print("\n  最差 6 条:")
+    for s, m2, p95, mx, pc in sorted(rows, key=lambda r: -r[1])[:6]:
+        print(f"    {s[:34]:36s}中位 {m2:5.2f}  p95 {p95:5.2f}  最大 {mx:5.2f} cm  >1cm 的帧 {pc:4.0f}%")
+
+
+if __name__ == "__main__":
+    main()
