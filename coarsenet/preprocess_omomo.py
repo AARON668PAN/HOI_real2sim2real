@@ -130,6 +130,41 @@ def object_geometry(verts, n_basis=1024, n_kpts=256, radius=1.0, seed=0):
 FOOT_FRAMES = [("left", "heel"), ("left", "tip"), ("right", "heel"), ("right", "tip")]
 
 
+def resample_qpos(q, src_fps, dst_fps):
+    """Resample a MuJoCo qpos track to `dst_fps`, quaternions included.
+
+    The corpus arrives at two rates -- GRAB at 120 Hz, OMOMO and ParaHome at 30 -- and the
+    network's window is a fixed FRAME count, so 120 frames is one second of GRAB and four
+    of the others. Left alone the model sees the same window mean two different spans, and
+    every velocity-shaped term (`feet`, the object-speed static flag, the contact labels'
+    own speed threshold) is computed against a different clock per corpus.
+
+    Positions and joint angles interpolate linearly; the two quaternion blocks -- the root's
+    at qpos[3:7] and the object's at qpos[41:45] -- go through Slerp, because component-wise
+    interpolation of a rotation leaves the unit sphere and shortens the arc.
+
+    Returns the resampled array; `q` unchanged when the rates already match.
+    """
+    if abs(src_fps - dst_fps) < 1e-6 or len(q) < 2:
+        return q
+    from scipy.spatial.transform import Rotation, Slerp
+
+    n_out = max(int(round(len(q) * dst_fps / src_fps)), 2)
+    t_in = np.arange(len(q), dtype=np.float64) / src_fps
+    t_out = np.arange(n_out, dtype=np.float64) / dst_fps
+    t_out = np.clip(t_out, t_in[0], t_in[-1])
+
+    out = np.empty((n_out, q.shape[1]), dtype=q.dtype)
+    for c in range(q.shape[1]):
+        out[:, c] = np.interp(t_out, t_in, q[:, c])
+    for a in (3, R.QPOS_OBJ.start + 3):          # root quat, object quat -- both [w,x,y,z]
+        wxyz = q[:, a:a + 4]
+        rot = Rotation.from_quat(wxyz[:, [1, 2, 3, 0]])
+        sl = Slerp(t_in, rot)(t_out).as_quat()   # [x,y,z,w]
+        out[:, a:a + 4] = sl[:, [3, 0, 1, 2]]
+    return out
+
+
 def feet_contact_labels(qpos, mjcf, fps, on_floor=0.01, max_speed=0.10):
     """[T, 4] -- is each of left heel/tip, right heel/tip bearing weight.
 
@@ -377,6 +412,12 @@ def main():
                     help="object speed (m/s) below which, with neither hand in contact, "
                          "the object counts as static. CHOIS's threshold.")
     ap.add_argument(
+        "--fps", type=float, default=50.0,
+        help="resample every clip to this rate. The corpus arrives at 120 Hz (GRAB) and "
+             "30 (OMOMO, ParaHome), and the network's window is a fixed frame count, so "
+             "without this 120 frames means one second for one corpus and four for the "
+             "others. 0 keeps each clip's own rate.")
+    ap.add_argument(
         "--text-from-npz", action="store_true",
         help="take each clip's caption from its own npz `text` field, written by "
              "scripts/add_text.py. This is what covers GRAB and ParaHome: --text-anno "
@@ -572,6 +613,9 @@ def main():
             print(f"base layout: {layout}"
                   + ("  (detected)" if args.base_layout == "auto" else "  (forced)"))
         fps = float(d["fps"])
+        if args.fps and abs(fps - args.fps) > 1e-6:
+            qpos = resample_qpos(qpos, fps, args.fps)
+            fps = float(args.fps)
 
         q = torch.from_numpy(qpos).to(args.device)
         dist = R.hand_surface_distance(
