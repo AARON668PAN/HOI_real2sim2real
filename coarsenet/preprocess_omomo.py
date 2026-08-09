@@ -214,13 +214,56 @@ def encode_texts(texts, device, batch=256):
 
 NAME_RE = re.compile(r"^(sub\d+)_([a-z]+)_(\d+)_(.+)$")
 
+# Whatever the generation pass appended. Shared with scripts/add_text.py.
+VARIANT_RE = re.compile(r"(_base|_h\d0_s[+\-0-9]+|_s[+-]\d+)(IK)?$")
+
+# stem (variant stripped) -> (corpus, object, subject), built from the manifests.
+#
+# Needed because the filename alone does not identify the object outside OMOMO. GRAB
+# carries it -- `s1__airplane_pass_1` -- but ParaHome does not: `s36_300_420` is a subject
+# and a frame window, and the object it moves is only in the manifest. Without this the
+# whole ParaHome half of the corpus cannot be ingested at all.
+_STEM_INFO = None
+
+
+def stem_info(stem):
+    global _STEM_INFO
+    if _STEM_INFO is None:
+        import sys as _sys
+        # realpath, not abspath: this module is imported through the symlink
+        # hoifhli_release/manip/coarsenet -> ../../coarsenet, and abspath keeps the link
+        # path, which puts the repo root two levels too deep.
+        _sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
+            os.path.realpath(__file__))), "scripts"))
+        from add_text import build_index
+        _STEM_INFO = {k: (v[2], v[3]) for k, v in build_index().items()}
+    base = VARIANT_RE.sub("", stem)
+    return _STEM_INFO.get(base), base
+
 
 def parse_name(stem):
-    """`sub3_largebox_003_rot_1` -> ('sub3', 'largebox', '003', 'rot_1')."""
+    """-> (subject, object, sequence id, variant), for any of the three corpora.
+
+    `sub3_largebox_003_rot_1` -> ('sub3', 'largebox', '003', 'rot_1')
+    `s1__airplane_pass_1_s+45` -> ('s1', 'airplane', 'pass_1', 's+45')
+    `s36_300_420_s-45`         -> ('s36', <from manifest>, '300_420', 's-45')
+
+    The subject matters beyond bookkeeping: it is what the train/test split holds out, and
+    GRAB/ParaHome subjects are `sN` where OMOMO's are `subN`, so they never collide.
+    """
     m = NAME_RE.match(stem)
-    if not m:
+    if m:
+        return m.groups()
+    info, base = stem_info(stem)
+    if info is None:
         raise ValueError(f"unexpected sequence name: {stem}")
-    return m.groups()
+    corpus, obj = info
+    var = stem[len(base):].lstrip("_") or "base"
+    if corpus == "grab":                       # sN__obj_verb_N
+        subj, rest = base.split("__", 1)
+        return subj, obj, rest, var
+    subj, rest = base.split("_", 1)            # ParaHome: sN_start_end
+    return subj, obj, rest, var
 
 
 def reorder_published_to_mujoco(q):
@@ -311,6 +354,17 @@ def main():
                     help="object speed (m/s) below which, with neither hand in contact, "
                          "the object counts as static. CHOIS's threshold.")
     ap.add_argument(
+        "--text-from-npz", action="store_true",
+        help="take each clip's caption from its own npz `text` field, written by "
+             "scripts/add_text.py. This is what covers GRAB and ParaHome: --text-anno "
+             "reads CHOIS's per-sequence JSONs, which exist for OMOMO alone. Embeddings "
+             "are deduplicated by string -- 34k clips share 231 captions.")
+    ap.add_argument(
+        "--keep-list", default=None,
+        help="json from scripts/build_keep_list.py. Only its `keep` paths are ingested, "
+             "which is how the balance filter reaches the training set: the generation "
+             "pass writes every solve and the cut is applied here.")
+    ap.add_argument(
         "--text-anno", default=None,
         help="CHOIS's omomo_text_anno_json_data folder. Given, every record gets the "
              "caption for its source sequence plus a precomputed CLIP ViT-B/32 embedding; "
@@ -331,6 +385,15 @@ def main():
     # a flat hit means the caller pointed straight at a leaf.
     files = sorted(glob.glob(os.path.join(args.src, "*.npz"))
                    or glob.glob(os.path.join(args.src, "*", "*.npz")))
+    if args.keep_list:
+        import json as _json
+        keep = {os.path.basename(p) for p in _json.load(open(args.keep_list))["keep"]}
+        before = len(files)
+        files = [f for f in files if os.path.basename(f) in keep]
+        print(f"keep-list: {len(files)}/{before} clips kept "
+              f"({os.path.basename(args.keep_list)})")
+        if not files:
+            raise SystemExit(f"--keep-list matched nothing under {args.src}")
     if not files:
         raise SystemExit(f"no npz in {args.src}/ or {args.src}/*/")
     if args.variants != "all":
@@ -358,9 +421,40 @@ def main():
           f"held out {sorted(test_subjects, key=subject_key)}"
           + ("  (auto)" if args.test_subjects == "auto" else ""))
 
-    # Captions, keyed by source sequence rather than by clip, and embedded once.
+    # Captions. Keyed by CLIP FILE now, not by source sequence.
+    #
+    # `--text-anno` reads CHOIS's per-sequence JSONs and covers OMOMO alone; the corpus is
+    # three corpora, and GRAB and ParaHome have no file there. `scripts/add_text.py` writes
+    # the caption into every npz instead -- ParaHome's own subtitle, CHOIS's sentence for
+    # OMOMO, and a synthesis from `intent` + object for GRAB, all normalised onto one verb
+    # lexicon. Reading it from the file is what makes the other two corpora conditionable.
+    #
+    # Embeddings are deduplicated by string: 34,308 files share 231 distinct captions, so
+    # encoding per file would be 148x the CLIP calls for the same vectors.
     texts, embeddings = {}, {}
-    if args.text_anno:
+    if args.text_from_npz:
+        per_file = {}
+        for f in files:
+            with np.load(f, allow_pickle=True) as d:
+                t = str(d["text"]) if "text" in d.files else ""
+            if t.strip():
+                per_file[os.path.basename(f)[:-4]] = t.strip()
+        n_miss = len(files) - len(per_file)
+        print(f"text: {len(per_file)}/{len(files)} clips captioned"
+              + (f"  ({n_miss} without)" if n_miss else ""))
+        if not per_file:
+            raise SystemExit(
+                f"--text-from-npz but no clip under {args.src} carries a `text` field. "
+                f"Run scripts/add_text.py first.")
+        uniq = sorted(set(per_file.values()))
+        vecs = encode_texts(uniq, args.device)
+        by_str = {t: v for t, v in zip(uniq, vecs)}
+        texts = per_file
+        embeddings = {k: by_str[t] for k, t in per_file.items()}
+        print(f"      CLIP ViT-B/32 -> {vecs.shape[1]}-D, {len(uniq)} distinct captions")
+        for t in uniq[:3]:
+            print(f"      {t!r}")
+    elif args.text_anno:
         if not os.path.isdir(args.text_anno):
             raise SystemExit(f"--text-anno is not a directory: {args.text_anno}")
         keys = sorted({"_".join(os.path.basename(f).split("_")[:3]).replace(".npz", "")
@@ -476,7 +570,14 @@ def main():
             "fps": fps,
         }
         geometry(obj_name)  # populate the side table; the record only carries the name
-        if args.text_anno:
+        if args.text_from_npz:
+            # Keyed by clip, because the caption is written per clip. ParaHome cuts several
+            # segments out of one session and each carries its own subtitle, so a
+            # source-sequence key would give all of them the first one's caption.
+            k = os.path.basename(path)[:-4]
+            entry["text"] = texts.get(k)
+            entry["text_emb"] = embeddings.get(k)        # [512] float32, or None
+        elif args.text_anno:
             src_key = f"{subject}_{obj_name}_{seq_id}"
             entry["text"] = texts.get(src_key)
             entry["text_emb"] = embeddings.get(src_key)  # [512] float32, or None
