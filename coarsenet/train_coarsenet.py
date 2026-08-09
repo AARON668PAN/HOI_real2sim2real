@@ -129,19 +129,17 @@ ANKLE_ROLL = [6, 12]  # left/right ankle_roll_link in BODY_NAMES
 # `hand_surface` in scripts/traj_metrics.py: the frame is not the surface.
 SOLE_BELOW_ANKLE = 0.0650
 
-# How far the wrist_roll_link origin sits from the nearest object keypoint when the
-# demonstration says that hand is holding: median 9.93 cm, p95 15.38 cm over 75865 frames
-# of 400 clips. Frames the demonstration calls *not* holding sit at 51.89 cm median, and
-# only 3% of them fall inside this margin -- so the two populations barely overlap and the
-# threshold is not a tuning knob. Measured rather than assumed, for the same reason
-# SOLE_BELOW_ANKLE is: the wrist frame is not the palm.
-GRASP_MARGIN = 0.154
-
 # The height a sole has to clear before the label calls it swinging, and the same 1 cm
 # `preprocess_omomo.feet_contact_labels` uses. Ground truth's planted soles sit at -0.36 cm
 # median (p95 0.60) and its swinging ones at 1.62 cm (p10 0.06) -- a 2 cm question with 17%
-# overlap, against the hands' 42 cm with 3%. That thinness is why the feet get a fraction
-# anchor and the hands do not need one.
+# overlap, against the hands' 42 cm with 3%.
+#
+# GRASP_MARGIN lived beside this and went with `grasp`: 0.154 m, the distance from the
+# wrist_roll_link origin to the nearest object keypoint when the demonstration says that
+# hand holds -- median 9.93 cm, p95 15.38, against 51.89 for frames it calls not-holding,
+# with 3% overlap. Worth keeping on the record: whatever replaces `grasp` will want it, and
+# the 42 cm separation between those two populations is why the hands could be pinned by
+# geometry where the feet (2 cm apart, 17% overlap) could not.
 FLOOR_MARGIN = 0.01
 
 
@@ -359,7 +357,7 @@ class G1CoarseNet(torch.nn.Module):
         out = {}
         if ds is None or not any(w.get(f"w_{k}", 0) > 0
                                  for k in ("ee", "obj_pts", "obj_pts_in_hand",
-                                           "feet", "pose", "grasp", "stance")):
+                                           "feet", "pose")):
             return out
         # An `object` term lived here and was removed: an extra L1 on the nine object
         # channels, which is literally the object slice of the diffusion loss with a
@@ -373,7 +371,6 @@ class G1CoarseNet(torch.nn.Module):
         n = m.sum().clamp_min(1)
 
         need_fk = (w.get("w_ee", 0) > 0 or w.get("w_obj_pts_in_hand", 0) > 0
-                   or w.get("w_grasp", 0) > 0 or w.get("w_stance", 0) > 0
                    or w.get("w_feet", 0) > 0 or w.get("w_pose", 0) > 0)
         need_gt_fk = (w.get("w_ee", 0) > 0 or w.get("w_pose", 0) > 0
                       or w.get("w_obj_pts_in_hand", 0) > 0)
@@ -462,45 +459,9 @@ class G1CoarseNet(torch.nn.Module):
             out["_stance_frac"] = (raw[:, 1:, R.CONTACT_FEET].clamp(0, 1) * m[:, 1:]).sum() \
                 / (m[:, 1:].sum() * 4).clamp_min(1)
 
-        if w.get("w_stance", 0) > 0:
-            # The anchor the feet have needed since `glide` was removed, and the reason it
-            # cannot be the same anchor the hands got.
-            #
-            # `grasp` pins the hands' contact labels to their own geometry, and that works
-            # because the geometry says something loud: a wrist that holds sits 9.93 cm
-            # from the object and one that does not sits 51.89, with 3% overlap. The feet
-            # separate by 2 cm -- planted soles at -0.36, swinging ones at 1.62, 17%
-            # overlap -- and worse, the whole robot can rise five centimetres and put every
-            # sole in "swing" at once, which is precisely how `glide` was defeated. A
-            # geometric anchor alone has no answer to levitation, because levitating makes
-            # it true.
-            #
-            # A *fraction* does. Ground truth stands on 73.4% of frames; whatever the robot
-            # does with its altitude, that number is unchanged, so matching it cannot be
-            # escaped by leaving the floor. Measured per batch rather than hardcoded, since
-            # a batch of standing manipulation clips genuinely has a higher one than a
-            # batch of walks.
-            g = raw[..., R.CONTACT_FEET].clamp(0.0, 1.0)
-            frac_p = (g * m).sum() / (m.sum() * 4).clamp_min(1)
-            frac_g = (gt[..., R.CONTACT_FEET] * m).sum() / (m.sum() * 4).clamp_min(1)
-            anchor = (frac_p - frac_g).abs()
-
-            # Second half: having been forced to claim stance on 73% of frames, the model
-            # must make those claims true. Geometry attached here, unlike `grasp` -- this
-            # is the term that has to pull a foot down onto the floor, and it is safe to
-            # attach precisely because the fraction anchor already forbids the escape
-            # `grasp` had to detach to avoid (there, claiming nothing; here, it is not
-            # available). Normalised by the 1 cm the label itself uses.
-            if need_fk:
-                z = fk_pos[..., FOOT_FRAME_BODIES, 2] - SOLE_BELOW_ANKLE
-                high = (z / FLOOR_MARGIN).clamp(0, 1)
-                out["stance"] = anchor + (g * high * m).sum() / (m.sum() * 4).clamp_min(1)
-            else:
-                out["stance"] = anchor
 
         if obj_kpts is not None and (w.get("w_obj_pts", 0) > 0
-                                     or w.get("w_obj_pts_in_hand", 0) > 0
-                                     or w.get("w_grasp", 0) > 0):
+                                     or w.get("w_obj_pts_in_hand", 0) > 0):
             pk = self._object_points(raw, obj_kpts, obj_ref_rot)
             gk = self._object_points(gt, obj_kpts, obj_ref_rot)
 
@@ -563,7 +524,7 @@ class G1CoarseNet(torch.nn.Module):
                     # denominator becomes the gate's own mass, so this is a weighted mean
                     # and the model can lower it by claiming contact only where its grip is
                     # already good. Dropping the claim on a bad frame is charged by `grasp`
-                    # only while the wrist is inside GRASP_MARGIN -- and a bad grip usually
+                    # only while the wrist is inside 15 cm of the object -- and a bad grip usually
                     # means a wrist outside it, so the two failures line up rather than
                     # cancelling. Whether that costs more than the 17% it fixes is what
                     # this run is for.
@@ -575,74 +536,6 @@ class G1CoarseNet(torch.nn.Module):
                     (d * m[..., None, None]).sum()
                     / (gate * m[..., None, None]).sum().clamp_min(1) / (ph.shape[-2] * 3))
 
-            if w.get("w_grasp", 0) > 0:
-                # A claim of contact must be true of the model's own geometry.
-                #
-                # Nothing else reads the two predicted contact channels. `obj_pts_in_hand`
-                # gates on ground truth's copy, so the model's own labels feed no loss and
-                # are supervised only as 2 channels of 86 in the diffusion L1 -- 2.3% of
-                # its weight. Measured, they are wrong on 38% of frames and wrong in one
-                # direction: contact predicted on 75% of frames against truth's 50%, and on
-                # three test clips out of six the grasp is never released at all. That is
-                # what an L1 does to an under-determined binary channel -- its optimum is
-                # the posterior median, so it commits to the majority class and hedging
-                # costs nothing.
-                #
-                # Upweighting the L1 would not move a median. This says something the L1
-                # cannot: where you claim to hold, your wrist must be within GRASP_MARGIN
-                # of the object. Claiming a grasp 50 cm away now costs, so the release
-                # comes back for a geometric reason rather than a memorised time.
-                #
-                # The geometry is detached, so the term acts only on the claim, never on
-                # the hand. Un-detached it would also drag a wrist down to an object
-                # already on the floor for as long as the label was wrong -- fixing a bad
-                # label by breaking the motion. Moving the hand *onto* the object is
-                # already `obj_pts_in_hand`'s job on the frames where truth says so.
-                #
-                # Self-gated, and the escape hatch is the one the feet term has: predicting
-                # "not holding" everywhere zeroes this, but truth holds on half the frames
-                # and the diffusion L1 charges for that. Here the pressure is wanted
-                # downward anyway -- the measured error is over-claiming.
-                # Detached by default, so the term moves the claim and not the hand: a
-                # label that is briefly wrong would otherwise drag a wrist down onto an
-                # object already on the floor for as long as it stayed wrong, fixing the
-                # label by breaking the motion. `--grasp-move-hand` opens the other
-                # direction, where the `close` side pushes a released hand away from the
-                # object -- the one thing here that could act on the post-release drift
-                # rather than only reporting it. Which is worth more is a question for
-                # measurement, not for this comment.
-                hp, kp_ = fk_pos[..., HAND_BODIES, :], pk
-                if not w.get("grasp_move_hand"):
-                    hp, kp_ = hp.detach(), kp_.detach()
-                near = torch.cdist(hp, kp_).min(dim=-1).values          # [B,T,2]
-                g = raw[..., R.CONTACT].clamp(0.0, 1.0)                 # [B,T,2]
-
-                # Two-sided, and it has to be. The one-sided version -- charge only for
-                # claiming a grasp the geometry denies -- was written first and the
-                # contact fraction it prints went 0.48 -> 0.00 in two hundred steps: the
-                # model stopped claiming contact anywhere, which zeroes a self-gated term
-                # for free. That is the feet failure verbatim. The diffusion L1 was
-                # supposed to charge for the lie, and it does, but only 2 channels of 86
-                # of it, against a term carrying weight 1.0; abstaining was a bargain.
-                #
-                # So charge the other lie too. The margin measurement licenses it in both
-                # directions at once: 97% of the frames the demonstrations call "not
-                # holding" sit outside GRASP_MARGIN, so a hand inside the margin claiming
-                # nothing is as wrong as a hand outside it claiming a grasp. Now silence
-                # costs exactly what it would have saved, and the denominator is a
-                # constant rather than the gate's own mass -- there is nothing left to
-                # shrink.
-                # Both sides normalised by the margin and capped at 1, or they are not
-                # comparable: a hand can be a metre past the margin but only 15 cm inside
-                # it, so in raw metres over-claiming is charged up to ten times what
-                # staying silent is, and the first two-sided version still collapsed to
-                # contact 0.01 for that reason. Dimensionless, the trade reads properly --
-                # at ground truth's own geometry (holding at 9.93 cm, released at 51.89)
-                # silence costs 0.36 per held frame and a false claim costs 1.0, so
-                # abstaining is cheaper than over-claiming but dearer than being right.
-                far = ((near - GRASP_MARGIN) / GRASP_MARGIN).clamp(0, 1)
-                close = ((GRASP_MARGIN - near) / GRASP_MARGIN).clamp(0, 1)
-                out["grasp"] = ((g * far + (1 - g) * close) * m).sum() / (m.sum() * 2).clamp_min(1)
                 out["_contact_frac"] = (g * m).sum() / (m.sum() * 2).clamp_min(1)
         return out
 
@@ -913,22 +806,16 @@ def main():
     ap.add_argument("--loss-w-obj-pts-in-hand", type=float, default=0.0,
                     help="the same keypoints in each wrist frame -- penalises the grip "
                          "sliding once a hand is on the object")
-    ap.add_argument("--loss-w-grasp", type=float, default=0.0,
-                    help="where the model claims wrist contact, that wrist must be within "
-                         "GRASP_MARGIN of the object -- the only term that reads the "
-                         "predicted contact channels")
-    ap.add_argument("--loss-w-stance", type=float, default=0.0,
-                    help="hold the predicted stance fraction at ground truth's and make "
-                         "the claimed-planted soles reach the floor -- the feet anchor "
-                         "that levitating cannot satisfy")
     ap.add_argument("--feet-gt-gate", action="store_true",
                     help="gate the feet term on ground truth's stance labels instead of "
                          "the model's own -- the C-vs-D question, re-asked at 86 dims")
     ap.add_argument("--in-hand-self-gate", action="store_true",
                     help="gate obj_pts_in_hand on the model's own contact prediction "
-                         "rather than ground truth's; needs --loss-w-grasp to be safe")
-    ap.add_argument("--grasp-move-hand", action="store_true",
-                    help="let the grasp term move the hand as well as the claim")
+                         "rather than ground truth's. NOTE: this was only safe while "
+                         "--loss-w-grasp existed. Self-gating a term whose gate the model "
+                         "also writes has one escape -- predict 'not holding' and the term "
+                         "is free -- and grasp was what charged for it. With grasp removed "
+                         "the escape is free again.")
     ap.add_argument("--in-hand-detach-object", action="store_true",
                     help="let the in-wrist term move only the hand, never the object: "
                          "block its gradient into the object channels")
@@ -984,11 +871,8 @@ def main():
                    w_feet=args.loss_w_feet, w_pose=args.loss_w_pose,
                    w_obj_pts=args.loss_w_obj_pts,
                    w_obj_pts_in_hand=args.loss_w_obj_pts_in_hand,
-                   w_grasp=args.loss_w_grasp,
-                   grasp_move_hand=args.grasp_move_hand,
                    in_hand_self_gate=args.in_hand_self_gate,
                    feet_gt_gate=args.feet_gt_gate,
-                   w_stance=args.loss_w_stance,
                    in_hand_detach_object=args.in_hand_detach_object)
     bps_dim = ds.bps_dim if (args.use_bps and ds.has_geo) else 0
     if args.use_bps and not ds.has_geo:
