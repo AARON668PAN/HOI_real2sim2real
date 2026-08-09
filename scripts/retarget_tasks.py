@@ -400,7 +400,7 @@ def retarget_one(job):
     """One clip, in its own process -- the retargeter holds MuJoCo and CVXPY state."""
     (seq, obj, out_path, waist_cost, root_floor, corpus, pen_tol, lift, blend,
      nominal, window, foot_policy, aug, stick_ramp, ankle_smooth, self_collision,
-     torso_lean, posture, hand_weight, ceil_margin, lift_skip_above) = job
+     torso_lean, posture, hand_weight, ceil_margin, lift_skip_above, text) = job
     airborne = 0.0
     human_stance = None
     import robot_limits
@@ -675,6 +675,20 @@ def retarget_one(job):
             object_points_local_demo=opts_demo, object_points_local=opts,
             foot_sticking_sequences=foot, q_a_init=q_init, q_nominal_list=q_nom,
             original=is_original, dest_res_path=out_path)
+        # The caption, written here because `retarget_motion` owns the file and does not
+        # know about it. Without this the corpus is unconditional and nothing says so --
+        # `coarsenet/dataset.py` probes for `text_emb` and silently zeroes what is absent,
+        # so a text-conditioned run would degrade rather than fail. See scripts/add_text.py
+        # for where the strings come from and why they are normalised.
+        if text:
+            try:
+                import numpy as _np
+                _d = dict(_np.load(out_path, allow_pickle=True))
+                _d["text"] = _np.array(text[0])
+                _d["text_raw"] = _np.array(text[1] or "")
+                _np.savez(out_path, **_d)
+            except Exception as _e:
+                return seq, obj, f"text write failed: {type(_e).__name__}: {_e}"
         dropped = len(pin_state["skip"]) if foot_policy and pin_state else 0
         return seq, obj, (f"pin dropped on {dropped} frames" if dropped else None)
     except Exception as e:
@@ -888,13 +902,16 @@ def main():
         raise SystemExit("--aug needs a nominal to track against. Solve this task once with "
                          "no --lift/--aug, then re-run with --nominal-dir <that output dir>.")
 
+    from add_text import build_index as _bi
+    TEXT = {k: (v[0], v[1]) for k, v in _bi().items()}
+
     jobs = [(r["id"], r["obj"], dest(r), wc, rf, corpus, args.pen_tol,
              args.lift, args.blend, nominal_of(r), r.get("window"),
              (args.plant_cm, args.clearance_cm) if args.foot_policy else None,
              AUG_CONFIGS[args.aug] if args.aug and args.aug != "original" else None,
              args.stick_ramp, args.ankle_smooth, args.self_collision,
              tl, po, args.hand_weight, args.foot_ceiling_margin,
-             args.lift_skip_above or None)
+             args.lift_skip_above or None, TEXT.get(stem_of(r)))
             for r in picks if not args.measure_only and not os.path.exists(dest(r))]
 
     print(f"{args.task}: {len(picks)} 段抽样, {len(jobs)} 待解 "

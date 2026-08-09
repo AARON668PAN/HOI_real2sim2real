@@ -45,7 +45,15 @@ EXCLUDES=(
   --exclude 'holosoma/src/holosoma_retargeting/holosoma_retargeting/models/h1/'
   --exclude 'holosoma/src/holosoma_retargeting/holosoma_retargeting/models/t1/'
   --exclude 'models/HU_D04_description/usd/'
-  --exclude 'hoifhli_release/experiments/' --exclude 'hoifhli_release/data/'
+  --exclude 'hoifhli_release/experiments/'
+  # hoifhli_release/data/ is excluded except for CHOIS's OMOMO captions, which are 20 MB and
+  # are the only text OMOMO has. Excluding the whole tree is why the first text pass on
+  # gpu5090 silently produced one caption per object -- the annotations were not there, the
+  # lookup returned None for every clip, and every OMOMO record fell through to the default.
+  --exclude 'hoifhli_release/data/*'
+  --include 'hoifhli_release/data/.chois_orig/'
+  --include 'hoifhli_release/data/.chois_orig/processed_data/'
+  --include 'hoifhli_release/data/.chois_orig/processed_data/omomo_text_anno_json_data/***'
 )
 
 die() { echo "$*" >&2; exit 1; }
