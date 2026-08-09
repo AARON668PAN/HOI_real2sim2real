@@ -15,10 +15,12 @@ So there are two different causes: the trashcan's source motion already sits on 
 its support polygon, while the flashlight is pushed out by the spin, which asks the robot to
 stand somewhere else while its feet are pinned.
 
-Only DOUBLE-SUPPORT frames are scored. During single support a walking motion legitimately
-carries its CoM outside the standing foot -- that is what walking is -- so counting those
-would flag every step. A frame qualifies when at least `min_contacts` of the six sole
-contact points are within `on_ground` of the floor and both feet are represented.
+Only frames with BOTH SOLES FLAT are scored. During single support a walking motion
+legitimately carries its CoM outside the standing foot -- that is what walking is -- so
+counting those would flag every step, and a frame with one corner of each foot down has a
+support "polygon" that is a sliver, which puts the CoM outside by construction. A frame
+qualifies when at least `min_corners` of each sole's four bottom corners are within
+`on_ground` of the floor.
 
     python scripts/measure_balance.py --pattern "t*/*_h20_s+45IK.npz" --n 200
 """
@@ -39,7 +41,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKG = os.path.join(ROOT, "holosoma/src/holosoma_retargeting/holosoma_retargeting")
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-FOOT = [f"{s}_foot_contact_{p}" for s in ("left", "right") for p in ("heel", "center", "tip")]
+# The support polygon comes from the soles' own collision boxes, not from the three
+# `*_foot_contact_*` frames. Those three are COLLINEAR -- all at the same lateral offset --
+# so a hull built from them has the foot's 26 cm length and none of its 9.4 cm width, and
+# every lateral lean reads as a fall. Measured on two clips either side of the cut:
+#
+#     sub8_smallbox_043    collinear points 37% of frames outside, worst -8.0 cm
+#                          real sole        17%,                   worst -4.4
+#     sub11_trashcan_025   collinear points 18%, -7.5
+#                          real sole         9%, -5.2
+#
+# and the excursions that vanish are lateral (8.8 cm sideways against 4.7 fore-aft), which
+# is exactly the width that was missing.
 _CACHE = {}
 
 
@@ -47,14 +60,21 @@ def _model(obj):
     import mujoco
     if obj not in _CACHE:
         m = mujoco.MjModel.from_xml_path(f"{PKG}/models/hu_d04/hu_d04_31dof_w_{obj}.xml")
-        fid = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, n) for n in FOOT]
+        feet = []
+        for side in ("left", "right"):
+            g = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, f"{side}_foot")
+            if g < 0:
+                raise KeyError(f"{side}_foot geom missing from {obj} model")
+            sx, sy, sz = m.geom_size[g]
+            feet.append((g, np.array([[sx, sy, -sz], [sx, -sy, -sz],
+                                      [-sx, -sy, -sz], [-sx, sy, -sz]])))
         ob = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"{obj}_link")
         rob = [b for b in range(1, m.nbody) if b != ob]
-        _CACHE[obj] = (m, mujoco.MjData(m), fid, np.asarray(rob), ob)
+        _CACHE[obj] = (m, mujoco.MjData(m), feet, np.asarray(rob), ob)
     return _CACHE[obj]
 
 
-def margins(path, obj, on_ground=0.03, min_contacts=3):
+def margins(path, obj, on_ground=0.03, min_corners=3):
     """Signed distance from the CoM's ground projection to the support polygon, per frame.
 
     Positive is inside. NaN on frames that are not double support.
@@ -63,7 +83,7 @@ def margins(path, obj, on_ground=0.03, min_contacts=3):
     from matplotlib.path import Path as MPath
     from scipy.spatial import ConvexHull
 
-    m, d, fid, rob, ob = _model(obj)
+    m, d, feet, rob, ob = _model(obj)
     mass = m.body_mass[rob]
     q = np.load(path)["qpos"]
     out = np.full(len(q), np.nan)
@@ -71,19 +91,26 @@ def margins(path, obj, on_ground=0.03, min_contacts=3):
         d.qpos[:] = q[t]
         mujoco.mj_forward(m, d)
         com = (d.xipos[rob] * mass[:, None]).sum(0) / mass.sum()
-        p = np.array([d.xpos[i] for i in fid])
-        on = p[:, 2] < on_ground
-        # Both feet must contribute, or this is single support and the test does not apply.
-        if on[:3].sum() == 0 or on[3:].sum() == 0 or on.sum() < min_contacts:
+        pts, per_foot = [], []
+        for gi, corners in feet:
+            w = d.geom_xpos[gi] + corners @ d.geom_xmat[gi].reshape(3, 3).T
+            near = w[w[:, 2] < on_ground]
+            per_foot.append(len(near))
+            pts.extend(near[:, :2])
+        # Both soles flat, or the test does not apply. Requiring only one corner per foot
+        # admits near-single-support frames whose "polygon" is a sliver, and a sliver puts
+        # the CoM far outside by construction -- that is a measurement artefact, not a fall.
+        if min(per_foot) < min_corners:
             continue
-        g = p[on][:, :2]
+        g = np.asarray(pts)
         try:
             v = g[ConvexHull(g).vertices]
         except Exception:
             continue
-        dist = min(np.abs(np.cross(v[(i + 1) % len(v)] - v[i], com[:2] - v[i]))
-                   / (np.linalg.norm(v[(i + 1) % len(v)] - v[i]) + 1e-12)
-                   for i in range(len(v)))
+        e = np.roll(v, -1, axis=0) - v
+        r = com[:2] - v
+        dist = float(np.min(np.abs(e[:, 0] * r[:, 1] - e[:, 1] * r[:, 0])
+                            / (np.linalg.norm(e, axis=1) + 1e-12)))
         out[t] = dist * 100 * (1 if MPath(v).contains_point(com[:2]) else -1)
     return out
 

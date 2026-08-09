@@ -27,6 +27,10 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+def is_omomo(base):
+    return re.match(r"^sub\d+_[a-z]+_\d+", base) is not None
+
+
 def family(base):
     """Which family a filename belongs to, and whether it is augmented."""
     if base.endswith("_base.npz"):
@@ -48,6 +52,13 @@ def main():
     ap.add_argument("--worst-cm", type=float, default=-15.0)
     ap.add_argument("--out-pct", type=float, default=35.0)
     ap.add_argument("--drop-unscored", action="store_true")
+    # GRAB and ParaHome get their own, harsher pair. They are tabletop manipulation
+    # retargeted onto a humanoid that has to stand for it, and they come out visibly worse
+    # than OMOMO on every balance measure -- so the corpus, not the augmentation, is what
+    # decides the threshold here.
+    ap.add_argument("--gp-worst-cm", type=float, default=None)
+    ap.add_argument("--gp-out-pct", type=float, default=None)
+    ap.add_argument("--gp-drop-unscored", action="store_true")
     ap.add_argument("--all-files", default=None,
                     help="text file listing every candidate npz, one per line. Needed because "
                          "the score dump omits clips that had no scorable frame.")
@@ -74,13 +85,17 @@ def main():
         s["total"] += 1
         r = scored.get(n)
         unscored = r is None or r.get("worst") is None
-        if not aug:
+        gp = not is_omomo(n) and args.gp_worst_cm is not None
+        A = args.gp_worst_cm if gp else args.worst_cm
+        B = args.gp_out_pct if gp else args.out_pct
+        du = args.gp_drop_unscored if gp else args.drop_unscored
+        if not aug and not gp:
             ok, why = True, "未增广，不筛"
         elif unscored:
-            ok = not args.drop_unscored
+            ok = not du
             why = "无双支撑帧，判据不适用"
         else:
-            ok = r["worst"] >= args.worst_cm and r["out_pct"] <= args.out_pct
+            ok = r["worst"] >= A and r["out_pct"] <= B
             why = (f"最差 {r['worst']:.1f}cm, 出界 {r['out_pct']:.0f}%")
         if unscored:
             s["unscored"] += 1
@@ -103,9 +118,13 @@ def main():
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w") as f:
-        json.dump({"criterion": {"worst_cm": args.worst_cm, "out_pct": args.out_pct,
-                                 "augmented_only": True,
-                                 "unscored_kept": not args.drop_unscored},
+        json.dump({"criterion": {"omomo": {"worst_cm": args.worst_cm,
+                                           "out_pct": args.out_pct,
+                                           "unscored_kept": not args.drop_unscored},
+                                 "grab_parahome": {"worst_cm": args.gp_worst_cm,
+                                                   "out_pct": args.gp_out_pct,
+                                                   "unscored_kept": not args.gp_drop_unscored,
+                                                   "applies_to_unaugmented_too": True}},
                    "counts": {k: dict(v) for k, v in stat.items()},
                    "keep": sorted(keep), "drop": sorted(drop)}, f, indent=1)
     print(f"\n-> {args.out}   保留 {len(keep)} 条，剔除 {len(drop)} 条")
