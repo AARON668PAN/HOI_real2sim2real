@@ -82,32 +82,63 @@ def add_line(scn, a, b, radius, rgba):
     scn.ngeom += 1
 
 
-def build_targets(task_name, object_name, retargeter):
+def build_targets(task_name, object_name, retargeter, corpus="omomo", window=None):
     """Human joint targets in world frame, scaled and floor-aligned exactly like
     retarget_motion sees them -- reusing the real loading/preprocessing functions rather
-    than re-deriving scale or floor height."""
+    than re-deriving scale or floor height.
+
+    `corpus` is here because this used to read `data/omomo_source/<task>.pt` unconditionally,
+    which is the only reason post-IK never ran on GRAB or ParaHome: those corpora have no
+    decoded .pt, they are loaded from SMPL-X and Xsens by `retarget_tasks.load_grab` /
+    `load_parahome`. Those loaders already return exactly what is needed, so the fix is to
+    call them rather than to invent a second pipeline -- and calling them is what keeps the
+    scale and the floor alignment identical to the solve being corrected.
+    """
     from config_types.robot import RobotConfig
     from config_types.data_type import MotionDataConfig
     from utils import calculate_scale_factor, load_intermimic_data, preprocess_motion_data
 
     robot_cfg = RobotConfig(robot_type="hu_d04")
-    motion_cfg = MotionDataConfig(data_format="smplh", robot_type="hu_d04")
 
-    pt_path = os.path.join(ROOT, "data/omomo_source", f"{task_name}.pt")
-    human_joints, object_poses = load_intermimic_data(pt_path)
-    smpl_scale = calculate_scale_factor(task_name, robot_cfg.ROBOT_HEIGHT)
+    if corpus == "omomo":
+        motion_cfg = MotionDataConfig(data_format="smplh", robot_type="hu_d04")
+        pt_path = os.path.join(ROOT, "data/omomo_source", f"{task_name}.pt")
+        human_joints, object_poses = load_intermimic_data(pt_path)
+        smpl_scale = calculate_scale_factor(task_name, robot_cfg.ROBOT_HEIGHT)
+        result = preprocess_motion_data(
+            human_joints, retargeter, motion_cfg.toe_names, scale=smpl_scale,
+            object_poses=object_poses)
+        human_joints = result[0]
+        obj_out = result[1] if isinstance(result, tuple) and len(result) > 1 else None
+    else:
+        import sys as _sys
+        _sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import retarget_tasks as _rt
+        fmt = "parahome" if corpus == "parahome" else "smplx"
+        motion_cfg = MotionDataConfig(data_format=fmt, robot_type="hu_d04")
+        assert "L_Foot" in retargeter.demo_joints, (
+            "retargeter was built with the wrong data_format for this corpus -- "
+            "preprocess_scene indexes toe names into demo_joints")
+        if corpus == "grab":
+            human_joints, object_poses, smpl_scale = _rt.load_grab(
+                task_name, robot_cfg.ROBOT_HEIGHT)
+        else:
+            loader = _rt.load_parahome_smplx if os.path.exists(
+                os.path.join(ROOT, "data/raw/parahome/smplx_seq", task_name,
+                             "smplx_pose.pkl")) else _rt.load_parahome
+            human_joints, object_poses, smpl_scale = loader(
+                task_name, object_name, window, robot_cfg.ROBOT_HEIGHT)[:3]
+        # preprocess_scene, not preprocess_motion_data: the solve these targets are compared
+        # against used the former for these two corpora, and the two put the floor in
+        # different places. Using the other one would offset every target by that gap.
+        human_joints, obj_out = _rt.preprocess_scene(
+            human_joints, object_poses, retargeter.demo_joints, motion_cfg.toe_names,
+            smpl_scale)
 
-    result = preprocess_motion_data(
-        human_joints, retargeter, motion_cfg.toe_names, scale=smpl_scale, object_poses=object_poses
-    )
-    human_joints = result[0]  # (T, J, 3), world frame, floor-aligned + scaled
-
-    # The processed object poses come back too, in the SAME frame as the targets. A caller
-    # correcting an AUGMENTED trajectory needs them: the targets are world-frame, so they
-    # know nothing about an object that has been lifted or spun on the robot's side, and
-    # re-expressing them through the object is only possible against this pose.
-    obj_out = result[1] if isinstance(result, tuple) and len(result) > 1 else None
-
+    # `obj_out` is in the SAME frame as the targets. A caller correcting an AUGMENTED
+    # trajectory needs it: the targets are world-frame, so they know nothing about an object
+    # that has been lifted or spun on the robot's side, and re-expressing them through the
+    # object is only possible against this pose.
     mapped_idx = retargeter.smplh_mapped_joint_indices  # rows -> laplacian_match_links keys
     keys = list(retargeter.laplacian_match_links.keys())
     return human_joints[:, mapped_idx], keys, smpl_scale, obj_out

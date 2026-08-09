@@ -62,7 +62,22 @@ ARM_JOINTS = ["shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow",
               "wrist_yaw", "wrist_pitch", "wrist_roll"]
 
 
-def build(obj, seq):
+def corpus_of(seq):
+    """Which corpus a sequence id names. Decides how `build_targets` loads the human.
+
+    Both spellings of a GRAB id have to work: the manifest writes `s5/hand_pass_1` and the
+    output filename writes `s5__hand_pass_1`. ParaHome ids are a bare subject, `s10`, with
+    the segment window carried separately.
+    """
+    import re
+    if re.match(r"^sub\d+_[a-z]+_\d+", seq):
+        return "omomo"
+    if "/" in seq or "__" in seq:
+        return "grab"
+    return "parahome"
+
+
+def build(obj, seq, corpus=None, window=None):
     """The retargeter (for its authoritative joint bounds and link mapping) plus the same
     per-frame targets the retargeting itself was scored against.
 
@@ -87,14 +102,20 @@ def build(obj, seq):
     cwd = os.getcwd()
     os.chdir(PKG)
     robot_cfg = robot_limits.gentle_robot_config(object_name=obj)
-    motion_cfg = MotionDataConfig(data_format="smplh", robot_type="hu_d04")
+    # The data format decides `retargeter.demo_joints`, and preprocess_scene indexes the toe
+    # names into that list -- build it with smplh for a GRAB clip and the lookup fails on
+    # 'L_Foot'. Same mapping retarget_tasks uses.
+    corpus = corpus or corpus_of(seq)
+    fmt = {"omomo": "smplh", "parahome": "parahome"}.get(corpus, "smplx")
+    motion_cfg = MotionDataConfig(data_format=fmt, robot_type="hu_d04")
     task_cfg = SimpleNamespace(object_name=obj, object_dir=None)
     constants = create_task_constants(robot_cfg, motion_cfg, task_cfg, "object_interaction")
     kwargs = build_retargeter_kwargs_from_config(
         RetargeterConfig(), constants, os.path.join(PKG, f"models/{obj}/{obj}.urdf"),
         "object_interaction")
     rt = InteractionMeshRetargeter(**kwargs)
-    targets, keys, scale, src_obj = build_targets(seq, obj, rt)
+    targets, keys, scale, src_obj = build_targets(
+        seq, obj, rt, corpus=corpus, window=window)
     os.chdir(cwd)
     return rt, targets, keys, scale, src_obj
 
@@ -132,7 +153,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--npz", required=True)
     ap.add_argument("--object", required=True)
-    ap.add_argument("--seq", required=True)
+    ap.add_argument("--seq", required=True,
+                    help="GRAB uses the manifest id with the slash, e.g. s5/hand_pass_1")
+    ap.add_argument("--corpus", default=None, choices=("omomo", "grab", "parahome"),
+                    help="inferred from --seq when omitted")
+    ap.add_argument("--window", type=int, nargs=2, default=None,
+                    help="ParaHome only: the [start, end] the segment was cut from")
     ap.add_argument("--out", required=True)
     ap.add_argument("--hands", default="both", choices=("both", "grip"))
     ap.add_argument(
@@ -178,7 +204,7 @@ def main():
     args = ap.parse_args()
     args.npz, args.out = os.path.abspath(args.npz), os.path.abspath(args.out)
 
-    rt, targets, keys, _, src_obj = build(args.object, args.seq)
+    rt, targets, keys, _, src_obj = build(args.object, args.seq, args.corpus, args.window)
     model = rt.robot_model
     data = mujoco.MjData(model)
     d_in = np.load(args.npz)
