@@ -56,9 +56,21 @@ N_AUTO_TEST_SUBJECTS = 2
 
 
 def subject_key(s):
-    """`sub17` -> 17, so that ordering is numeric and sub9 < sub10."""
-    return int(s[3:])
+    """Sort key for a subject id of the form `<corpus>:<sN|subN>`.
 
+    Subjects are corpus-qualified because GRAB and ParaHome BOTH number theirs `sN` and
+    both start at s1 -- GRAB's s1 and ParaHome's s1 are different people. Unqualified, a
+    held-out `s9` removes one subject from each corpus, and a per-corpus split cannot be
+    computed at all because the name does not say which corpus it belongs to.
+
+    Returns (corpus, number) so each corpus sorts apart and numerically inside itself:
+    `s2` before `s10`, which a plain string sort gets backwards, and that matters because
+    the held-out split is chosen off this order.
+    """
+    m = re.match(r"^([a-z]+):(?:sub|s)(\d+)$", s)
+    if not m:
+        return (s, 0)
+    return (m.group(1), int(m.group(2)))
 
 def load_text_annotations(folder, seq_keys):
     """CHOIS's per-sequence captions: `<folder>/<seq_key>.json`, keyed by the same name.
@@ -230,11 +242,21 @@ def stem_info(stem):
     global _STEM_INFO
     if _STEM_INFO is None:
         import sys as _sys
-        # realpath, not abspath: this module is imported through the symlink
-        # hoifhli_release/manip/coarsenet -> ../../coarsenet, and abspath keeps the link
-        # path, which puts the repo root two levels too deep.
-        _sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-            os.path.realpath(__file__))), "scripts"))
+        # Walk up for the repo root instead of counting directory levels. This file is
+        # reached two different ways: locally through the symlink
+        # hoifhli_release/manip/coarsenet -> ../../coarsenet, and on the remote as a real
+        # directory, because remote.sh syncs with `rsync -azL` and -L dereferences links.
+        # Any fixed number of dirname() calls is therefore right on one machine and wrong
+        # on the other -- abspath fails locally, realpath fails remotely.
+        d = os.path.dirname(os.path.realpath(__file__))
+        for _ in range(6):
+            if os.path.exists(os.path.join(d, "scripts", "add_text.py")):
+                break
+            d = os.path.dirname(d)
+        else:
+            raise RuntimeError("cannot locate scripts/add_text.py from "
+                               f"{os.path.realpath(__file__)}")
+        _sys.path.insert(0, os.path.join(d, "scripts"))
         from add_text import build_index
         _STEM_INFO = {k: (v[2], v[3]) for k, v in build_index().items()}
     base = VARIANT_RE.sub("", stem)
@@ -253,7 +275,8 @@ def parse_name(stem):
     """
     m = NAME_RE.match(stem)
     if m:
-        return m.groups()
+        subj, obj, sid, var = m.groups()
+        return f"omomo:{subj}", obj, sid, var
     info, base = stem_info(stem)
     if info is None:
         raise ValueError(f"unexpected sequence name: {stem}")
@@ -261,9 +284,9 @@ def parse_name(stem):
     var = stem[len(base):].lstrip("_") or "base"
     if corpus == "grab":                       # sN__obj_verb_N
         subj, rest = base.split("__", 1)
-        return subj, obj, rest, var
-    subj, rest = base.split("_", 1)            # ParaHome: sN_start_end
-    return subj, obj, rest, var
+    else:                                      # ParaHome: sN_start_end
+        subj, rest = base.split("_", 1)
+    return f"{corpus}:{subj}", obj, rest, var
 
 
 def reorder_published_to_mujoco(q):
@@ -406,7 +429,21 @@ def main():
     present = sorted({parse_name(os.path.splitext(os.path.basename(f))[0])[0] for f in files},
                      key=subject_key)
     if args.test_subjects == "auto":
-        test_subjects = set(present[-N_AUTO_TEST_SUBJECTS:])
+        # Per CORPUS, not per name prefix. Taking the last N overall holds out OMOMO only,
+        # because `sub*` sorts after `s*` -- but splitting on the prefix is not enough
+        # either: GRAB and ParaHome both write `sN`, GRAB reaches s10 and ParaHome s200+,
+        # so the two highest are always ParaHome and the test split ends up with no GRAB in
+        # it. Both versions of this bug produce a held-out number that says nothing about
+        # part of what was trained on.
+        fam = {}
+        for p_ in present:
+            fam.setdefault(p_.split(":", 1)[0], []).append(p_)
+        test_subjects = set()
+        for k, v in fam.items():
+            test_subjects |= set(v[-N_AUTO_TEST_SUBJECTS:])
+        print(f"  held-out per family: "
+              + ", ".join(f"{k}*={sorted(set(v[-N_AUTO_TEST_SUBJECTS:]), key=subject_key)}"
+                          for k, v in fam.items()))
     else:
         test_subjects = set(args.test_subjects.split(","))
         unknown = test_subjects - set(present)

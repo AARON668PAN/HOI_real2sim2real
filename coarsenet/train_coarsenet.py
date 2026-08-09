@@ -536,7 +536,13 @@ class G1CoarseNet(torch.nn.Module):
                     (d * m[..., None, None]).sum()
                     / (gate * m[..., None, None]).sum().clamp_min(1) / (ph.shape[-2] * 3))
 
-                out["_contact_frac"] = (g * m).sum() / (m.sum() * 2).clamp_min(1)
+                # Diagnostic, not a loss: the share of frames the model claims a hand is
+                # holding, against ground truth's ~50%. It read `g` before, which after
+                # `grasp` was removed no longer names the hand gate here -- `g` is the
+                # FEET gate four blocks up, four channels against this one's two, so the
+                # broadcast failed on the first step. Read the hand channels directly.
+                out["_contact_frac"] = (raw[..., R.CONTACT].clamp(0, 1) * m).sum() \
+                    / (m.sum() * 2).clamp_min(1)
         return out
 
     def _add_obj_ref(self, cond, ref6d):

@@ -260,6 +260,14 @@ def main():
     ap.add_argument("--every", type=int, default=1, help="render every Nth frame")
     ap.add_argument("--robot", default="hu_d04")
     args = ap.parse_args()
+    # ASCII only. The bundled font has no CJK glyphs, so a Chinese label renders as a row
+    # of tofu boxes and the video arrives unreadable -- which has happened often enough to
+    # be worth failing on rather than discovering after the render.
+    bad = sorted({c for lab in args.label for c in lab if ord(c) > 127})
+    if bad:
+        raise SystemExit(
+            f"--label must be ASCII; MuJoCo's font cannot draw {''.join(bad)!r} "
+            f"and they come out as boxes. Write the label in English.")
 
     mjcf = os.path.join(
         ROOT, "holosoma/src/holosoma_retargeting/holosoma_retargeting/models",
