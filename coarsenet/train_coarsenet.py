@@ -21,6 +21,7 @@ import argparse
 import os
 import time
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, Subset
@@ -193,6 +194,33 @@ SOLE_BELOW_ANKLE = 0.0650
 FLOOR_MARGIN = 0.01
 
 
+def _hand_local_points(n_per_hand=48, seed=0):
+    """[2, P, 3] hand-surface points in each wrist_roll_link's own frame."""
+    import mujoco
+    from manip.coarsenet import paths
+    m = mujoco.MjModel.from_xml_path(paths.MJCF)
+    rng = np.random.default_rng(seed)
+    out = []
+    for side in ("left", "right"):
+        pts = []
+        for g in range(m.ngeom):
+            bn = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, m.geom_bodyid[g]) or ""
+            if bn != f"{side}_wrist_roll_link" or m.geom_type[g] != mujoco.mjtGeom.mjGEOM_MESH:
+                continue
+            mi = m.geom_dataid[g]
+            a, k = m.mesh_vertadr[mi], m.mesh_vertnum[mi]
+            v = m.mesh_vert[a:a + k].astype(np.float64)
+            Rg = np.empty(9)
+            mujoco.mju_quat2Mat(Rg, m.geom_quat[g])
+            pts.append(m.geom_pos[g] + v @ Rg.reshape(3, 3).T)
+        if not pts:
+            raise KeyError(f"no hand mesh on {side}_wrist_roll_link in {paths.MJCF}")
+        pts = np.vstack(pts)
+        out.append(pts[rng.permutation(len(pts))[:n_per_hand]])
+    n = min(len(o) for o in out)
+    return torch.tensor(np.stack([o[:n] for o in out]), dtype=torch.float32)
+
+
 def guidance_loss(x0, ds, fk, x_known, cond_mask,
                   w_floor=1.0, w_way=0.3, w_static=0.3, normalize_terms=False):
     """Differentiable constraints on a predicted clean trajectory, for sampling-time
@@ -291,16 +319,19 @@ class G1CoarseNet(torch.nn.Module):
         bps_dim=0,
         bps_feat=256,
         obj_ref_dim=6,
+        hand_mode_dim=0,
     ):
         super().__init__()
         self.d_feats = d_feats
         self.conditional = conditional
         self.bps_dim = bps_dim
+        self.hand_mode_dim = hand_mode_dim
         # CHOIS concatenates a masked copy of the motion onto the input channels, which is
         # why its `d_input_feats` is `2 * d_feats`. Unconditional keeps the zero-width
         # condition the port started with, so both modes share one architecture.
         self.denoise_fn = TransformerDiffusionModel(
-            d_input_feats=(2 * d_feats + (bps_feat if bps_dim else 0) + obj_ref_dim)
+            d_input_feats=(2 * d_feats + (bps_feat if bps_dim else 0) + obj_ref_dim
+                           + hand_mode_dim)
             if conditional else d_feats,
             d_feats=d_feats,
             d_model=d_model,
@@ -340,6 +371,11 @@ class G1CoarseNet(torch.nn.Module):
         # Kept on the module so the FK loss runs on whatever device the model is on.
         self.fk = ForwardKinematics(urdf, body_names=BODY_NAMES)
 
+        # Points on each hand, in its wrist_roll_link's frame, for the penetration term.
+        # Selected by BODY name: those mesh geoms are unnamed, so filtering on the geom
+        # name matches nothing and yields a loss that is silently always zero.
+        self.register_buffer("hand_local", _hand_local_points(), persistent=False)
+
     def q_sample(self, x_start, t, noise):
         return (
             extract(self.sqrt_alphas_cumprod, t, x_start.shape) * x_start
@@ -349,7 +385,8 @@ class G1CoarseNet(torch.nn.Module):
     def forward(self, x_start, mask, ds=None,
                 cond_mask=None, text_emb=None, text_drop=0.0,
                 obj_kpts=None, bps=None, weights=None,
-                obj_ref_rot=None, obj_ref_rot6d=None):
+                obj_ref_rot=None, obj_ref_rot6d=None,
+                hand_mode=None, hand_mode_drop=0.0, obj_hull=None):
         weights = weights or {}
         bs = x_start.shape[0]
         t = torch.randint(0, self.num_timesteps, (bs,), device=x_start.device).long()
@@ -368,6 +405,14 @@ class G1CoarseNet(torch.nn.Module):
             cond = x_noisy.new_zeros(bs, x_noisy.shape[1], 0)
         cond = self._add_bps(cond, bps)
         cond = self._add_obj_ref(cond, obj_ref_rot6d)
+        if hand_mode is not None and hand_mode_drop > 0:
+            # Same device as text dropout, and for the same reason: without ever seeing
+            # "unspecified" the model has no unconditional branch and `--hands auto` at
+            # sampling time is extrapolating. Zeroing all three channels is what the
+            # `specified` flag exists to make unambiguous.
+            keep = (torch.rand(bs, 1, device=hand_mode.device) >= hand_mode_drop).float()
+            hand_mode = hand_mode * keep
+        cond = self._add_hand_mode(cond, hand_mode)
 
         lang = None
         if self.clip_encoder is not None and text_emb is not None:
@@ -407,14 +452,15 @@ class G1CoarseNet(torch.nn.Module):
 
         parts = {"diffusion": loss.detach()}
         for k, v in self.aux_losses(x0, x_start, mask, ds, obj_kpts, weights,
-                                    obj_ref_rot).items():
+                                    obj_ref_rot, obj_hull).items():
             parts[k] = v.detach()
             if k.startswith("_"):     # a reported diagnostic, not a term of the objective
                 continue
             loss = loss + weights[f"w_{k.split('_')[0] if k.startswith('pose') else k}"] * v
         return loss, parts
 
-    def aux_losses(self, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None):
+    def aux_losses(self, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None,
+                   obj_hull=None):
         """The geometric terms CHOIS trains with and this port did not have.
 
         The diffusion L1 already covers every channel, so none of these adds information
@@ -426,7 +472,7 @@ class G1CoarseNet(torch.nn.Module):
         out = {}
         if ds is None or not any(w.get(f"w_{k}", 0) > 0
                                  for k in ("ee", "obj_pts", "obj_pts_in_hand",
-                                           "feet", "pose")):
+                                           "feet", "pose", "pen")):
             return out
         # An `object` term lived here and was removed: an extra L1 on the nine object
         # channels, which is literally the object slice of the diffusion loss with a
@@ -439,8 +485,10 @@ class G1CoarseNet(torch.nn.Module):
         m = mask[:, :, None]
         n = m.sum().clamp_min(1)
 
+        import pytorch3d.transforms as transforms
         need_fk = (w.get("w_ee", 0) > 0 or w.get("w_obj_pts_in_hand", 0) > 0
-                   or w.get("w_feet", 0) > 0 or w.get("w_pose", 0) > 0)
+                   or w.get("w_feet", 0) > 0 or w.get("w_pose", 0) > 0
+                   or (w.get("w_pen", 0) > 0 and obj_hull is not None))
         need_gt_fk = (w.get("w_ee", 0) > 0 or w.get("w_pose", 0) > 0
                       or w.get("w_obj_pts_in_hand", 0) > 0)
         if need_fk:
@@ -533,6 +581,35 @@ class G1CoarseNet(torch.nn.Module):
             out["_stance_frac"] = (raw[:, 1:, R.CONTACT_FEET].clamp(0, 1) * m[:, 1:]).sum() \
                 / (m[:, 1:].sum() * 4).clamp_min(1)
 
+
+        if w.get("w_pen", 0) > 0 and obj_hull is not None:
+            # Hand mesh inside the object. Signed distance to the object's convex hull,
+            # one-sided, so a hand already outside contributes nothing and only the buried
+            # ones are pushed -- the term never drives the hand OFF the surface, which is
+            # what the sampling-time version of this traded away when pushed hard.
+            #
+            # The hull normals arrive with the frame-0 reference rotation folded in
+            # (dataset.py), so the predicted relative rotation is all that is needed here.
+            #
+            # Its ceiling is the data: ground truth is inside on 34.3% of frames and
+            # reaches -12.9 cm, because retargeting maps L_Wrist 17.5 cm short of the
+            # fingertips. This can stop the model ADDING penetration -- v9d is inside on
+            # 62.7% -- it cannot subtract the demonstrations'.
+            hl = self.hand_local.to(raw.dtype)
+            hw = torch.cat([fk_pos[:, :, b, None, :]
+                            + torch.einsum("btij,pj->btpi", fk_rot[:, :, b], hl[k])
+                            for k, b in enumerate(HAND_BODIES)], dim=2)      # [B,T,2P,3]
+            rel = transforms.rotation_6d_to_matrix(raw[..., R.OBJ_ROT6D])
+            loc = torch.einsum("btji,btpj->btpi", rel, hw - raw[..., None, R.OBJ_TRANS])
+            n_, d_ = obj_hull[..., :3], obj_hull[..., 3]
+            sd = (torch.einsum("btpi,bfi->btpf", loc, n_) + d_[:, None, None, :]).amax(-1)
+            # Per-frame DEEPEST point, not the mean over all of them. 96% of the hand's
+            # points are outside on a normal grasp, and averaging over them dilutes the
+            # term by that factor -- on ground truth the mean reads 4e-4 m against a
+            # `pose_r` of 0.29, which no weight rescues without also amplifying its noise.
+            # The deepest point is also the quantity the metric reports, so the loss and
+            # the measurement are finally the same thing.
+            out["pen"] = (torch.relu(-sd).amax(-1, keepdim=True) * m).sum() / m.sum().clamp_min(1)
 
         if obj_kpts is not None and (w.get("w_obj_pts", 0) > 0
                                      or w.get("w_obj_pts_in_hand", 0) > 0):
@@ -651,6 +728,17 @@ class G1CoarseNet(torch.nn.Module):
         f = self.bps_encoder(bps)[:, None, :].repeat(1, cond.shape[1], 1)
         return torch.cat([cond, f], dim=-1)
 
+    def _add_hand_mode(self, cond, hm):
+        """Append the which-hands switch, constant in time.
+
+        Three channels: (left_used, right_used, specified). The third is not redundant --
+        "neither hand" is a real state in the data and "unspecified" has to be a different
+        input, or a model trained with switch dropout learns to read [0, 0] as both.
+        """
+        if self.hand_mode_dim == 0 or hm is None:
+            return cond
+        return torch.cat([cond, hm[:, None, :].repeat(1, cond.shape[1], 1)], dim=-1)
+
     def _fk_from_repr(self, raw):
         """Every body's world position and rotation, from the root pose and joint angles.
 
@@ -732,7 +820,11 @@ class G1CoarseNet(torch.nn.Module):
             loss, _ = self(x, m, ds=ds,
                            cond_mask=cm, text_emb=te, text_drop=0.0,
                            obj_kpts=kp, bps=bp, weights=weights,
-                           obj_ref_rot=rr, obj_ref_rot6d=r6)
+                           obj_ref_rot=rr, obj_ref_rot6d=r6,
+                           hand_mode=(batch["hand_mode"].to(device)
+                                      if (weights or {}).get("hand_mode") else None),
+                           obj_hull=(batch["obj_hull"].to(device)
+                                     if "obj_hull" in batch else None))
             total += loss.item()
             n += 1
 
@@ -746,7 +838,8 @@ class G1CoarseNet(torch.nn.Module):
     def sample(self, shape, device, x_known=None, cond_mask=None, text_emb=None,
                guidance=1.0, replace_known=True, bps=None, obj_ref_rot6d=None,
                guide_ds=None, guide_scale=0.0,
-               guide_steps=10, guide_weights=None, guide_clip=1.0):
+               guide_steps=10, guide_weights=None, guide_clip=1.0,
+               hand_mode=None):
         x = torch.randn(shape, device=device)
         mask = torch.ones(shape[0], shape[1], device=device)
         padding_mask = torch.cat([torch.ones(shape[0], 1, device=device), mask], dim=1)[:, None, :]
@@ -760,6 +853,7 @@ class G1CoarseNet(torch.nn.Module):
             cond = x.new_zeros(shape[0], shape[1], 0)
         cond = self._add_bps(cond, bps)
         cond = self._add_obj_ref(cond, obj_ref_rot6d)
+        cond = self._add_hand_mode(cond, hand_mode)
         lang = (self.clip_encoder(text_emb)
                 if self.clip_encoder is not None and text_emb is not None else None)
 
@@ -889,6 +983,21 @@ def main():
     ap.add_argument("--use-bps", action="store_true",
                     help="feed the object's BPS shape descriptor into the condition "
                          "channels. Needs a dataset preprocessed with object_geo.p.")
+    ap.add_argument("--hand-mode", action="store_true",
+                    help="condition on a which-hands switch (left_used, right_used, "
+                         "specified), derived from each window's own contact labels. At "
+                         "sampling time --hands picks it. Where the corpus shows both "
+                         "modes for an object the switch should hold; where it does not "
+                         "-- largebox is two-handed in 391 of 391 clips -- it is arguing "
+                         "with the prior and probably loses. Measure, do not assume.")
+    ap.add_argument("--hand-mode-drop", type=float, default=0.2,
+                    help="fraction of samples trained with the switch zeroed, so one "
+                         "checkpoint serves both --hands both/left/right and --hands auto")
+    ap.add_argument("--loss-w-pen", type=float, default=0.0,
+                    help="hand-into-object penetration, one-sided, against the object's "
+                         "convex hull. Ceiling is the data: ground truth is inside on "
+                         "34.3%% of frames, so this can stop the model adding penetration "
+                         "(62.7%%), not remove the demonstrations'.")
     ap.add_argument("--full-object", action="store_true",
                     help="give the object's pose on every valid frame and predict the "
                          "robot alone, instead of conditioning on sparse waypoints. Use "
@@ -992,7 +1101,9 @@ def main():
                    in_hand_self_gate=args.in_hand_self_gate,
                    feet_gt_gate=args.feet_gt_gate,
                    in_hand_detach_object=args.in_hand_detach_object,
-                   full_object=args.full_object)
+                   full_object=args.full_object,
+                   w_pen=args.loss_w_pen,
+                   hand_mode=args.hand_mode)
     bps_dim = ds.bps_dim if (args.use_bps and ds.has_geo) else 0
     if args.use_bps and not ds.has_geo:
         raise SystemExit(
@@ -1013,7 +1124,8 @@ def main():
             f"--object-static but {args.data_folder} records have no `static` field. "
             "Re-run preprocess_omomo.py.")
     model = G1CoarseNet(max_timesteps=args.window + 1,
-                        conditional=args.conditional, bps_dim=bps_dim).to(args.device)
+                        conditional=args.conditional, bps_dim=bps_dim,
+                        hand_mode_dim=3 if args.hand_mode else 0).to(args.device)
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(f"model {n_params / 1e6:.1f}M params   repr_dim {R.REPR_DIM}   window {args.window}"
           f"   {'CONDITIONAL' if args.conditional else 'unconditional'}")
@@ -1055,7 +1167,12 @@ def main():
         loss, parts = model(x, mask, ds=ds,
                             cond_mask=cond_mask, text_emb=text_emb,
                             text_drop=args.text_drop, obj_kpts=obj_kpts, bps=bps,
-                            weights=WEIGHTS, obj_ref_rot=obj_ref, obj_ref_rot6d=obj_ref6)
+                            weights=WEIGHTS, obj_ref_rot=obj_ref, obj_ref_rot6d=obj_ref6,
+                            hand_mode=(batch["hand_mode"].to(args.device)
+                                       if args.hand_mode else None),
+                            hand_mode_drop=args.hand_mode_drop,
+                            obj_hull=(batch["obj_hull"].to(args.device)
+                                      if args.loss_w_pen > 0 and "obj_hull" in batch else None))
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)

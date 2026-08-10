@@ -41,6 +41,10 @@ DEFAULT_URDF = paths.URDF
 STATS_NAME = "g1_min_max_mean_std_window_{window}_d{dim}.p"
 STATS_NAME_LEGACY = "g1_min_max_mean_std_window_{window}.p"
 
+# Faces kept per object convex hull. 64 covers the boxes and cases outright;
+# airplane's hull has 2082 and trashcan's 1418, and those get truncated.
+HULL_FACES = 64
+
 # Dimensions that are already bounded and meaningful on their own scale. Min-max
 # normalising sin/cos would stretch a joint that barely moves across the full [-1, 1]
 # range and make the network chase noise; contact labels must stay 0/1 so the
@@ -172,6 +176,24 @@ class G1ObjectTrajDataset(Dataset):
             with open(gp, "rb") as f:
                 self.obj_geo = pickle.load(f)
         self.has_geo = bool(self.obj_geo)
+        # Convex-hull face planes per object, in the object's own centred frame. Used by
+        # the training-time penetration loss; built once here because ConvexHull is a CPU
+        # scipy call and rebuilding it per batch would dominate the step.
+        self.obj_hull = {}
+        if self.obj_geo:
+            from scipy.spatial import ConvexHull
+            for name, g in self.obj_geo.items():
+                try:
+                    eq = ConvexHull(np.asarray(g["kpts"], dtype=np.float64)).equations
+                except Exception:
+                    continue
+                if len(eq) > HULL_FACES:
+                    # Keep the faces furthest from the centroid. Dropping faces can only
+                    # enlarge the half-space intersection, so this errs towards reporting
+                    # penetration where there is none -- the safe direction for a
+                    # one-sided push-out term, which then does nothing extra.
+                    eq = eq[np.argsort(eq[:, 3])[:HULL_FACES]]
+                self.obj_hull[name] = eq.astype(np.float32)
         first = next(iter(self.obj_geo.values()), None)
         self.bps_dim = len(first["bps"]) if first is not None else 0
         self.n_kpts = len(first["kpts"]) if first is not None else 0
@@ -255,10 +277,38 @@ class G1ObjectTrajDataset(Dataset):
             out["text_emb"] = (torch.zeros(self.text_dim, dtype=torch.float32)
                                if emb is None else torch.as_tensor(emb, dtype=torch.float32))
             out["text"] = entry.get("text") or ""
+        # Which hands this clip uses, as a switch the sampler can override. Derived from
+        # the window's own contact channels rather than the whole sequence: a 4 s window
+        # of a 20 s clip may legitimately use fewer hands than the clip as a whole.
+        #
+        # The third channel says whether the first two mean anything. Without it "neither
+        # hand" -- a real state, 44 clips in train -- and "unspecified" are the same input
+        # [0, 0], and a model trained with switch dropout cannot tell them apart.
+        c = x[:actual, R.CONTACT] > 0.5
+        out["hand_mode"] = torch.tensor(
+            [float(c[:, 0].sum() >= 5), float(c[:, 1].sum() >= 5), 1.0])
+
         if self.has_geo:
             g = self.obj_geo[entry["object"]]
             out["bps"] = torch.as_tensor(g["bps"], dtype=torch.float32)
             out["obj_kpts"] = torch.as_tensor(g["kpts"], dtype=torch.float32)
+            # Hull planes with the frame-0 reference rotation folded into the normals, so
+            # the penetration term works from the predicted RELATIVE object rotation alone
+            # and never needs `obj_ref_rot` threaded into the loss. A hand point maps to
+            # the object frame as `ref^T rel^T (p - t)`, and
+            # `n . (ref^T rel^T (p-t)) == (ref n) . (rel^T (p-t))`.
+            #
+            # Padding rows are `n = 0, d = -1e6`. The signed distance is a MAX over faces,
+            # so a row that always evaluates to -1e6 can never win it; padding with a large
+            # positive constant instead would read every point as outside and silently
+            # disable the term.
+            eq = self.obj_hull.get(entry["object"])
+            h = torch.zeros(HULL_FACES, 4, dtype=torch.float32)
+            h[:, 3] = -1e6
+            if eq is not None:
+                h[:len(eq), :3] = torch.as_tensor(eq[:, :3]) @ obj_ref.T.float()
+                h[:len(eq), 3] = torch.as_tensor(eq[:, 3])
+            out["obj_hull"] = h
         if self.has_static:
             # Padded frames are never static -- they are not frames. Marking them static
             # would condition the object onto the zero-padding, which is the same trap

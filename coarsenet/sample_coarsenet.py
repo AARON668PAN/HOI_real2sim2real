@@ -98,6 +98,13 @@ def main():
                     help="weight of the resting-object term; 0 disables it")
     ap.add_argument("--guide-clip", type=float, default=1.0,
                     help="clip the constraint gradient to this norm before scaling")
+    ap.add_argument("--hands", default="auto",
+                    choices=("auto", "both", "left", "right", "gt"),
+                    help="which hands to use, for a checkpoint trained with --hand-mode. "
+                         "`auto` zeroes the switch, which is what the model saw on the "
+                         "dropped fraction, so it decides for itself. `gt` replays the "
+                         "reference clip's own setting -- the control for measuring "
+                         "whether the switch is obeyed at all.")
     ap.add_argument("--guidance", type=float, default=1.0,
                     help="classifier-free guidance scale; 1.0 disables it")
     args = ap.parse_args()
@@ -123,9 +130,10 @@ def main():
     # a waypoint-trained checkpoint under a full-object mask and get a quiet wrong answer.
     # Checkpoints from before the flag existed have no key and default to False.
     full_object = bool(ckpt["args"].get("full_object", False))
+    hand_mode_dim = 3 if ckpt["args"].get("hand_mode", False) else 0
 
     model = G1CoarseNet(max_timesteps=window + 1, conditional=conditional,
-                        bps_dim=bps_dim)
+                        bps_dim=bps_dim, hand_mode_dim=hand_mode_dim)
     model.load_state_dict(ckpt["model"])
     model = model.to(args.device).eval()
     print(f"loaded step {ckpt['step']} from {args.ckpt}"
@@ -165,6 +173,18 @@ def main():
         text_emb = (torch.stack([it["text_emb"] for it in items]).to(args.device)
                     if "text_emb" in items[0] else None)
         objects = [it["obj_name"] for it in items]
+        hm = None
+        if hand_mode_dim:
+            if args.hands == "gt":
+                hm = torch.stack([it["hand_mode"] for it in items])
+            else:
+                v = {"auto": [0., 0., 0.], "both": [1., 1., 1.],
+                     "left": [1., 0., 1.], "right": [0., 1., 1.]}[args.hands]
+                hm = torch.tensor(v).repeat(len(items), 1)
+            hm = hm.to(args.device)
+        elif args.hands != "auto":
+            raise SystemExit(f"--hands {args.hands} but this checkpoint was trained "
+                             "without --hand-mode; the switch would be ignored silently.")
         # The caption and the valid length travel with the sample. Without them a sample
         # cannot be interrogated after the fact: "what did you ask for" needs the text,
         # and everything past `seq_len` is zero padding that quietly contaminates any
@@ -187,6 +207,7 @@ def main():
                          guide_ds=ds, guide_scale=args.guide_scale,
                          guide_steps=args.guide_steps,
                          guide_clip=args.guide_clip,
+                         hand_mode=hm,
                          guide_weights={"w_way": args.guide_w_way,
                                         "w_static": args.guide_w_static}).cpu()
     else:
