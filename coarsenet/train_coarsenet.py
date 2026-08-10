@@ -57,8 +57,16 @@ FPS = 30.0
 # own predicted contact labels: feet that never land make the model predict "never
 # planted", which zeroes that term too. One action escaped both. Anything reintroduced here
 # needs an anchor that does not depend on labels the model also produces -- constraining
-# the predicted stance fraction towards ground truth's 73.4% is the obvious candidate,
-# since levitating is then the *most* expensive option rather than the cheapest.
+# the predicted stance fraction towards ground truth's is the obvious candidate, since
+# levitating is then the *most* expensive option rather than the cheapest.
+#
+# That anchor is NOT what v8's sliding needs, though, and it is worth being precise about
+# why before reaching for it again. Measured on the v8 run: ground truth is planted 48.6%
+# of the time and the model predicts 45.2%, so the gate is intact. What is not intact is
+# the term's share of the objective -- 3.3%, because it is a per-frame displacement in
+# metres at 30 fps and 14.5 cm/s of sliding is 0.005 m/frame, a small number by
+# construction rather than by weighting. Raising `--loss-w-feet` is the lever; a stance
+# anchor addresses a failure that is not currently happening.
 
 
 def build_cond_mask(x, valid, waypoint_every=30, static=None):
@@ -451,9 +459,14 @@ class G1CoarseNet(torch.nn.Module):
             #
             # The obvious worry -- that the model can switch the constraint off by
             # predicting "not planted" everywhere -- does not apply: those four channels are
-            # simultaneously supervised against ground truth by the diffusion L1, where the
-            # target is planted 73.4% of the time. Zeroing them to dodge this term costs
-            # more there than it saves here.
+            # simultaneously supervised against ground truth by the diffusion L1. Checked
+            # on the v8 run rather than assumed: ground truth in hu_d04_v7 is planted 48.6%
+            # of the time (3.2M foot-frames) and the model predicts 45.2%, so the gate is
+            # not being shrunk to dodge the term.
+            #
+            # An earlier version of this comment said 73.4%, from a dataset two revisions
+            # back, and that number is what made the dodge look like the explanation for
+            # v8's sliding. It is not -- see `w_feet`'s own docstring for what is.
             fv = fk_pos[:, 1:] - fk_pos[:, :-1]                      # [B,T-1,32,3]
             fv = fv[..., FOOT_FRAME_BODIES, :]                       # [B,T-1,4,3]
             # Clamped: the predicted labels are a continuous regression, not a sigmoid,
