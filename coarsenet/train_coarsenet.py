@@ -194,8 +194,7 @@ FLOOR_MARGIN = 0.01
 
 
 def guidance_loss(x0, ds, fk, x_known, cond_mask,
-                  w_floor=1.0, w_way=0.3, w_static=0.3, w_pen=0.0,
-                  hand_local=None, obj_hull=None, normalize_terms=False):
+                  w_floor=1.0, w_way=0.3, w_static=0.3, normalize_terms=False):
     """Differentiable constraints on a predicted clean trajectory, for sampling-time
     guidance. Returns (total, parts) with everything in metres.
 
@@ -209,14 +208,6 @@ def guidance_loss(x0, ds, fk, x_known, cond_mask,
               free, and jumps 10-40 cm in one frame when they are hard-replaced instead.
               A gradient pulls it towards them over many steps rather than teleporting it
               in one, which is what makes the difference between the two visible.
-      pen     the hand mesh sits inside the object. Signed distance to the object's convex
-              hull, one-sided: it pushes out when inside and does nothing when outside, so
-              the diffusion prior is left to keep the hand ON the surface rather than being
-              driven off it. Measured before adding it, v9d is inside on 62.7% of frames at
-              a median of -1.8 cm and the out-of-distribution carries on ~90% at -7. Note
-              the floor under this is ground truth's own 43.7%: retargeting maps L_Wrist
-              17.5 cm short of the fingertips, so the demonstrations penetrate too and no
-              amount of guidance makes the model cleaner than what it was shown.
       static  a resting object wobbles 1.7 cm where ground truth is flat to 0.00 cm.
               Penalises object velocity wherever the model's own contact labels say
               neither hand is on it, which is CHOIS's static-flag condition
@@ -238,29 +229,7 @@ def guidance_loss(x0, ds, fk, x_known, cond_mask,
     q = torch.atan2(raw[..., R.JOINT_SIN], raw[..., R.JOINT_COS])
     root_quat = transforms.matrix_to_quaternion(
         transforms.rotation_6d_to_matrix(raw[..., R.ROOT_ROT6D]))
-    fk_pos, fk_rot = fk(raw[..., R.ROOT_POS], root_quat, q)    # [B,T,32,3], [B,T,32,3,3]
-
-    if w_pen > 0 and hand_local is not None and obj_hull is not None:
-        # Hand points are rigidly attached to the two wrist_roll_link bodies, so their
-        # world positions are FK's body pose times a fixed local offset -- differentiable
-        # all the way back to the joint angles, which is what has to move.
-        hp = []
-        for k, b in enumerate(HAND_BODIES):
-            loc = hand_local[k].to(x0.device, x0.dtype)                    # [P,3]
-            hp.append(fk_pos[:, :, b, None, :]
-                      + torch.einsum("btij,pj->btpi", fk_rot[:, :, b], loc))
-        hw = torch.cat(hp, dim=2)                                          # [B,T,2P,3]
-
-        # Into the object's frame. `obj_hull` normals already have the frame-0 reference
-        # rotation folded in (see `hull_planes_for`), so only the predicted relative
-        # rotation is needed here -- guidance never sees `obj_ref_rot` otherwise.
-        rel = transforms.rotation_6d_to_matrix(raw[..., R.OBJ_ROT6D])      # [B,T,3,3]
-        rl = torch.einsum("btji,btpj->btpi", rel, hw - raw[..., None, R.OBJ_TRANS])
-        n, d = obj_hull[..., :3].to(x0.device), obj_hull[..., 3].to(x0.device)
-        sd = (torch.einsum("btpi,bfi->btpf", rl, n) + d[:, None, None, :]).amax(-1)
-        # One-sided. `relu` gives zero gradient to any point already outside, so a hand
-        # resting on the surface is untouched and only the buried ones are pushed.
-        parts["pen"] = torch.relu(-sd).mean()
+    fk_pos, _ = fk(raw[..., R.ROOT_POS], root_quat, q)    # [B, T, 32, 3]
 
     sole_z = fk_pos[..., ANKLE_ROLL, 2] - SOLE_BELOW_ANKLE
     parts["floor"] = torch.minimum(sole_z, torch.zeros_like(sole_z)).abs().mean()
@@ -777,8 +746,7 @@ class G1CoarseNet(torch.nn.Module):
     def sample(self, shape, device, x_known=None, cond_mask=None, text_emb=None,
                guidance=1.0, replace_known=True, bps=None, obj_ref_rot6d=None,
                guide_ds=None, guide_scale=0.0,
-               guide_steps=10, guide_weights=None, guide_clip=1.0,
-               guide_hand_local=None, guide_obj_hull=None):
+               guide_steps=10, guide_weights=None, guide_clip=1.0):
         x = torch.randn(shape, device=device)
         mask = torch.ones(shape[0], shape[1], device=device)
         padding_mask = torch.cat([torch.ones(shape[0], 1, device=device), mask], dim=1)[:, None, :]
@@ -818,8 +786,6 @@ class G1CoarseNet(torch.nn.Module):
                     # useful and pulling on it distorts the whole trajectory; CHOIS gates
                     # its own guidance the same way (`i > 0 and i < 10`).
                     _, last = guidance_loss(x0, guide_ds, self.fk, x_known, cond_mask,
-                                            hand_local=guide_hand_local,
-                                            obj_hull=guide_obj_hull,
                                             **(guide_weights or {}))
                     # Per-term gradients, each normalised to unit norm before weighting.
                     #
@@ -831,7 +797,7 @@ class G1CoarseNet(torch.nn.Module):
                     # the object alone does nothing to the feet. Normalising each term
                     # separately makes `guide_scale` mean the same thing for all of them
                     # and makes the weights actually express priority.
-                    w = {"floor": 1.0, "way": 0.3, "static": 0.3, "pen": 0.0}
+                    w = {"floor": 1.0, "way": 0.3, "static": 0.3}
                     w.update({k[2:]: v for k, v in (guide_weights or {}).items()})
                     g = torch.zeros_like(x)
                     for name, term in last.items():
@@ -841,18 +807,23 @@ class G1CoarseNet(torch.nn.Module):
                                                  allow_unused=True)[0]
                         if gi is None:
                             continue
-                        # Per-ELEMENT rms, not the tensor's total norm. Dividing by
-                        # `gi.norm()` makes `g` unit-norm across all B*T*86 entries, so
-                        # each entry moves guide_scale/sqrt(numel) -- at B=16 that is
-                        # 0.0025*guide_scale, and the documented 0.02 moved the data by
-                        # 5e-5 per step in a [-1,1] space. The knob was dead for every
-                        # term, which is why a 20x sweep of it changed the object's anchor
-                        # jump by 0.2 cm. It was also batch-size dependent: the same value
-                        # meant something different at --num 4 and --num 16.
+                        # KNOWN DEAD, left as-is deliberately. `gi.norm()` is the L2 norm
+                        # over the whole [B,T,86] tensor, so each entry moves
+                        # guide_scale/sqrt(numel) -- 0.0025*guide_scale at B=16, i.e. the
+                        # documented 0.02 shifts normalised data by 5e-5 per step. It is
+                        # also batch-size dependent: the same value means different things
+                        # at --num 4 and --num 16. Measured: sweeping guide_scale 0.003 to
+                        # 0.1 with a working constraint term changed nothing until this
+                        # line was switched to a per-element rms, after which the same
+                        # sweep moved median hand-object penetration from -1.58 to +0.41 cm.
                         #
-                        # With rms, `guide_scale` is the typical per-entry step in
-                        # normalised units, so 0.01 means "1% of the data range per step".
-                        n = gi.pow(2).mean().sqrt()
+                        # Not fixed here because guidance is off by default (guide_scale
+                        # 0.0) and the one term built on the fix was reverted -- the
+                        # penetration guidance in 93ed158, which shaved median penetration
+                        # for free but never improved the deepest frames and was judged no
+                        # good on the renders. Anyone turning guidance on should switch
+                        # this to `gi.pow(2).mean().sqrt()` first, or the knob does nothing.
+                        n = gi.norm()
                         if n > 1e-12:
                             g = g - w[name] * gi / n
                     x0 = (x0 + guide_scale * g).detach()
