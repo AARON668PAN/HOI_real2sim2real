@@ -28,6 +28,63 @@ from manip.coarsenet.fk import NUM_JOINTS
 from manip.coarsenet.train_coarsenet import G1CoarseNet, build_cond_mask
 
 
+def hand_local_points(mjcf, n_per_hand=48, seed=0):
+    """Points on each hand, in its wrist_roll_link's own frame. [2, P, 3].
+
+    The hand geometry is baked into `*_wrist_roll_link` as unnamed mesh geoms, so they are
+    selected by BODY name -- filtering on the geom name matches nothing and silently
+    yields an empty set, which is a guidance term that quietly does nothing.
+    """
+    m = mujoco.MjModel.from_xml_path(mjcf)
+    rng = np.random.default_rng(seed)
+    out = []
+    for side in ("left", "right"):
+        pts = []
+        for g in range(m.ngeom):
+            bn = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, m.geom_bodyid[g]) or ""
+            if bn != f"{side}_wrist_roll_link" or m.geom_type[g] != mujoco.mjtGeom.mjGEOM_MESH:
+                continue
+            mid = m.geom_dataid[g]
+            a, k = m.mesh_vertadr[mid], m.mesh_vertnum[mid]
+            v = m.mesh_vert[a:a + k].astype(np.float64)
+            # geom frame -> body frame
+            q = m.geom_quat[g]
+            Rg = np.empty(9); mujoco.mju_quat2Mat(Rg, q)
+            pts.append(m.geom_pos[g] + v @ Rg.reshape(3, 3).T)
+        if not pts:
+            raise KeyError(f"no hand mesh on {side}_wrist_roll_link in {mjcf}")
+        pts = np.vstack(pts)
+        out.append(pts[rng.permutation(len(pts))[:n_per_hand]])
+    n = min(len(o) for o in out)
+    return torch.tensor(np.stack([o[:n] for o in out]), dtype=torch.float32)
+
+
+def hull_planes_for(ds, obj_names, obj_refs, max_faces=64):
+    """Convex-hull face planes per batch element, with the frame-0 reference rotation
+    folded into the normals. [B, max_faces, 4].
+
+    Folding `ref` in here is what lets the guidance term work from the predicted RELATIVE
+    object rotation alone: a hand point maps to the object frame as
+    `ref^T rel^T (p - t)`, so `n . (ref^T rel^T (p-t))` equals `(ref n) . (rel^T (p-t))`.
+
+    Padded rows are `n = 0, d = -1e6`. The signed distance is a max over faces, so a row
+    that always evaluates to -1e6 can never win it -- padding with a large POSITIVE
+    constant instead would make every point read as outside and disable the term.
+    """
+    from scipy.spatial import ConvexHull
+    B = len(obj_names)
+    out = np.zeros((B, max_faces, 4), dtype=np.float32)
+    out[:, :, 3] = -1e6
+    for i, (nm, ref) in enumerate(zip(obj_names, obj_refs)):
+        eq = ConvexHull(np.asarray(ds.obj_geo[nm]["kpts"], dtype=np.float64)).equations
+        if len(eq) > max_faces:                     # keep the largest-offset faces
+            eq = eq[np.argsort(eq[:, 3])[:max_faces]]
+        Rr = np.asarray(ref, dtype=np.float64)
+        out[i, :len(eq), :3] = eq[:, :3] @ Rr.T
+        out[i, :len(eq), 3] = eq[:, 3]
+    return torch.tensor(out)
+
+
 def diagnose(x, ds, model, tag, obj_ref=None):
     """x: [T, 339] denormalised representation."""
     out = R.decode(x, obj_ref)
@@ -94,6 +151,10 @@ def main():
                          "the guidance -- across 6 samples the spread swamps the effect.")
     ap.add_argument("--guide-w-way", type=float, default=0.3,
                     help="weight of the waypoint-attraction term; 0 disables it")
+    ap.add_argument("--guide-w-pen", type=float, default=0.0,
+                    help="push the hand mesh out of the object during the last "
+                         "--guide-steps denoising steps. One-sided, so a hand already "
+                         "outside is untouched. Needs --guide-scale > 0 to do anything.")
     ap.add_argument("--guide-w-static", type=float, default=0.3,
                     help="weight of the resting-object term; 0 disables it")
     ap.add_argument("--guide-clip", type=float, default=1.0,
@@ -165,6 +226,11 @@ def main():
         text_emb = (torch.stack([it["text_emb"] for it in items]).to(args.device)
                     if "text_emb" in items[0] else None)
         objects = [it["obj_name"] for it in items]
+        hand_local = obj_hull = None
+        if args.guide_w_pen > 0:
+            hand_local = hand_local_points(paths.MJCF).to(args.device)
+            obj_hull = hull_planes_for(ds, objects,
+                                       [it["obj_ref_rot"] for it in items]).to(args.device)
         # The caption and the valid length travel with the sample. Without them a sample
         # cannot be interrogated after the fact: "what did you ask for" needs the text,
         # and everything past `seq_len` is zero padding that quietly contaminates any
@@ -187,8 +253,10 @@ def main():
                          guide_ds=ds, guide_scale=args.guide_scale,
                          guide_steps=args.guide_steps,
                          guide_clip=args.guide_clip,
+                         guide_hand_local=hand_local, guide_obj_hull=obj_hull,
                          guide_weights={"w_way": args.guide_w_way,
-                                        "w_static": args.guide_w_static}).cpu()
+                                        "w_static": args.guide_w_static,
+                                        "w_pen": args.guide_w_pen}).cpu()
     else:
         x = model.sample((args.num, window, R.REPR_DIM), args.device).cpu()
     x = ds.denormalize(x)
