@@ -20,7 +20,19 @@ one definition and one implementation instead of being recomputed ad hoc per exp
                hand that is touching the box.
   hand_surface closest approach from the hand mesh's own vertices to the object's. This is
                what would collide, and it is the number to compare against the human's
-               fingertip distance.
+               fingertip distance. UNSIGNED -- it is a nearest-neighbour query against the
+               object's vertices, so a hand buried in the middle of a box still returns a
+               small positive number. It says "the hand is at the surface"; it cannot say
+               which side. Read `hand_pen` alongside it, always.
+  hand_pen     signed distance from the hand mesh to the object, negative inside. Computed
+               against the object's CONVEX HULL, which is exact for the boxes and cases
+               that carry most of this corpus and an under-estimate of penetration for a
+               concave object (a trashcan's interior reads as inside the hull). It exists
+               because `hand_surface` read 0.06 cm on trajectories whose hands sat a
+               median 1.8 cm INSIDE the box, and nothing in the loss or the metrics
+               noticed -- ground truth itself penetrates on 43.7% of frames, because
+               retargeting maps L_Wrist onto a frame 17.5 cm short of the fingertips and
+               then puts that frame where the human's wrist was.
 
     python scripts/traj_metrics.py --npz a.npz --object largebox
     python scripts/traj_metrics.py --npz before.npz --npz after.npz --object largebox --json
@@ -104,8 +116,18 @@ def measure(npz, mjcf):
     # body's pose, so stacking their local vertices gives a cloud that is fixed for the
     # whole sequence -- only the hand has to be transformed into it per frame.
     obj_tree = cKDTree(np.vstack([v for _, v in obj_geoms])) if obj_geoms else None
+    # Face planes of the object's convex hull, in the object's own frame -- see `hand_pen`.
+    # Wrapped: ConvexHull raises on a degenerate or tiny point set, and a missing signed
+    # metric is better than a metrics call that dies on one odd object.
+    obj_hull = None
+    if obj_geoms:
+        try:
+            from scipy.spatial import ConvexHull
+            obj_hull = ConvexHull(np.vstack([v for _, v in obj_geoms])).equations
+        except Exception:
+            obj_hull = None
 
-    sole_z, mesh_z, lift, gaps, surf = [], [], [], [], []
+    sole_z, mesh_z, lift, gaps, surf, pen = [], [], [], [], [], []
     prev_xy, slide = None, 0.0
     ankles = []
     for t in range(len(qpos)):
@@ -140,7 +162,11 @@ def measure(npz, mjcf):
             if hand_meshes:
                 hv = np.vstack([data.geom_xpos[g] + v @ data.geom_xmat[g].reshape(3, 3).T
                                 for g, v in hand_meshes])
-                surf.append(float(obj_tree.query((hv - p_obj) @ R_obj, k=1)[0].min()))
+                hl = (hv - p_obj) @ R_obj
+                surf.append(float(obj_tree.query(hl, k=1)[0].min()))
+                if obj_hull is not None:
+                    # Signed, against the hull: positive outside every face, negative in.
+                    pen.append(float((hl @ obj_hull[:, :3].T + obj_hull[:, 3]).max(1).min()))
         ankles.append([qpos[t, a] for a in ankle_qadr])
 
     ankles = np.asarray(ankles)
@@ -159,6 +185,9 @@ def measure(npz, mjcf):
         "hand_gap_med_cm": round(float(np.median(gaps)) * 100, 2) if gaps else None,
         "hand_surface_min_cm": round(float(np.min(surf)) * 100, 2) if surf else None,
         "hand_surface_med_cm": round(float(np.median(surf)) * 100, 2) if surf else None,
+        "hand_pen_min_cm": round(float(np.min(pen)) * 100, 2) if pen else None,
+        "hand_pen_med_cm": round(float(np.median(pen)) * 100, 2) if pen else None,
+        "hand_pen_frac": round(float(np.mean([p < 0 for p in pen])), 3) if pen else None,
     }
 
 
