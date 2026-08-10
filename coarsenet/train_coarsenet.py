@@ -69,11 +69,29 @@ FPS = 30.0
 # anchor addresses a failure that is not currently happening.
 
 
-def build_cond_mask(x, valid, waypoint_every=30, static=None):
+def build_cond_mask(x, valid, waypoint_every=30, static=None, full_object=False):
     """Which entries of the representation are *given*. CHOIS's convention: 0 = given,
     1 = to be generated, and the condition itself is `x * (1 - cond_mask)`.
 
-    Given here:
+    With `full_object` the object's pose [0:9] is given on EVERY valid frame and the
+    model predicts the robot alone. That is a different problem from CHOIS's, and it is
+    the right one when the object trajectory is an input rather than something to invent
+    -- a planner or a demonstration supplies it, and what is wanted back is a robot that
+    walks to it and grips it. Three things follow, none of them small:
+
+      * `obj_pts` becomes supervision of a channel that inference overwrites at every
+        denoising step. It was 16.6% of the objective. Drop it.
+      * The diffusion L1 stops scoring the 9 object channels (another 3.5%), so a fifth
+        of the objective is freed for the robot. That is a larger reallocation than any
+        weight on the terms that remain.
+      * The seam disappears. Hard replacement at sparse anchors teleports the object --
+        measured on v8, 4.7 cm median and up to 21 cm in a single frame at 30 fps, which
+        is the flicker visible in the renders. Given every frame, there is no seam to
+        paper over.
+
+    `waypoint_every` and `static` are ignored when `full_object` is set.
+
+    Otherwise, given:
       * frame 0, object pose [0:9] --- the initial state
       * every `waypoint_every`-th frame, object pose [0:9] --- the waypoints
       * the last valid frame, object pose [0:9] --- the final target
@@ -113,6 +131,14 @@ def build_cond_mask(x, valid, waypoint_every=30, static=None):
     ar = torch.arange(T, device=x.device)
 
     goal = slice(R.OBJ_TRANS.start, R.OBJ_ROT6D.stop)  # [0:9], translation + rot6d
+
+    if full_object:
+        # Padded frames stay masked. Conditioning on one would teach the model that the
+        # object goes to the origin whenever a clip runs out -- the same trap the
+        # waypoint path guards against, and it does not go away here.
+        m[..., goal] = torch.where(valid.bool()[..., None],
+                                   torch.zeros_like(m[..., goal]), m[..., goal])
+        return m
 
     wp = torch.zeros(bs, T, dtype=torch.bool, device=x.device)
     wp[:, ar[waypoint_every - 1::waypoint_every]] = True
@@ -357,8 +383,27 @@ class G1CoarseNet(torch.nn.Module):
         x0 = self.denoise_fn(x_noisy, t, cond, language_embedding=lang,
                              padding_mask=padding_mask)
 
+        # Score only what the model is actually asked to generate. CHOIS scores every
+        # channel including the given ones, which is harmless while the given set is a
+        # handful of anchor frames -- and pure waste once the whole object trajectory is
+        # handed over, because inference overwrites those 9 channels at every denoising
+        # step. Measured on v8's objective they were 3.5% of the total.
+        #
+        # `w` becomes [B,T,D] rather than [B,T,1], so `w.sum()` now counts scored ENTRIES
+        # and the trailing `/ d_feats` that turned an entry-sum into an entry-mean has to
+        # go with it. Leaving it in divides the diffusion term by 86 a second time and
+        # silently drops it to ~1% of the objective.
+        # Gated on `full_object` rather than applied unconditionally: under the waypoint
+        # mask the given set is five frames of nine channels, 0.4% of the tensor, and
+        # changing it would move the v7/v8 baselines this run is measured against for no
+        # gain.
         w = mask[:, :, None]
-        loss = (F.l1_loss(x0, x_start, reduction="none") * w).sum() / w.sum().clamp_min(1) / x_start.shape[-1]
+        if cond_mask is not None and weights.get("full_object"):
+            w = w * cond_mask
+            loss = (F.l1_loss(x0, x_start, reduction="none") * w).sum() / w.sum().clamp_min(1)
+        else:
+            loss = (F.l1_loss(x0, x_start, reduction="none") * w).sum() \
+                / w.sum().clamp_min(1) / x_start.shape[-1]
 
         parts = {"diffusion": loss.detach()}
         for k, v in self.aux_losses(x0, x_start, mask, ds, obj_kpts, weights,
@@ -532,7 +577,19 @@ class G1CoarseNet(torch.nn.Module):
                 # Detaching the object leaves only one direction open: put the hand where
                 # the object is. Absolute object placement then belongs entirely to
                 # `obj_pts` and the diffusion L1, which is where it was already supervised.
-                pk_h = pk.detach() if w.get("in_hand_detach_object") else pk
+                # Under `full_object` the whole argument above is moot and the term gets
+                # simpler than any of its variants: the object is an input, so there is
+                # no "which of the two may this term move" to decide -- only the hand can
+                # move. Use the GIVEN points on both sides.
+                #
+                # This is not optional there. Once the diffusion L1 stops scoring the
+                # object channels the model's `pk` has no supervision at all, and feeding
+                # an unsupervised channel into a geometric loss would train the hand to
+                # chase noise.
+                if w.get("full_object"):
+                    pk_h = gk
+                else:
+                    pk_h = pk.detach() if w.get("in_hand_detach_object") else pk
                 ph = self._in_wrist(pk_h, fk_pos, fk_rot)
                 gh = self._in_wrist(gk, gt_pos, gt_rot)
                 # Ground truth's own contact labels, not the predicted ones: the target is
@@ -664,7 +721,9 @@ class G1CoarseNet(torch.nn.Module):
             # Conditioned exactly as training is, minus the text dropout: an evaluation
             # that quietly ran unconditional would be measuring a different model.
             st = batch["static"].to(device) if "static" in batch else None
-            cm = (build_cond_mask(x, m, waypoint_every, st) if self.conditional else None)
+            cm = (build_cond_mask(x, m, waypoint_every, st,
+                                  (weights or {}).get("full_object", False))
+                  if self.conditional else None)
             te = batch["text_emb"].to(device) if "text_emb" in batch else None
             bp = batch["bps"].to(device) if "bps" in batch else None
             kp = batch["obj_kpts"].to(device) if "obj_kpts" in batch else None
@@ -814,6 +873,14 @@ def main():
     ap.add_argument("--use-bps", action="store_true",
                     help="feed the object's BPS shape descriptor into the condition "
                          "channels. Needs a dataset preprocessed with object_geo.p.")
+    ap.add_argument("--full-object", action="store_true",
+                    help="give the object's pose on every valid frame and predict the "
+                         "robot alone, instead of conditioning on sparse waypoints. Use "
+                         "when the object trajectory is an input -- a planner or a "
+                         "demonstration supplies it -- rather than something to invent. "
+                         "Frees the fifth of the objective that was supervising channels "
+                         "inference overwrites, and removes the anchor seam that shows up "
+                         "as the object flickering. Implies --loss-w-obj-pts 0.")
     ap.add_argument("--object-static", action="store_true",
                     help="give the object's position on frames where neither hand touches "
                          "it and it is not moving, instead of generating them "
@@ -908,12 +975,23 @@ def main():
                    w_obj_pts_in_hand=args.loss_w_obj_pts_in_hand,
                    in_hand_self_gate=args.in_hand_self_gate,
                    feet_gt_gate=args.feet_gt_gate,
-                   in_hand_detach_object=args.in_hand_detach_object)
+                   in_hand_detach_object=args.in_hand_detach_object,
+                   full_object=args.full_object)
     bps_dim = ds.bps_dim if (args.use_bps and ds.has_geo) else 0
     if args.use_bps and not ds.has_geo:
         raise SystemExit(
             f"--use-bps but {args.data_folder} has no object_geo.p. Re-run "
             "preprocess_omomo.py to build the shape descriptors.")
+    if args.full_object and args.loss_w_obj_pts > 0:
+        raise SystemExit(
+            "--full-object with --loss-w-obj-pts > 0. That term compares the predicted "
+            "object keypoints against ground truth's, and under --full-object the object "
+            "is handed to the model on every frame and overwritten at every denoising "
+            "step -- so the term supervises a channel nothing reads. Pass 0.")
+    if args.full_object and args.object_static:
+        raise SystemExit(
+            "--full-object already gives the object's pose on every frame; "
+            "--object-static is a subset of that and would do nothing.")
     if args.object_static and not ds.has_static:
         raise SystemExit(
             f"--object-static but {args.data_folder} records have no `static` field. "
@@ -949,7 +1027,8 @@ def main():
         mask = batch["mask"].to(args.device)
         static = batch["static"].to(args.device) if (
             "static" in batch and args.object_static) else None
-        cond_mask = (build_cond_mask(x, mask, args.waypoint_every, static)
+        cond_mask = (build_cond_mask(x, mask, args.waypoint_every, static,
+                                     args.full_object)
                      if args.conditional else None)
         text_emb = batch["text_emb"].to(args.device) if "text_emb" in batch else None
         bps = batch["bps"].to(args.device) if ("bps" in batch and args.use_bps) else None

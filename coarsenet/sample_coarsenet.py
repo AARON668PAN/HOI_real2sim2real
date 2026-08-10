@@ -118,6 +118,11 @@ def main():
         raise SystemExit(f"checkpoint was trained with --use-bps but {args.data_folder} "
                          "has no object_geo.p")
     static_on = bool(ckpt["args"].get("object_static", False))
+    # Read from the checkpoint, not from a flag here. The conditioning a model was trained
+    # under is a property of the model; asking the caller to remember it is how you sample
+    # a waypoint-trained checkpoint under a full-object mask and get a quiet wrong answer.
+    # Checkpoints from before the flag existed have no key and default to False.
+    full_object = bool(ckpt["args"].get("full_object", False))
 
     model = G1CoarseNet(max_timesteps=window + 1, conditional=conditional,
                         bps_dim=bps_dim)
@@ -151,7 +156,8 @@ def main():
         valid = torch.stack([it["mask"] for it in items]).to(args.device)
         st = (torch.stack([it["static"] for it in items]).to(args.device)
               if (static_on and "static" in items[0]) else None)
-        cond_mask = build_cond_mask(x_known, valid, args.waypoint_every, st)
+        cond_mask = build_cond_mask(x_known, valid, args.waypoint_every, st,
+                                    full_object)
         bps = (torch.stack([it["bps"] for it in items]).to(args.device)
                if bps_dim else None)
         obj_ref = torch.stack([it["obj_ref_rot"] for it in items]).to(args.device)
