@@ -159,6 +159,13 @@ def main():
         text_emb = (torch.stack([it["text_emb"] for it in items]).to(args.device)
                     if "text_emb" in items[0] else None)
         objects = [it["obj_name"] for it in items]
+        # The caption and the valid length travel with the sample. Without them a sample
+        # cannot be interrogated after the fact: "what did you ask for" needs the text,
+        # and everything past `seq_len` is zero padding that quietly contaminates any
+        # whole-clip statistic computed over the full window.
+        texts = [it.get("text", "") for it in items]
+        lens = [int(it["seq_len"]) for it in items]
+        names = [it["seq_name"] for it in items]
         # The clip each sample's 27 conditioning numbers were taken from. Written next to
         # the sample so the two can be rendered together: comparing a generated motion
         # against *some* real clip says little, against the one that supplied its own
@@ -192,6 +199,7 @@ def main():
         np.savez(p, qpos=out["qpos"].numpy().astype(np.float32), fps=np.float32(args.fps),
                  contact=out["contact"].numpy().astype(np.float32),
                  feet_contact=out["feet_contact"].numpy().astype(np.float32),
+                 text=texts[i], seq_name=names[i], seq_len=np.int32(lens[i]),
                  **({"object": objects[i]} if objects else {}))
         print(f"  -> {p}")
         if reference is not None:
@@ -200,7 +208,8 @@ def main():
             np.savez(g, qpos=gt_out["qpos"].numpy().astype(np.float32),
                      contact=gt_out["contact"].numpy().astype(np.float32),
                      feet_contact=gt_out["feet_contact"].numpy().astype(np.float32),
-                     fps=np.float32(args.fps), object=objects[i])
+                     fps=np.float32(args.fps), object=objects[i],
+                     text=texts[i], seq_name=names[i], seq_len=np.int32(lens[i]))
             print(f"  -> {g}   (the clip its conditioning came from)")
 
     obj0 = objects[0] if objects else "largebox  # arbitrary: unconditional, no identity"
