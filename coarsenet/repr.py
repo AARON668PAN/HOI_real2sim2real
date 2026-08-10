@@ -44,8 +44,39 @@ import pytorch3d.transforms as transforms
 import torch
 
 from manip.coarsenet.fk import NUM_JOINTS, BODY_NAMES
+from manip.coarsenet.robots import SPEC
 
 NUM_BODIES = len(BODY_NAMES)  # 32; the count FK returns, not the count stored here
+
+# Centre of each joint's legal interval, radians. See `fold_to_joint_range`.
+_RANGE_DEG = SPEC.get("joint_range_deg")
+if _RANGE_DEG is not None and len(_RANGE_DEG) != NUM_JOINTS:
+    raise ValueError(f"joint_range_deg has {len(_RANGE_DEG)} entries, need {NUM_JOINTS}")
+_JOINT_CENTRE = (
+    None if _RANGE_DEG is None
+    else torch.deg2rad(torch.tensor([(lo + hi) / 2.0 for lo, hi in _RANGE_DEG]))
+)
+
+
+def fold_to_joint_range(q):
+    """Shift each joint angle by a multiple of 2*pi into its own legal interval.
+
+    `atan2` recovers an angle in (-pi, pi], which is the wrong branch for the four
+    HU_D04 shoulder joints whose limits cross that boundary (see `robots.py`). A true
+    185 deg comes back as -175 and reads as 180 deg outside its own lower bound --
+    the pose is identical, the number is not, and anything that checks limits or
+    computes a limit penalty sees a violation that is not there.
+
+    Every range is narrower than 360 deg, so at most one representative `q + 2*pi*k`
+    can be legal and it is the one nearest the range's centre. For a joint whose range
+    already fits inside (-pi, pi] -- 27 of HU_D04's 31, and all of the G1's -- k comes
+    out 0 and this is a no-op. `round` contributes no gradient, so the shift is treated
+    as the constant it is.
+    """
+    if _JOINT_CENTRE is None:
+        return q
+    c = _JOINT_CENTRE.to(device=q.device, dtype=q.dtype)
+    return q + 2 * np.pi * torch.round((c - q) / (2 * np.pi))
 
 OBJ_TRANS = slice(0, 3)
 OBJ_ROT6D = slice(3, 9)
@@ -144,9 +175,11 @@ def encode(qpos, fk, contact=None, feet=None):
 def decode(x, obj_ref_rot=None):
     """VLK representation -> its parts, plus a reconstructed `qpos`.
 
-    The joint angles come back through `atan2(sin, cos)`, so they land in (-pi, pi].
-    That is the range the G1's joints live in anyway, but note it is a projection:
-    a generated (sin, cos) pair that isn't on the unit circle gets snapped onto it.
+    The joint angles come back through `atan2(sin, cos)` and are then folded into each
+    joint's own legal interval by `fold_to_joint_range` -- (-pi, pi] is the range the
+    G1's joints live in but not HU_D04's, four of whose shoulder limits cross it. Note
+    it is still a projection: a generated (sin, cos) pair that isn't on the unit circle
+    gets snapped onto it.
 
     The reconstructed qpos uses the generated root pose from `p`/`R` --- for a
     self-consistent sample it agrees with FK of the joint angles, and how far off it
@@ -155,7 +188,7 @@ def decode(x, obj_ref_rot=None):
     T = x.shape[0]
     root_pos = x[:, ROOT_POS]
     root_rot = transforms.rotation_6d_to_matrix(x[:, ROOT_ROT6D])
-    q = torch.atan2(x[:, JOINT_SIN], x[:, JOINT_COS])
+    q = fold_to_joint_range(torch.atan2(x[:, JOINT_SIN], x[:, JOINT_COS]))
     obj_trans = x[:, OBJ_TRANS]
     obj_rot = transforms.rotation_6d_to_matrix(x[:, OBJ_ROT6D])
     if obj_ref_rot is not None:

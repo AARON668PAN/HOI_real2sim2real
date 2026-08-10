@@ -67,8 +67,25 @@ def build_cond_mask(x, valid, waypoint_every=30, static=None):
 
     Given here:
       * frame 0, object pose [0:9] --- the initial state
-      * every `waypoint_every`-th frame, object translation [0:3] --- the waypoints
+      * every `waypoint_every`-th frame, object pose [0:9] --- the waypoints
       * the last valid frame, object pose [0:9] --- the final target
+
+    The waypoints carry ORIENTATION as well as position, which CHOIS's do not and which
+    v7 did not. Measured on v7's 16 test samples, object orientation is the one channel
+    the model contributes nothing to: on the frames where it is not given, the sampled
+    object is a mean 35.8 deg off ground truth, which is WORSE than slerping the two
+    endpoints it was already given (29.9 deg) and only a little better than holding the
+    initial orientation fixed (48.9 deg). It cannot be learnt from position alone --
+    ground truth turns a mean 61 deg between consecutive anchors and up to 175 -- and on
+    frames where orientation IS given the error is 0.0 deg, so conditioning is honoured
+    exactly. Slerping through waypoints with the true orientation scores 10.1 deg, which
+    is what this change buys, and it buys it without the model's help.
+
+    Worth being precise about what was wrong: the generated interaction is internally
+    consistent -- hand-to-object surface distance is a median 0.08 cm against ground
+    truth's 0.34 -- so the model puts its hands on the object it invented. What it
+    cannot do is put that object in the pose you asked for. This is a controllability
+    fix, not a quality fix.
 
     The two changes the plan asks for against CHOIS are both free in this representation
     rather than being work:
@@ -87,14 +104,13 @@ def build_cond_mask(x, valid, waypoint_every=30, static=None):
     bs, T, _ = x.shape
     ar = torch.arange(T, device=x.device)
 
+    goal = slice(R.OBJ_TRANS.start, R.OBJ_ROT6D.stop)  # [0:9], translation + rot6d
+
     wp = torch.zeros(bs, T, dtype=torch.bool, device=x.device)
     wp[:, ar[waypoint_every - 1::waypoint_every]] = True
     wp &= valid.bool()
-    m[..., R.OBJ_TRANS] = torch.where(
-        wp[..., None], torch.zeros_like(m[..., R.OBJ_TRANS]), m[..., R.OBJ_TRANS]
-    )
+    m[..., goal] = torch.where(wp[..., None], torch.zeros_like(m[..., goal]), m[..., goal])
 
-    goal = slice(R.OBJ_TRANS.start, R.OBJ_ROT6D.stop)  # [0:9], translation + rot6d
     m[:, 0, goal] = 0
     last = (valid.sum(dim=1).long() - 1).clamp_min(0)
     m[torch.arange(bs, device=x.device), last, goal] = 0

@@ -54,6 +54,9 @@ G1 = {
     "hand_names": ["left_rubber_hand_link", "right_rubber_hand_link"],
     # Surface points for the contact test come off the hand meshes themselves.
     "hand_points": {"kind": "mesh", "files": ["left_rubber_hand.obj", "right_rubber_hand.obj"]},
+    # Every G1 limit fits inside (-180, 180], which is why the original port could decode
+    # joint angles with a bare `atan2` and never notice. See HU_D04's entry.
+    "joint_range_deg": None,
 }
 
 HU_D04 = {
@@ -116,6 +119,35 @@ HU_D04 = {
     # fingers the wrong way. Replace all of this with {"kind": "mesh"} once the matching
     # hand meshes arrive.
     "hand_points": {"kind": "sphere", "radius": 0.10},
+    # Joint limits in degrees, same order as `joint_names`. Here so that `repr.decode`
+    # can put a decoded angle back into its own legal interval: `atan2` returns
+    # (-180, 180], but four of this robot's shoulder limits reach past that boundary --
+    #
+    #     left_shoulder_roll  [  -4.98,  185.01]      right_shoulder_roll [-185.01,   4.98]
+    #     left_shoulder_yaw   [-194.98,   90.01]      right_shoulder_yaw  [ -90.01, 194.98]
+    #
+    # -- and the retargeted data really does go there (max 180.7 deg), so a true 185 deg
+    # comes back as -175 and lands 180 deg outside its own lower bound.
+    #
+    # Kept as literal data rather than read from the MJCF because `manip/coarsenet` is a
+    # symlink locally and a real directory on the server (rsync -L), so any relative walk
+    # to `holosoma/.../models/` is correct on exactly one of the two machines.
+    #
+    #     python -c "import mujoco,numpy as np; m=mujoco.MjModel.from_xml_path(
+    #       'holosoma/src/holosoma_retargeting/holosoma_retargeting/models/hu_d04/hu_d04_31dof.xml')
+    #       ; [print(np.degrees(m.jnt_range[j])) for j in range(1, m.njnt)]"
+    "joint_range_deg": [
+        (-150.00, 150.00), (-50.00, 119.98), (-150.00, 150.00),     # left hip
+        (-4.98, 147.99), (-57.98, 35.01), (-24.98, 24.98),          # left knee, ankle
+        (-150.00, 150.00), (-119.98, 50.00), (-150.00, 150.00),     # right hip
+        (-4.98, 147.99), (-57.98, 35.01), (-24.98, 24.98),          # right knee, ankle
+        (-150.00, 150.00), (-30.02, 30.02), (-30.02, 44.98),        # waist
+        (-44.98, 44.98), (-30.02, 44.98),                           # head
+        (-159.97, 159.97), (-4.98, 185.01), (-194.98, 90.01),       # left shoulder
+        (-139.97, 90.01), (-134.99, 44.98), (-90.01, 90.01), (-90.01, 90.01),
+        (-159.97, 159.97), (-185.01, 4.98), (-90.01, 194.98),       # right shoulder
+        (-139.97, 90.01), (-44.98, 134.99), (-90.01, 90.01), (-90.01, 90.01),
+    ],
 }
 
 ROBOTS = {"g1": G1, "hu_d04": HU_D04}
