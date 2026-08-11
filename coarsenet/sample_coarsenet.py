@@ -98,6 +98,11 @@ def main():
                     help="weight of the resting-object term; 0 disables it")
     ap.add_argument("--guide-clip", type=float, default=1.0,
                     help="clip the constraint gradient to this norm before scaling")
+    ap.add_argument("--start-from", default="gt", choices=("gt", "upright", "none"),
+                    help="for a checkpoint trained with --start-pose: `gt` replays the "
+                         "reference clip's own opening pose, `upright` substitutes a "
+                         "standing one (all joints zero, pelvis 0.90 m), `none` leaves "
+                         "frame 0 to the model as before.")
     ap.add_argument("--hands", default="auto",
                     choices=("auto", "one", "two", "gt"),
                     help="which hands to use, for a checkpoint trained with --hand-mode. "
@@ -135,6 +140,7 @@ def main():
     # Checkpoints from before the flag existed have no key and default to False.
     full_object = bool(ckpt["args"].get("full_object", False))
     hand_mode_dim = 2 if ckpt["args"].get("hand_mode", False) else 0
+    start_pose = bool(ckpt["args"].get("start_pose", False))
 
     model = G1CoarseNet(max_timesteps=window + 1, conditional=conditional,
                         bps_dim=bps_dim, hand_mode_dim=hand_mode_dim)
@@ -169,13 +175,27 @@ def main():
         st = (torch.stack([it["static"] for it in items]).to(args.device)
               if (static_on and "static" in items[0]) else None)
         cond_mask = build_cond_mask(x_known, valid, args.waypoint_every, st,
-                                    full_object)
+                                    full_object,
+                                    start_pose and args.start_from != 'none')
         bps = (torch.stack([it["bps"] for it in items]).to(args.device)
                if bps_dim else None)
         obj_ref = torch.stack([it["obj_ref_rot"] for it in items]).to(args.device)
         obj_ref6 = torch.stack([it["obj_ref_rot6d"] for it in items]).to(args.device)
         text_emb = (torch.stack([it["text_emb"] for it in items]).to(args.device)
                     if "text_emb" in items[0] else None)
+        if start_pose and args.start_from == "upright":
+            # Substitute a standing pose into frame 0 before it becomes the condition.
+            # Note this is an extrapolation even for a start-pose checkpoint: training
+            # always handed it the clip's own opening pose, and those sit at knees ~24
+            # deg, not zero.
+            import pytorch3d.transforms as _tf
+            up = ds.denormalize(x_known.cpu())
+            up[:, 0, R.ROOT_POS] = torch.tensor([0.0, 0.0, 0.90])
+            up[:, 0, R.ROOT_ROT6D] = _tf.matrix_to_rotation_6d(torch.eye(3)[None])[0]
+            up[:, 0, R.JOINT_SIN] = 0.0
+            up[:, 0, R.JOINT_COS] = 1.0
+            x_known = ds.normalize(up).to(args.device)
+
         objects = [it["obj_name"] for it in items]
         hm = None
         if hand_mode_dim:

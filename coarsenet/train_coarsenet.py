@@ -70,7 +70,8 @@ FPS = 30.0
 # anchor addresses a failure that is not currently happening.
 
 
-def build_cond_mask(x, valid, waypoint_every=30, static=None, full_object=False):
+def build_cond_mask(x, valid, waypoint_every=30, static=None, full_object=False,
+                    start_pose=False, start_pose_drop=0.0):
     """Which entries of the representation are *given*. CHOIS's convention: 0 = given,
     1 = to be generated, and the condition itself is `x * (1 - cond_mask)`.
 
@@ -130,6 +131,21 @@ def build_cond_mask(x, valid, waypoint_every=30, static=None, full_object=False)
     m = torch.ones_like(x)
     bs, T, _ = x.shape
     ar = torch.arange(T, device=x.device)
+
+    if start_pose:
+        # Frame 0's robot pose -- root and joints, not the contact labels -- given rather
+        # than generated, so a task can specify what the robot is standing in when the
+        # clip opens. Forcing this at sampling time on a model trained without it does
+        # NOT work: measured, the pose obeys but frames 0 and 1 differ by 46-61 degrees,
+        # because nothing ever taught the network that those channels arrive filled in.
+        # Same seam the object's sparse anchors used to produce, same fix -- put it in
+        # training.
+        #
+        # Dropped per sample, like the text and the hand switch, so one checkpoint serves
+        # both "start from this pose" and "you decide".
+        sp = slice(R.ROOT_POS.start, R.JOINT_COS.stop)
+        keep = (torch.rand(bs, device=x.device) >= start_pose_drop).float()[:, None]
+        m[:, 0, sp] = m[:, 0, sp] * (1.0 - keep)
 
     goal = slice(R.OBJ_TRANS.start, R.OBJ_ROT6D.stop)  # [0:9], translation + rot6d
 
@@ -836,7 +852,8 @@ class G1CoarseNet(torch.nn.Module):
             # that quietly ran unconditional would be measuring a different model.
             st = batch["static"].to(device) if "static" in batch else None
             cm = (build_cond_mask(x, m, waypoint_every, st,
-                                  (weights or {}).get("full_object", False))
+                                  (weights or {}).get("full_object", False),
+                                  (weights or {}).get("start_pose", False))
                   if self.conditional else None)
             te = batch["text_emb"].to(device) if "text_emb" in batch else None
             bp = batch["bps"].to(device) if "bps" in batch else None
@@ -1040,6 +1057,14 @@ def main():
                          "convex hull. Ceiling is the data: ground truth is inside on "
                          "34.3%% of frames, so this can stop the model adding penetration "
                          "(62.7%%), not remove the demonstrations'.")
+    ap.add_argument("--start-pose", action="store_true",
+                    help="give frame 0's robot pose (root + joints) instead of generating "
+                         "it, so a task can say what the robot is standing in. Must be "
+                         "trained in -- imposing it only at sampling makes frames 0 and 1 "
+                         "differ by 46-61 degrees.")
+    ap.add_argument("--start-pose-drop", type=float, default=0.2,
+                    help="fraction of samples trained without the start pose, so one "
+                         "checkpoint serves both modes")
     ap.add_argument("--loss-w-hands", type=float, default=0.0,
                     help="tie the which-hands switch to the actual hand geometry: with "
                          "the switch on one-handed the far hand must stay 10 cm clear, "
@@ -1151,6 +1176,7 @@ def main():
                    feet_gt_gate=args.feet_gt_gate,
                    in_hand_detach_object=args.in_hand_detach_object,
                    full_object=args.full_object,
+                   start_pose=args.start_pose,
                    w_pen=args.loss_w_pen,
                    w_hands=args.loss_w_hands,
                    hand_mode=args.hand_mode)
@@ -1206,7 +1232,8 @@ def main():
         static = batch["static"].to(args.device) if (
             "static" in batch and args.object_static) else None
         cond_mask = (build_cond_mask(x, mask, args.waypoint_every, static,
-                                     args.full_object)
+                                     args.full_object, args.start_pose,
+                                     args.start_pose_drop)
                      if args.conditional else None)
         text_emb = batch["text_emb"].to(args.device) if "text_emb" in batch else None
         bps = batch["bps"].to(args.device) if ("bps" in batch and args.use_bps) else None
