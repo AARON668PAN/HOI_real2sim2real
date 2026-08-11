@@ -460,7 +460,22 @@ class G1CoarseNet(torch.nn.Module):
         # gain.
         w = mask[:, :, None]
         if cond_mask is not None and weights.get("full_object"):
-            w = w * cond_mask
+            # Only the OBJECT's channels come out. Masking every given entry is what broke
+            # v13: with `--start-pose` the robot's frame-0 channels are given on 80% of
+            # samples and dropped on 20%, so excluding them from the loss left the model
+            # scored on producing them one time in five. It stopped being able to. Sampled
+            # with the pose not given, its frame-0 knee came out at 187 degrees against a
+            # limit of 148, and with the pose given the seam moved to frame 1 and read 187
+            # degrees there instead. Training said the same thing first -- diffusion,
+            # pose_p and pose_r all 4x worse than v9d while `feet` and `obj_pts_in_hand`,
+            # which are velocity- and object-relative, were unchanged.
+            #
+            # The object is different in kind: it is given on every frame of every sample,
+            # so nothing is ever asked to produce it and dropping it from the loss frees
+            # capacity rather than starving a skill.
+            w = w.repeat(1, 1, x_start.shape[-1]).clone()
+            og = slice(R.OBJ_TRANS.start, R.OBJ_ROT6D.stop)
+            w[..., og] = w[..., og] * cond_mask[..., og]
             loss = (F.l1_loss(x0, x_start, reduction="none") * w).sum() / w.sum().clamp_min(1)
         else:
             loss = (F.l1_loss(x0, x_start, reduction="none") * w).sum() \
