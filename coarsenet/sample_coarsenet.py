@@ -105,6 +105,10 @@ def main():
                          "dropped fraction, so it decides for itself. `gt` replays the "
                          "reference clip's own setting -- the control for measuring "
                          "whether the switch is obeyed at all.")
+    ap.add_argument("--hand-guidance", type=float, default=1.0,
+                    help="classifier-free guidance on the which-hands switch. 1.0 is off; "
+                         "above that amplifies the gap between the switch set and the "
+                         "switch zeroed. Costs one extra denoiser forward per step.")
     ap.add_argument("--guidance", type=float, default=1.0,
                     help="classifier-free guidance scale; 1.0 disables it")
     args = ap.parse_args()
@@ -207,7 +211,7 @@ def main():
                          guide_ds=ds, guide_scale=args.guide_scale,
                          guide_steps=args.guide_steps,
                          guide_clip=args.guide_clip,
-                         hand_mode=hm,
+                         hand_mode=hm, hand_guidance=args.hand_guidance,
                          guide_weights={"w_way": args.guide_w_way,
                                         "w_static": args.guide_w_static}).cpu()
     else:

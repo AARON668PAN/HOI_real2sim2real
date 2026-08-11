@@ -839,7 +839,7 @@ class G1CoarseNet(torch.nn.Module):
                guidance=1.0, replace_known=True, bps=None, obj_ref_rot6d=None,
                guide_ds=None, guide_scale=0.0,
                guide_steps=10, guide_weights=None, guide_clip=1.0,
-               hand_mode=None):
+               hand_mode=None, hand_guidance=1.0):
         x = torch.randn(shape, device=device)
         mask = torch.ones(shape[0], shape[1], device=device)
         padding_mask = torch.cat([torch.ones(shape[0], 1, device=device), mask], dim=1)[:, None, :]
@@ -854,6 +854,14 @@ class G1CoarseNet(torch.nn.Module):
         cond = self._add_bps(cond, bps)
         cond = self._add_obj_ref(cond, obj_ref_rot6d)
         cond = self._add_hand_mode(cond, hand_mode)
+        # The unconditional branch for the switch: the same condition with the three
+        # hand-mode channels zeroed, which is exactly what 20% of training samples saw.
+        # Built once outside the loop -- it does not change with t.
+        cond_nh = None
+        if hand_guidance != 1.0 and self.hand_mode_dim and hand_mode is not None:
+            cond_nh = self._add_hand_mode(
+                cond[..., :cond.shape[-1] - self.hand_mode_dim],
+                torch.zeros_like(hand_mode))
         lang = (self.clip_encoder(text_emb)
                 if self.clip_encoder is not None and text_emb is not None else None)
 
@@ -873,6 +881,14 @@ class G1CoarseNet(torch.nn.Module):
                     x0_uncond = self.denoise_fn(x, t, cond, language_embedding=None,
                                                 padding_mask=padding_mask)
                     x0 = x0_uncond + guidance * (x0 - x0_uncond)
+                if cond_nh is not None:
+                    # Classifier-free guidance on the which-hands switch. Costs one extra
+                    # forward per step, so roughly 2x sampling; nothing at training time,
+                    # because the dropout that makes the unconditional branch exist was
+                    # already there for `--hands auto`.
+                    x0_nh = self.denoise_fn(x, t, cond_nh, language_embedding=lang,
+                                            padding_mask=padding_mask)
+                    x0 = x0_nh + hand_guidance * (x0 - x0_nh)
 
                 if guiding and i < guide_steps:
                     # Only the last `guide_steps` denoising steps are guided. Early on the

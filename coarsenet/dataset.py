@@ -284,9 +284,25 @@ class G1ObjectTrajDataset(Dataset):
         # The third channel says whether the first two mean anything. Without it "neither
         # hand" -- a real state, 44 clips in train -- and "unspecified" are the same input
         # [0, 0], and a model trained with switch dropout cannot tell them apart.
+        # A hand counts only if it is on the object for most of the HOLDING period, not
+        # if it touches at all. The first version asked for 5 frames -- a sixth of a
+        # second -- and that is how "--hands both" produced a clip whose left hand brushed
+        # the object once and then sat 44.5 cm away for the rest of it while the labels,
+        # the compliance metric, and the switch's own training target all called it
+        # two-handed. What is wanted is "both hands from pickup to putdown", so the
+        # measure has to be simultaneity over the hold, not participation at any point.
+        #
+        # 0.7 rather than 0.9: the approach and the release genuinely are one-handed for a
+        # few frames on most clips, and 0.9 pushes 435 of the 3671 training clips into the
+        # neither-hand class, which is a degenerate label, not a stricter one. At 0.7 the
+        # split is both 1890 / left 423 / right 1189 / neither 169.
         c = x[:actual, R.CONTACT] > 0.5
-        out["hand_mode"] = torch.tensor(
-            [float(c[:, 0].sum() >= 5), float(c[:, 1].sum() >= 5), 1.0])
+        hold = c.any(dim=1)
+        if hold.sum() >= 5:
+            f = c[hold].float().mean(dim=0)
+            out["hand_mode"] = torch.tensor([float(f[0] >= 0.7), float(f[1] >= 0.7), 1.0])
+        else:
+            out["hand_mode"] = torch.tensor([0.0, 0.0, 1.0])
 
         if self.has_geo:
             g = self.obj_geo[entry["object"]]
