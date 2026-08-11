@@ -450,9 +450,12 @@ class G1CoarseNet(torch.nn.Module):
             loss = (F.l1_loss(x0, x_start, reduction="none") * w).sum() \
                 / w.sum().clamp_min(1) / x_start.shape[-1]
 
+        # The switch as the loss sees it is the DROPPED one: on a sample whose
+        # switch was zeroed there is nothing being asked for, so `hands` must not
+        # score it. `sw` is all-zero there and both terms vanish on their own.
         parts = {"diffusion": loss.detach()}
         for k, v in self.aux_losses(x0, x_start, mask, ds, obj_kpts, weights,
-                                    obj_ref_rot, obj_hull).items():
+                                    obj_ref_rot, obj_hull, hand_mode).items():
             parts[k] = v.detach()
             if k.startswith("_"):     # a reported diagnostic, not a term of the objective
                 continue
@@ -460,7 +463,7 @@ class G1CoarseNet(torch.nn.Module):
         return loss, parts
 
     def aux_losses(self, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None,
-                   obj_hull=None):
+                   obj_hull=None, hand_mode=None):
         """The geometric terms CHOIS trains with and this port did not have.
 
         The diffusion L1 already covers every channel, so none of these adds information
@@ -472,7 +475,7 @@ class G1CoarseNet(torch.nn.Module):
         out = {}
         if ds is None or not any(w.get(f"w_{k}", 0) > 0
                                  for k in ("ee", "obj_pts", "obj_pts_in_hand",
-                                           "feet", "pose", "pen")):
+                                           "feet", "pose", "pen", "hands")):
             return out
         # An `object` term lived here and was removed: an extra L1 on the nine object
         # channels, which is literally the object slice of the diffusion loss with a
@@ -488,7 +491,8 @@ class G1CoarseNet(torch.nn.Module):
         import pytorch3d.transforms as transforms
         need_fk = (w.get("w_ee", 0) > 0 or w.get("w_obj_pts_in_hand", 0) > 0
                    or w.get("w_feet", 0) > 0 or w.get("w_pose", 0) > 0
-                   or (w.get("w_pen", 0) > 0 and obj_hull is not None))
+                   or ((w.get("w_pen", 0) > 0 or w.get("w_hands", 0) > 0)
+                       and obj_hull is not None))
         need_gt_fk = (w.get("w_ee", 0) > 0 or w.get("w_pose", 0) > 0
                       or w.get("w_obj_pts_in_hand", 0) > 0)
         if need_fk:
@@ -582,7 +586,7 @@ class G1CoarseNet(torch.nn.Module):
                 / (m[:, 1:].sum() * 4).clamp_min(1)
 
 
-        if w.get("w_pen", 0) > 0 and obj_hull is not None:
+        if (w.get("w_pen", 0) > 0 or w.get("w_hands", 0) > 0) and obj_hull is not None:
             # Hand mesh inside the object. Signed distance to the object's convex hull,
             # one-sided, so a hand already outside contributes nothing and only the buried
             # ones are pushed -- the term never drives the hand OFF the surface, which is
@@ -610,6 +614,27 @@ class G1CoarseNet(torch.nn.Module):
             # The deepest point is also the quantity the metric reports, so the loss and
             # the measurement are finally the same thing.
             out["pen"] = (torch.relu(-sd).amax(-1, keepdim=True) * m).sum() / m.sum().clamp_min(1)
+
+            if w.get("w_hands", 0) > 0 and hand_mode is not None:
+                # Give the switch teeth. Conditioning on a LABEL cannot control behaviour:
+                # the model is free to emit "two-handed" while the left hand sits 44.5 cm
+                # away, and it did. This is the same trick `pen` uses -- constrain the
+                # geometry the label is supposed to describe, not the label.
+                #
+                # Per hand, the closest its points get to the object; then the nearer and
+                # the further of the two. Scored only on frames the nearer hand is
+                # actually holding, so it says nothing about the approach or the release.
+                P = sd.shape[-1] // 2
+                dl, dr = sd[..., :P].amin(-1), sd[..., P:].amin(-1)          # [B,T]
+                near = torch.minimum(dl, dr)
+                far = torch.maximum(dl, dr)
+                hold = (near < 0.02).float() * m[..., 0]
+                # one-handed: the far hand must stay clear. two-handed: it must join.
+                one_t = torch.relu(0.10 - far)
+                two_t = torch.relu(far - 0.02)
+                sw = hand_mode[:, None, :]                                    # [B,1,2]
+                pen_sw = sw[..., 0] * one_t + sw[..., 1] * two_t
+                out["hands"] = (pen_sw * hold).sum() / hold.sum().clamp_min(1)
 
         if obj_kpts is not None and (w.get("w_obj_pts", 0) > 0
                                      or w.get("w_obj_pts_in_hand", 0) > 0):
@@ -731,9 +756,10 @@ class G1CoarseNet(torch.nn.Module):
     def _add_hand_mode(self, cond, hm):
         """Append the which-hands switch, constant in time.
 
-        Three channels: (left_used, right_used, specified). The third is not redundant --
-        "neither hand" is a real state in the data and "unspecified" has to be a different
-        input, or a model trained with switch dropout learns to read [0, 0] as both.
+        Two channels, one-hot over {one-handed, two-handed}. All-zero is unspecified,
+        which needs no extra flag once left/right is gone: with a one-hot there is no
+        other meaning for [0, 0], and it is exactly what the dropout produces and what
+        the CFG unconditional branch consumes.
         """
         if self.hand_mode_dim == 0 or hm is None:
             return cond
@@ -1014,6 +1040,13 @@ def main():
                          "convex hull. Ceiling is the data: ground truth is inside on "
                          "34.3%% of frames, so this can stop the model adding penetration "
                          "(62.7%%), not remove the demonstrations'.")
+    ap.add_argument("--loss-w-hands", type=float, default=0.0,
+                    help="tie the which-hands switch to the actual hand geometry: with "
+                         "the switch on one-handed the far hand must stay 10 cm clear, "
+                         "with it on two-handed the far hand must come within 2 cm, both "
+                         "scored only while the near hand is holding. Conditioning on the "
+                         "label alone does not control behaviour -- the model will emit "
+                         "\"two-handed\" with one hand half a metre away.")
     ap.add_argument("--full-object", action="store_true",
                     help="give the object's pose on every valid frame and predict the "
                          "robot alone, instead of conditioning on sparse waypoints. Use "
@@ -1119,6 +1152,7 @@ def main():
                    in_hand_detach_object=args.in_hand_detach_object,
                    full_object=args.full_object,
                    w_pen=args.loss_w_pen,
+                   w_hands=args.loss_w_hands,
                    hand_mode=args.hand_mode)
     bps_dim = ds.bps_dim if (args.use_bps and ds.has_geo) else 0
     if args.use_bps and not ds.has_geo:
@@ -1141,7 +1175,7 @@ def main():
             "Re-run preprocess_omomo.py.")
     model = G1CoarseNet(max_timesteps=args.window + 1,
                         conditional=args.conditional, bps_dim=bps_dim,
-                        hand_mode_dim=3 if args.hand_mode else 0).to(args.device)
+                        hand_mode_dim=2 if args.hand_mode else 0).to(args.device)
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(f"model {n_params / 1e6:.1f}M params   repr_dim {R.REPR_DIM}   window {args.window}"
           f"   {'CONDITIONAL' if args.conditional else 'unconditional'}")

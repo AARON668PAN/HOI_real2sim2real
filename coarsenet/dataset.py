@@ -284,25 +284,30 @@ class G1ObjectTrajDataset(Dataset):
         # The third channel says whether the first two mean anything. Without it "neither
         # hand" -- a real state, 44 clips in train -- and "unspecified" are the same input
         # [0, 0], and a model trained with switch dropout cannot tell them apart.
-        # A hand counts only if it is on the object for most of the HOLDING period, not
-        # if it touches at all. The first version asked for 5 frames -- a sixth of a
-        # second -- and that is how "--hands both" produced a clip whose left hand brushed
-        # the object once and then sat 44.5 cm away for the rest of it while the labels,
-        # the compliance metric, and the switch's own training target all called it
-        # two-handed. What is wanted is "both hands from pickup to putdown", so the
-        # measure has to be simultaneity over the hold, not participation at any point.
+        # One-hot over {one-handed, two-handed}. No left/right: the task does not need
+        # the distinction, and separating them halved the data per class and turned
+        # "left hand on an object only ever grasped with the right" into an
+        # out-of-distribution request -- which is most of why the left setting only
+        # complied 16-31% of the time. Merged, "one-handed" is 1612 training clips
+        # instead of 423 and 1189.
         #
-        # 0.7 rather than 0.9: the approach and the release genuinely are one-handed for a
-        # few frames on most clips, and 0.9 pushes 435 of the 3671 training clips into the
-        # neither-hand class, which is a degenerate label, not a stricter one. At 0.7 the
-        # split is both 1890 / left 423 / right 1189 / neither 169.
+        # No `specified` flag either: with a one-hot, all-zero already means unspecified
+        # unambiguously, which is what the 20% dropout produces and what the CFG
+        # unconditional branch needs. Clips with no holding period get [0, 0] too --
+        # neither label applies to them, so "nothing to say" is the honest encoding.
+        #
+        # A hand counts as participating if it is on the object for >=70% of the frames
+        # where either hand is. Not "touched at some point": the 5-frame rule that
+        # preceded this called a clip two-handed when its left hand brushed the object
+        # once and then sat 44.5 cm away for the rest of the carry.
         c = x[:actual, R.CONTACT] > 0.5
         hold = c.any(dim=1)
+        two = one = 0.0
         if hold.sum() >= 5:
             f = c[hold].float().mean(dim=0)
-            out["hand_mode"] = torch.tensor([float(f[0] >= 0.7), float(f[1] >= 0.7), 1.0])
-        else:
-            out["hand_mode"] = torch.tensor([0.0, 0.0, 1.0])
+            n = int(f[0] >= 0.7) + int(f[1] >= 0.7)
+            two, one = float(n == 2), float(n == 1)
+        out["hand_mode"] = torch.tensor([one, two])
 
         if self.has_geo:
             g = self.obj_geo[entry["object"]]

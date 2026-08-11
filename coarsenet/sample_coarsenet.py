@@ -99,7 +99,7 @@ def main():
     ap.add_argument("--guide-clip", type=float, default=1.0,
                     help="clip the constraint gradient to this norm before scaling")
     ap.add_argument("--hands", default="auto",
-                    choices=("auto", "both", "left", "right", "gt"),
+                    choices=("auto", "one", "two", "gt"),
                     help="which hands to use, for a checkpoint trained with --hand-mode. "
                          "`auto` zeroes the switch, which is what the model saw on the "
                          "dropped fraction, so it decides for itself. `gt` replays the "
@@ -134,7 +134,7 @@ def main():
     # a waypoint-trained checkpoint under a full-object mask and get a quiet wrong answer.
     # Checkpoints from before the flag existed have no key and default to False.
     full_object = bool(ckpt["args"].get("full_object", False))
-    hand_mode_dim = 3 if ckpt["args"].get("hand_mode", False) else 0
+    hand_mode_dim = 2 if ckpt["args"].get("hand_mode", False) else 0
 
     model = G1CoarseNet(max_timesteps=window + 1, conditional=conditional,
                         bps_dim=bps_dim, hand_mode_dim=hand_mode_dim)
@@ -182,8 +182,7 @@ def main():
             if args.hands == "gt":
                 hm = torch.stack([it["hand_mode"] for it in items])
             else:
-                v = {"auto": [0., 0., 0.], "both": [1., 1., 1.],
-                     "left": [1., 0., 1.], "right": [0., 1., 1.]}[args.hands]
+                v = {"auto": [0., 0.], "one": [1., 0.], "two": [0., 1.]}[args.hands]
                 hm = torch.tensor(v).repeat(len(items), 1)
             hm = hm.to(args.device)
         elif args.hands != "auto":
