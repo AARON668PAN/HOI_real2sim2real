@@ -71,7 +71,8 @@ FPS = 30.0
 
 
 def build_cond_mask(x, valid, waypoint_every=30, static=None, full_object=False,
-                    start_pose=False, start_pose_drop=0.0):
+                    start_pose=False, start_pose_drop=0.0,
+                    end_pose=False, end_pose_drop=0.0, root_waypoint_every=0):
     """Which entries of the representation are *given*. CHOIS's convention: 0 = given,
     1 = to be generated, and the condition itself is `x * (1 - cond_mask)`.
 
@@ -127,10 +128,28 @@ def build_cond_mask(x, valid, waypoint_every=30, static=None, full_object=False,
     Waypoints past the end of a short window are dropped. Windows are zero-padded to a
     fixed length, so conditioning on a padded frame would teach the model that the object
     goes to the origin whenever a clip runs out.
+
+    `end_pose` and `root_waypoint_every` turn this into a NAVIGATION mask. The object
+    waypoints above answer "put this object here"; navigation asks the opposite question,
+    "put the ROBOT here, in this pose", so the anchors move from the object's 9 channels
+    to the robot's own. Both endpoints given makes windows chain exactly -- one window's
+    end pose IS the next one's start pose, so a walk longer than the window has no seam
+    to smooth over. That is the property upstream's navigation model cannot have: its
+    mask gives a full body pose at frame 0 only, and its sampler never re-imposes the
+    conditioning at all (`transformer_navigation_cond_diffusion.py:826` is commented
+    out), which is why its root lands a measured 45-60 cm from each requested waypoint.
+    Ours are hard-replaced every denoising step, so a given entry is exact.
     """
     m = torch.ones_like(x)
     bs, T, _ = x.shape
     ar = torch.arange(T, device=x.device)
+    rows = torch.arange(bs, device=x.device)
+    # The last REAL frame, not T-1: windows are zero-padded, and anchoring the end pose to
+    # padding would teach the model that every short clip finishes collapsed at the origin.
+    last = (valid.sum(dim=1).long() - 1).clamp_min(0)
+    # Root and joints, not the contact labels -- those are consequences of the pose, and
+    # handing them over would let the model read off its own stance instead of deciding it.
+    pose = slice(R.ROOT_POS.start, R.JOINT_COS.stop)
 
     if start_pose:
         # Frame 0's robot pose -- root and joints, not the contact labels -- given rather
@@ -143,9 +162,29 @@ def build_cond_mask(x, valid, waypoint_every=30, static=None, full_object=False,
         #
         # Dropped per sample, like the text and the hand switch, so one checkpoint serves
         # both "start from this pose" and "you decide".
-        sp = slice(R.ROOT_POS.start, R.JOINT_COS.stop)
         keep = (torch.rand(bs, device=x.device) >= start_pose_drop).float()[:, None]
-        m[:, 0, sp] = m[:, 0, sp] * (1.0 - keep)
+        m[:, 0, pose] = m[:, 0, pose] * (1.0 - keep)
+
+    if end_pose:
+        # The keyframe. Same channels as `start_pose` at the other end of the window, and
+        # dropped independently -- a checkpoint that only ever saw both endpoints given
+        # cannot answer "walk this way and stop wherever is natural", which is what the
+        # last window of a chain wants when no grasp follows it.
+        keep = (torch.rand(bs, device=x.device) >= end_pose_drop).float()[:, None]
+        m[rows, last, pose] = m[rows, last, pose] * (1.0 - keep)
+
+    if root_waypoint_every:
+        # Position AND heading, [9:18]. Heading is not a refinement: a route is a sequence
+        # of places to BE and directions to FACE, and a robot that hits every waypoint
+        # walking sideways has satisfied the positions and failed the route. It is also
+        # what the object waypoints already learnt the hard way -- v7 gave position alone
+        # and the model contributed nothing to orientation, scoring worse than slerping
+        # the two endpoints it was handed for free.
+        rw = slice(R.ROOT_POS.start, R.ROOT_ROT6D.stop)
+        sel = torch.zeros(bs, T, dtype=torch.bool, device=x.device)
+        sel[:, ar[root_waypoint_every - 1::root_waypoint_every]] = True
+        sel &= valid.bool()
+        m[..., rw] = torch.where(sel[..., None], torch.zeros_like(m[..., rw]), m[..., rw])
 
     goal = slice(R.OBJ_TRANS.start, R.OBJ_ROT6D.stop)  # [0:9], translation + rot6d
 
@@ -163,8 +202,7 @@ def build_cond_mask(x, valid, waypoint_every=30, static=None, full_object=False,
     m[..., goal] = torch.where(wp[..., None], torch.zeros_like(m[..., goal]), m[..., goal])
 
     m[:, 0, goal] = 0
-    last = (valid.sum(dim=1).long() - 1).clamp_min(0)
-    m[torch.arange(bs, device=x.device), last, goal] = 0
+    m[rows, last, goal] = 0
 
     if static is not None:
         # CHOIS's `--add_object_static`: wherever neither hand is on the object and it is
@@ -336,20 +374,42 @@ class G1CoarseNet(torch.nn.Module):
         bps_feat=256,
         obj_ref_dim=6,
         hand_mode_dim=0,
+        slim_object=False,
+        no_contact=False,
     ):
         super().__init__()
         self.d_feats = d_feats
         self.conditional = conditional
         self.bps_dim = bps_dim
         self.hand_mode_dim = hand_mode_dim
+        # 物体整轨给定（full_object）后，物体 9 通道是"无人评分、每步被覆盖"的死
+        # 输出。slim 在模型边界截掉它们：去噪器进出都只有机器人通道，物体真值在
+        # 出口拼回，对外仍是完整表示——repr/数据集/损失/采样管线一概不动。物体轨迹
+        # 从条件通道进来（那份是掩码后的真值，天然完整），所以只在 conditional 下
+        # 合法。附带收益：x0 的物体通道从此恒为真值，几何损失在 full_object 下再
+        # 没有"读到无监督垃圾"的坑（pen 曾经就踩在这上面）。
+        self.slim_object = slim_object
+        self.obj_ch = R.OBJ_ROT6D.stop if slim_object else 0
+        # 接触 6 通道的消融。它们曾是采样期的工作记忆——干预实验（2026-08-17）：把
+        # 网络读到的接触输入置零，动作平均偏 6.8°/root 8.8 cm，比换种子重采还大。
+        # 这刀砍掉整条回路：不读不写，问主干能否把相位内化进隐状态。feet/in-hand
+        # 损失不受影响——生产配方的门控读的是 GT 标签，不是这几维。
+        self.no_contact = no_contact
+        self.ct_ch = (R.CONTACT_FEET.stop - R.CONTACT.start) if no_contact else 0
+        self.gen_hi = d_feats - self.ct_ch
+        if slim_object and not conditional:
+            raise ValueError("slim_object needs the conditional channels: "
+                             "the object trajectory only enters through them")
         # CHOIS concatenates a masked copy of the motion onto the input channels, which is
         # why its `d_input_feats` is `2 * d_feats`. Unconditional keeps the zero-width
         # condition the port started with, so both modes share one architecture.
+        d_core = d_feats - self.obj_ch - self.ct_ch
         self.denoise_fn = TransformerDiffusionModel(
-            d_input_feats=(2 * d_feats + (bps_feat if bps_dim else 0) + obj_ref_dim
+            d_input_feats=(d_core + d_feats
+                           + (bps_feat if bps_dim else 0) + obj_ref_dim
                            + hand_mode_dim)
-            if conditional else d_feats,
-            d_feats=d_feats,
+            if conditional else d_core,
+            d_feats=d_core,
             d_model=d_model,
             n_dec_layers=n_dec_layers,
             n_head=n_head,
@@ -441,8 +501,15 @@ class G1CoarseNet(torch.nn.Module):
                 keep = (torch.rand(bs, 1, device=lang.device) >= text_drop).float()
                 lang = lang * keep
 
-        x0 = self.denoise_fn(x_noisy, t, cond, language_embedding=lang,
+        cut = bool(self.obj_ch or self.ct_ch)
+        x_in = x_noisy[..., self.obj_ch:self.gen_hi] if cut else x_noisy
+        x0 = self.denoise_fn(x_in, t, cond, language_embedding=lang,
                              padding_mask=padding_mask)
+        if cut:
+            # 出口拼回真值：物体通道（给定项，损失本就记零分）和接触通道（拼
+            # x_start 后 L1 结构性为零；门控类损失读的本来就是 GT 标签）。
+            x0 = torch.cat([x_start[..., :self.obj_ch], x0,
+                            x_start[..., self.gen_hi:]], dim=-1)
 
         # Score only what the model is actually asked to generate. CHOIS scores every
         # channel including the given ones, which is harmless while the given set is a
@@ -866,9 +933,16 @@ class G1CoarseNet(torch.nn.Module):
             # Conditioned exactly as training is, minus the text dropout: an evaluation
             # that quietly ran unconditional would be measuring a different model.
             st = batch["static"].to(device) if "static" in batch else None
+            w_ = weights or {}
+            # Drop rates are deliberately left at 0 here: with a nonzero rate the mask
+            # would depend on the RNG, and the seeding above pins `t` and `noise` but the
+            # comparison across checkpoints wants the CONDITIONING fixed too. Evaluation
+            # therefore always measures the fully-conditioned case.
             cm = (build_cond_mask(x, m, waypoint_every, st,
-                                  (weights or {}).get("full_object", False),
-                                  (weights or {}).get("start_pose", False))
+                                  w_.get("full_object", False),
+                                  w_.get("start_pose", False), 0.0,
+                                  w_.get("end_pose", False), 0.0,
+                                  w_.get("root_waypoint_every", 0))
                   if self.conditional else None)
             te = batch["text_emb"].to(device) if "text_emb" in batch else None
             bp = batch["bps"].to(device) if "bps" in batch else None
@@ -897,7 +971,7 @@ class G1CoarseNet(torch.nn.Module):
                guidance=1.0, replace_known=True, bps=None, obj_ref_rot6d=None,
                guide_ds=None, guide_scale=0.0,
                guide_steps=10, guide_weights=None, guide_clip=1.0,
-               hand_mode=None, hand_guidance=1.0):
+               hand_mode=None, hand_guidance=1.0, replace_mask=None):
         x = torch.randn(shape, device=device)
         mask = torch.ones(shape[0], shape[1], device=device)
         padding_mask = torch.cat([torch.ones(shape[0], 1, device=device), mask], dim=1)[:, None, :]
@@ -933,10 +1007,12 @@ class G1CoarseNet(torch.nn.Module):
             with torch.enable_grad() if (guiding and i < guide_steps) else torch.no_grad():
                 if guiding and i < guide_steps:
                     x = x.detach().requires_grad_(True)
-                x0 = self.denoise_fn(x, t, cond, language_embedding=lang,
+                x_in = (x[..., self.obj_ch:self.gen_hi]
+                        if (self.obj_ch or self.ct_ch) else x)
+                x0 = self.denoise_fn(x_in, t, cond, language_embedding=lang,
                                      padding_mask=padding_mask)
                 if lang is not None and guidance != 1.0:
-                    x0_uncond = self.denoise_fn(x, t, cond, language_embedding=None,
+                    x0_uncond = self.denoise_fn(x_in, t, cond, language_embedding=None,
                                                 padding_mask=padding_mask)
                     x0 = x0_uncond + guidance * (x0 - x0_uncond)
                 if cond_nh is not None:
@@ -944,9 +1020,22 @@ class G1CoarseNet(torch.nn.Module):
                     # forward per step, so roughly 2x sampling; nothing at training time,
                     # because the dropout that makes the unconditional branch exist was
                     # already there for `--hands auto`.
-                    x0_nh = self.denoise_fn(x, t, cond_nh, language_embedding=lang,
+                    x0_nh = self.denoise_fn(x_in, t, cond_nh, language_embedding=lang,
                                             padding_mask=padding_mask)
                     x0 = x0_nh + hand_guidance * (x0 - x0_nh)
+                if self.obj_ch or self.ct_ch:
+                    # CFG 的混合在裁剪空间里做完，这里拼回全维：物体拼 x_known 真值
+                    # （给定项）；接触拼 0——没有预测可拼，passthrough 语义下 0 =
+                    # 未接触，且当前管线没有任何环节读它。x 保持全维让替换/后验
+                    # 算术原样工作。
+                    if self.obj_ch and x_known is None:
+                        raise ValueError("slim_object sampling needs x_known: the object "
+                                         "channels have no other source")
+                    front = (x_known[..., :self.obj_ch] if self.obj_ch
+                             else x0.new_zeros(x0.shape[0], x0.shape[1], 0))
+                    x0 = torch.cat(
+                        [front, x0,
+                         x0.new_zeros(x0.shape[0], x0.shape[1], self.ct_ch)], dim=-1)
 
                 if guiding and i < guide_steps:
                     # Only the last `guide_steps` denoising steps are guided. Early on the
@@ -1008,7 +1097,17 @@ class G1CoarseNet(torch.nn.Module):
                 # off with replace_known=False measures that disagreement directly -- the
                 # distance from the free-running trajectory to the waypoints it was told
                 # to pass through.
-                x0 = (1.0 - cond_mask) * x_known + cond_mask * x0
+                #
+                # `replace_mask` decouples what is IMPOSED from what was CONDITIONED on.
+                # The conditioning pattern must match training (sparse waypoints, or the
+                # model is out of distribution), but the imposition may be denser wherever
+                # the caller genuinely knows the value on every frame -- nav_walk knows the
+                # whole route, not just every 30th sample of it. Densely imposing root xy
+                # kills the waypoint snap at its mechanism: the drift a sparse anchor would
+                # correct in ONE frame (measured 7-12 cm) never accumulates, because every
+                # denoising step corrects every frame by a hair instead.
+                rm = cond_mask if replace_mask is None else replace_mask
+                x0 = (1.0 - rm) * x_known + rm * x0
             a_t = extract(self.alphas_cumprod, t, x.shape)
             if i > 0:
                 a_prev = extract(self.alphas_cumprod, t - 1, x.shape)
@@ -1040,6 +1139,13 @@ def main():
                     help="keep only windows where the object rises at least this far (m). "
                          "Most OMOMO largebox windows never leave the floor, so an "
                          "overfit run without this learns approaching, not carrying.")
+    ap.add_argument("--min-disp", type=float, default=0.0,
+                    help="keep only windows where the ROOT travels at least this far in xy "
+                         "(m). The navigation counterpart of --min-lift, and needed for the "
+                         "same reason: measured over this corpus a window's median net root "
+                         "displacement is 0.29 m and only 13%% exceed 1 m, so a navigation "
+                         "model trained on all of it spends most of its gradient on standing "
+                         "still. 0.5 keeps ~32%% of windows.")
     ap.add_argument("--log-every", type=int, default=100)
     ap.add_argument("--save-every", type=int, default=10000)
     ap.add_argument("--val-every", type=int, default=1000,
@@ -1080,6 +1186,34 @@ def main():
     ap.add_argument("--start-pose-drop", type=float, default=0.2,
                     help="fraction of samples trained without the start pose, so one "
                          "checkpoint serves both modes")
+    ap.add_argument("--end-pose", action="store_true",
+                    help="give the LAST valid frame's robot pose -- the keyframe the "
+                         "motion has to arrive in. With --start-pose this pins both ends, "
+                         "which is what makes chained windows seamless: window N's end "
+                         "pose is window N+1's start pose, identical by construction "
+                         "rather than smoothed. Must be trained in for the same reason "
+                         "--start-pose must be; see that flag.")
+    ap.add_argument("--end-pose-drop", type=float, default=0.2,
+                    help="fraction of samples trained without the end pose. Not optional "
+                         "in practice: the final window of a route has no keyframe to hit, "
+                         "and a checkpoint that never saw the endpoint missing cannot "
+                         "produce one.")
+    ap.add_argument("--root-waypoint-every", type=int, default=None,
+                    help="give the ROBOT root's position and heading every N frames "
+                         "(0 = off). This is the navigation route, as against "
+                         "--waypoint-every which is the object's. Heading is included "
+                         "deliberately: hitting every position while facing the wrong way "
+                         "satisfies the coordinates and fails the route. Default is None "
+                         "so --nav can tell 'not given' (-> 30) from an explicit 0: an "
+                         "endpoints-only model deliberately has NO route anchors, which "
+                         "removes the mid-window snap those anchors cause -- every hard "
+                         "replacement corrects the drift since the last anchor, measured "
+                         "12 cm in one frame on nav_v3's walk samples.")
+    ap.add_argument("--nav", action="store_true",
+                    help="navigation preset: --conditional --full-object --start-pose "
+                         "--end-pose --root-waypoint-every 30, and the object/hand "
+                         "geometric terms off. Trains the model to walk from a given pose "
+                         "to a given pose along a given route.")
     ap.add_argument("--loss-w-hands", type=float, default=0.0,
                     help="tie the which-hands switch to the actual hand geometry: with "
                          "the switch on one-handed the far hand must stay 10 cm clear, "
@@ -1087,6 +1221,12 @@ def main():
                          "scored only while the near hand is holding. Conditioning on the "
                          "label alone does not control behaviour -- the model will emit "
                          "\"two-handed\" with one hand half a metre away.")
+    ap.add_argument("--slim-object", action="store_true",
+                    help="去噪器不再进出物体 9 通道（86->77），出口拼回给定真值；"
+                         "只配 --full-object：物体逐帧给定时那 9 维才是死输出。")
+    ap.add_argument("--no-contact", action="store_true",
+                    help="接触 6 通道消融：去噪器不读不写腕/脚接触，训练拼回 GT、"
+                         "采样拼 0。feet/in-hand 损失不受影响（门控读 GT 标签）。")
     ap.add_argument("--full-object", action="store_true",
                     help="give the object's pose on every valid frame and predict the "
                          "robot alone, instead of conditioning on sparse waypoints. Use "
@@ -1144,6 +1284,37 @@ def main():
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = ap.parse_args()
 
+    if args.nav:
+        # A preset rather than a separate script. The representation, the dataset, the
+        # statistics and the network are the same object -- what makes this "navigation"
+        # is entirely which entries the mask hands over. Sharing them is not tidiness:
+        # it means the walk's last frame is already in exactly the format the grasp
+        # model's --start-pose condition consumes, so the handoff needs no conversion
+        # and cannot drift between the two.
+        args.conditional = True
+        args.full_object = True
+        args.start_pose = True
+        args.end_pose = True
+        if args.root_waypoint_every is None:
+            args.root_waypoint_every = 30
+        # Every remaining geometric term is about an object in a hand. Navigation is the
+        # part of the task where there is no object in a hand.
+        args.loss_w_obj_pts = 0.0
+        args.loss_w_obj_pts_in_hand = 0.0
+        args.loss_w_pen = 0.0
+        args.loss_w_hands = 0.0
+        args.hand_mode = False
+
+    # None was only there so --nav could tell "unset" from an explicit 0; past this
+    # point everything downstream wants an int.
+    args.root_waypoint_every = args.root_waypoint_every or 0
+
+    if args.end_pose and not args.conditional:
+        raise SystemExit("--end-pose without --conditional: the mask is only built for a "
+                         "conditional model, so the keyframe would be silently ignored.")
+    if args.root_waypoint_every and not args.conditional:
+        raise SystemExit("--root-waypoint-every without --conditional: same as above.")
+
     ds = G1ObjectTrajDataset(True, args.data_folder, window=args.window)
 
     if args.min_lift > 0:
@@ -1153,6 +1324,19 @@ def main():
             if z.max() - z.min() >= args.min_lift:
                 keep.append((idx, start, end))
         print(f"lift filter >= {args.min_lift} m: {len(keep)}/{len(ds.windows)} windows kept")
+        ds.windows = keep
+
+    if args.min_disp > 0:
+        keep = []
+        for idx, start, end in ds.windows:
+            xy = ds.data_dict[idx]["qpos"][start:end, :2]
+            if float(np.linalg.norm(xy[-1] - xy[0])) >= args.min_disp:
+                keep.append((idx, start, end))
+        print(f"displacement filter >= {args.min_disp} m: "
+              f"{len(keep)}/{len(ds.windows)} windows kept")
+        if not keep:
+            raise SystemExit(f"--min-disp {args.min_disp} kept nothing; the 90th percentile "
+                             "of this corpus is about 1.1 m")
         ds.windows = keep
 
     if args.overfit:
@@ -1179,9 +1363,21 @@ def main():
     if args.val_every > 0 and not args.overfit:
         ds_val = G1ObjectTrajDataset(False, args.data_folder, window=args.window,
                                      stats=ds.stats)
+        if args.min_disp > 0:
+            # The same filter as training. Leaving it off would make the held-out number
+            # mostly a measurement of standing-still windows the model no longer trains
+            # on -- and it would not be comparable to a run WITH the filter either way,
+            # so the honest thing is to state that the two are different sets rather than
+            # to pretend one number spans both. Compare runs on the glide ratio instead.
+            ds_val.windows = [
+                w for w in ds_val.windows
+                if float(np.linalg.norm(ds_val.data_dict[w[0]]["qpos"][w[1]:w[2], :2][-1]
+                                        - ds_val.data_dict[w[0]]["qpos"][w[1]:w[2], :2][0]))
+                >= args.min_disp]
         val_loader = DataLoader(ds_val, batch_size=args.batch_size, shuffle=False,
                                 num_workers=2, drop_last=False, persistent_workers=True)
-        print(f"held-out: {len(ds_val)} windows over {len(ds_val.data_dict)} sequences")
+        print(f"held-out: {len(ds_val)} windows over {len(ds_val.data_dict)} sequences"
+              + (f"   (displacement >= {args.min_disp} m)" if args.min_disp > 0 else ""))
 
     WEIGHTS.update(w_ee=args.loss_w_ee,
                    w_feet=args.loss_w_feet, w_pose=args.loss_w_pose,
@@ -1192,6 +1388,8 @@ def main():
                    in_hand_detach_object=args.in_hand_detach_object,
                    full_object=args.full_object,
                    start_pose=args.start_pose,
+                   end_pose=args.end_pose,
+                   root_waypoint_every=args.root_waypoint_every,
                    w_pen=args.loss_w_pen,
                    w_hands=args.loss_w_hands,
                    hand_mode=args.hand_mode)
@@ -1200,6 +1398,11 @@ def main():
         raise SystemExit(
             f"--use-bps but {args.data_folder} has no object_geo.p. Re-run "
             "preprocess_omomo.py to build the shape descriptors.")
+    if args.slim_object and not args.full_object:
+        raise SystemExit(
+            "--slim-object without --full-object. Under the waypoint mask the object "
+            "IS the model's job between anchors; cutting those channels would amputate "
+            "the task, not dead weight. Pass --full-object, or drop --slim-object.")
     if args.full_object and args.loss_w_obj_pts > 0:
         raise SystemExit(
             "--full-object with --loss-w-obj-pts > 0. That term compares the predicted "
@@ -1216,14 +1419,22 @@ def main():
             "Re-run preprocess_omomo.py.")
     model = G1CoarseNet(max_timesteps=args.window + 1,
                         conditional=args.conditional, bps_dim=bps_dim,
-                        hand_mode_dim=2 if args.hand_mode else 0).to(args.device)
+                        hand_mode_dim=2 if args.hand_mode else 0,
+                        slim_object=args.slim_object,
+                        no_contact=args.no_contact).to(args.device)
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(f"model {n_params / 1e6:.1f}M params   repr_dim {R.REPR_DIM}   window {args.window}"
           f"   {'CONDITIONAL' if args.conditional else 'unconditional'}")
     if args.conditional:
         has_text = ds.has_text if hasattr(ds, "has_text") else False
-        print(f"  waypoints every {args.waypoint_every} frames (object xyz), "
-              f"initial + final object pose (xyz + rot6d)")
+        if args.nav or args.end_pose or args.root_waypoint_every:
+            print(f"  NAV: root pos+heading every {args.root_waypoint_every or 'never'} "
+                  f"frames; start pose {'given' if args.start_pose else 'free'} "
+                  f"(drop {args.start_pose_drop}); end pose "
+                  f"{'given' if args.end_pose else 'free'} (drop {args.end_pose_drop})")
+        else:
+            print(f"  waypoints every {args.waypoint_every} frames (object xyz), "
+                  f"initial + final object pose (xyz + rot6d)")
         print(f"  text: {'CLIP 512-D, drop ' + str(args.text_drop) if has_text else 'NONE'}")
         print(f"  bps: {bps_dim or 'off'}   object_static: {args.object_static}")
         act = {k: v for k, v in WEIGHTS.items() if v}
@@ -1248,7 +1459,8 @@ def main():
             "static" in batch and args.object_static) else None
         cond_mask = (build_cond_mask(x, mask, args.waypoint_every, static,
                                      args.full_object, args.start_pose,
-                                     args.start_pose_drop)
+                                     args.start_pose_drop, args.end_pose,
+                                     args.end_pose_drop, args.root_waypoint_every)
                      if args.conditional else None)
         text_emb = batch["text_emb"].to(args.device) if "text_emb" in batch else None
         bps = batch["bps"].to(args.device) if ("bps" in batch and args.use_bps) else None

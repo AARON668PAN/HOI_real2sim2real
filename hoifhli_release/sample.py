@@ -1681,6 +1681,11 @@ def generate_navigation_motion(
         )
 
     # Add finger motion.
+    # Upstream bug: `finger_all_res_list` is only bound inside this branch, and the code
+    # below reads it unconditionally, so running without --add_finger_motion raises
+    # UnboundLocalError. Initialising it here is the minimal fix and changes nothing when
+    # the flag is on.
+    finger_all_res_list = None
     if add_finger_motion:
         finger_all_res_list = torch.cat(
             (rest_left_hand_local_rot_6d, rest_right_hand_local_rot_6d), dim=1

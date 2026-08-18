@@ -78,6 +78,52 @@ def mesh_verts_of(model, body_names):
     return out
 
 
+def glide_ratio(foot_xy, qpos, fps=30.0, moving=0.05):
+    """How much of the body's motion the feet are NOT paying for. Dimensionless.
+
+    Per frame: the speed of the SLOWEST of the six contact points, over the root's speed.
+    0 means something is planted while the body moves -- walking. 1 means the slowest
+    contact point travels as fast as the body -- the whole robot translating, feet
+    included, which is what gliding looks like.
+
+    Args:
+        foot_xy: [T, 6, 2] world xy of the six sole contact bodies, per frame.
+        qpos:    [T, nq] the same frames; only the root's xy is read.
+
+    Returns a dict, so `measure` can splat it into its own.
+
+    Three earlier versions of this were wrong and the errors all pointed the same way --
+    they made ground truth look bad, which sent the diagnosis after the data instead of
+    the model:
+
+      * `slide_cm` (still reported above) sums all six points and counts swing phase, so
+        it charges a normal step for lifting a foot. It read 34.8 cm/s on ground truth
+        that visibly does not slide.
+      * A foot-flat variant required a segment where a whole sole stayed planted, which
+        the gliding clips never satisfy -- so exactly the trajectories under suspicion
+        were excluded from their own metric.
+      * Normalising by the median body speed rather than per frame lets a clip that
+        stands still for half its length dilute the half where it slides.
+
+    The min-over-six, per-frame, ratio form has no exclusions and no aggregate in the
+    denominator. Reference values on this corpus: ground truth 0.12, retargeted official
+    walk 0.07, CoarseNet samples 0.39-0.56.
+
+    Frames where the root is barely moving are dropped: the ratio's denominator goes to
+    zero there and the quotient stops meaning anything. `moving` is in m/s.
+    """
+    if len(qpos) < 2:
+        return {"glide": None, "glide_slowest_cm_s": None}
+    vp = np.linalg.norm(np.diff(foot_xy, axis=0), axis=2) * fps      # [T-1, 6]
+    vr = np.linalg.norm(np.diff(qpos[:, :2], axis=0), axis=1) * fps  # [T-1]
+    mov = vr > moving
+    if mov.sum() < 10:
+        return {"glide": None, "glide_slowest_cm_s": None}
+    slowest = vp.min(axis=1)
+    return {"glide": round(float(np.median(slowest[mov] / vr[mov])), 3),
+            "glide_slowest_cm_s": round(float(np.median(slowest[mov])) * 100, 1)}
+
+
 def measure(npz, mjcf):
     d = np.load(npz)
     qpos = d["qpos"]
@@ -129,6 +175,7 @@ def measure(npz, mjcf):
 
     sole_z, mesh_z, lift, gaps, surf, pen = [], [], [], [], [], []
     prev_xy, slide = None, 0.0
+    foot_xy = []          # every frame's six contact points, for `glide`
     ankles = []
     for t in range(len(qpos)):
         data.qpos[:] = qpos[t]
@@ -141,6 +188,7 @@ def measure(npz, mjcf):
             on = p[:, 2] < ON_FLOOR
             slide += float(np.linalg.norm(p[on, :2] - prev_xy[on, :2], axis=1).sum())
         prev_xy = p
+        foot_xy.append(p[:, :2].copy())
 
         lo = np.inf
         for g, v in foot_meshes:
@@ -180,6 +228,7 @@ def measure(npz, mjcf):
         "mesh_z_min_cm": round(float(np.min(mesh_z)) * 100, 2),
         "lift_max_cm": round(float(np.max(lift)) * 100, 2),
         "slide_cm": round(slide * 100, 1),
+        **glide_ratio(np.asarray(foot_xy), qpos),
         "ankle_jitter_mrad": round(jitter, 1),
         "hand_gap_min_cm": round(float(np.min(gaps)) * 100, 2) if gaps else None,
         "hand_gap_med_cm": round(float(np.median(gaps)) * 100, 2) if gaps else None,

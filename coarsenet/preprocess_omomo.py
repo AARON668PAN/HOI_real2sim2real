@@ -298,12 +298,25 @@ def stem_info(stem):
     return _STEM_INFO.get(base), base
 
 
+# AMASS walking clips, named by retarget_amass_walk.py: `<Subset>__<subjdir>__<stem>`,
+# e.g. `CMU__61__61_03`, `KIT__183__walking_medium07`. The leading capital is what keeps
+# this from ever matching GRAB's `s1__airplane_...`. Two things are deliberate here:
+#   * subject = `<subset>:sN` -- each AMASS subset becomes its own split family, so the
+#     auto held-out set gains walking subjects and the navigation model can be EVALUATED
+#     on held-out walking, which is the entire point of ingesting this corpus.
+#   * object = "largebox" -- not a fiction: the solver really did run with that mesh as
+#     an 8 m-away placeholder, and the qpos carries its pose. Contact labels come out
+#     all-zero (it is 8 m away), which is exactly what an empty-handed walk should say.
+AMASS_RE = re.compile(r"^([A-Z][A-Za-z0-9_]*)__([^_]+)__(.+)$")
+
+
 def parse_name(stem):
-    """-> (subject, object, sequence id, variant), for any of the three corpora.
+    """-> (subject, object, sequence id, variant), for any of the four corpora.
 
     `sub3_largebox_003_rot_1` -> ('sub3', 'largebox', '003', 'rot_1')
     `s1__airplane_pass_1_s+45` -> ('s1', 'airplane', 'pass_1', 's+45')
     `s36_300_420_s-45`         -> ('s36', <from manifest>, '300_420', 's-45')
+    `CMU__61__61_03`           -> ('cmu:s61', 'largebox', '61_03', 'base')
 
     The subject matters beyond bookkeeping: it is what the train/test split holds out, and
     GRAB/ParaHome subjects are `sN` where OMOMO's are `subN`, so they never collide.
@@ -312,6 +325,11 @@ def parse_name(stem):
     if m:
         subj, obj, sid, var = m.groups()
         return f"omomo:{subj}", obj, sid, var
+    m = AMASS_RE.match(stem)
+    if m:
+        subset, subj, sid = m.groups()
+        subj = f"s{subj}" if subj.isdigit() else subj
+        return f"{subset.lower()}:{subj}", "largebox", sid, "base"
     info, base = stem_info(stem)
     if info is None:
         raise ValueError(f"unexpected sequence name: {stem}")

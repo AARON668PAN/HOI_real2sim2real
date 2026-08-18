@@ -17,6 +17,8 @@
 # Generated: preprocessed pickles, checkpoints, renders, samples.
 /results/
 /experiments/
+# What scripts/remote.sh pulls back from gpu5090 -- experiment outputs, regenerable.
+/.remote-logs/
 *.mp4
 *.pt
 *.ckpt

@@ -1355,7 +1355,13 @@ class Trainer(object):
                 "human_root_pos": human_root_pos_list[-1],
                 "human_jnts_pos": human_jnts_pos_list[-1],
                 "human_jnts_local_rot_aa": human_jnts_local_rot_aa_list[-1],
-                "finger_jnts_local_rot_aa": finger_jnts_local_rot_aa_list[-1],
+                # Empty when running without --add_finger_motion. Upstream indexes it
+                # unconditionally and raises IndexError, which loses the navigation result
+                # that is already computed by this point.
+                "finger_jnts_local_rot_aa": (
+                    finger_jnts_local_rot_aa_list[-1]
+                    if finger_jnts_local_rot_aa_list else None
+                ),
             }
             results_path = os.path.join(mesh_save_folder, "navigation_results.pkl")
             with open(results_path, "wb") as f:

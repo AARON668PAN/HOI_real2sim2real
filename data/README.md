@@ -8,9 +8,12 @@ data/
 ├── raw/                    what the publisher shipped. IMMUTABLE.
 │   ├── omomo -> ../omomo_source
 │   ├── parahome/
+│   ├── grab/
 │   ├── humoto/
-│   ├── grab/               (empty until you accept the MPI licence)
 │   ├── himo/               (empty until the access form is approved)
+│   ├── humanml3d/          navigation's corpus: index/ = annotation repo (cloned),
+│   │                       amass_smplx/ = AMASS SMPL-X drop point (DOWNLOADING --
+│   │                       raw/amass_smplx still symlinks here, keep dropping there)
 │   └── <ds>/SOURCE.json    provenance: home, licence, format, fetch date
 ├── records/v1/<ds>/        MotionRecordV1 -- the one schema all corpora convert into
 ├── subsets/<name>/
@@ -19,8 +22,23 @@ data/
 ├── omomo_source/           the real OMOMO location (raw/omomo links here)
 ├── OmniRetarget_Dataset/   upstream's retargeted G1 trajectories
 ├── omomo_objects/          object meshes
-└── hu_d04_retargeted/      our retargeting output, per object
+├── hu_d04_retargeted/      our retargeting output, per object
+├── hu_d04_retargeted_WRONG_OBJECT_SCALE/   quarantined mistake, kept as the warning
+│                           (report_hu_d04.py still reads it for before/after figures)
+└── hu_d04_tasks/           t1-t4 task buckets, the input to preprocess_omomo.py
 ```
+
+## 谁喂哪个模型
+
+两个任务、五个语料，当前的对应关系（训练集本体在服务器
+`hoifhli_release/data/hu_d04_v7/`，由 `coarsenet/preprocess_omomo.py` 从
+`hu_d04_tasks/` 生成）：
+
+| 任务 | 语料 | 状态 |
+| --- | --- | --- |
+| manipulation（抓取/搬运） | omomo + grab + parahome，重定向后 25485 窗 | 在训（v14 系列） |
+| navigation（行走到 keyframe） | 同上凑合训（空手行走仅 0.9%，滑行比 0.30 卡在这） | nav 系列 |
+| navigation 的正解 | **humanml3d**（AMASS 下载中）→ 重定向 → 并入 | 等数据 |
 
 ## The three rules
 

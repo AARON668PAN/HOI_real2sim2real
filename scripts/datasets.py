@@ -131,6 +131,30 @@ REGISTRY = {
                        "SMPL-X model files from smpl-x.is.tue.mpg.de -- a separate "
                        "registration this project did not previously require.",
     },
+    "humanml3d": {
+        "title": "HumanML3D (AMASS motion + text)",
+        "path": "humanml3d",
+        "access": "manual",
+        "fetch": None,
+        "home": "https://github.com/EricGuo5513/HumanML3D",
+        "code": "https://amass.is.tue.mpg.de",
+        "licence": "AMASS: per-subset academic licences; HumanML3D annotations: MIT",
+        "format": "index/ = the annotation repo (cloned); amass_smplx/ = AMASS SMPL-X "
+                  "*_stageii.npz, unpacked per subset",
+        "content": "14616 motions once assembled; 17 AMASS subsets + humanact12 (in index/)",
+        "seq_glob": "amass_smplx/*/*/*_stageii.npz",
+        # The corpus exists because the other four cannot teach walking: manipulation
+        # capture starts next to the object. Measured 2026-08-12 over the retargeted
+        # training set: 237 of 25485 windows (0.9%) are empty-handed walking with any
+        # gait, median net displacement 0.29 m. The navigation model gilded (0.30 vs
+        # ground truth 0.11) for exactly this reason.
+        "relevance": "navigation training data -- the walking the HOI corpora do not have",
+        "manual_note": "amass.is.tue.mpg.de: register, then per subset download the "
+                       "SMPL-X N Body Data (NOT SMPL+H -- upstream reads *_stageii.npz). "
+                       "Drop tar.bz2 into raw/humanml3d/amass_smplx/. Walking-heavy, in "
+                       "priority order: CMU, KIT, BMLrub, HDM05, EyesJapanDataset, "
+                       "TotalCapture, ACCAD, SFU, Transitions. Full list in SOURCE.json.",
+    },
     "himo": {
         "title": "HIMO",
         "path": "himo",

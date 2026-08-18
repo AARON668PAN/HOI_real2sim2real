@@ -53,12 +53,23 @@ coarsenet/               the CoarseNet port (symlinked to hoifhli_release/manip/
   repr.py                the [p, R, sin q, cos q] representation, encode/decode
   dataset.py             windowing, canonicalisation, normalisation statistics
   preprocess_omomo.py    retargeted npz -> training pickles, with contact labels
-  train_coarsenet.py     the diffusion trainer
+  train_coarsenet.py     the diffusion trainer -- BOTH tasks; the mask is the task
   sample_coarsenet.py    sampling + validity diagnostics
   check_fk_vs_mujoco.py  FK correctness against mj_forward
   check_repr.py          representation round-trip
-scripts/                 the pipeline: model generation, retargeting, post-IK,
-                         measurement, rendering  (see scripts/setup.sh for the order)
+train/                   the two tasks' blessed training recipes
+  manipulation.sh        object trajectory + start pose given -> grasp/carry motion
+  navigation.sh          start + end keyframe + root waypoints given -> walking
+pipeline/                the seam between the two models (see its README for the
+                         handoff contract: nav's end keyframe == grasp's start pose)
+  nav_walk.py            navigation sampling: route -> walk, chained past 120 frames
+  nav_eval.py            acceptance: condition hits, glide ratio, seam ratio
+  stitch_nav_grasp.py    rigid-align / inertialize toolbox (land_on_pose kept as a foil)
+  nav_walk_to_pt.py      our npz -> upstream omomo .pt, when feeding their tools
+scripts/                 retargeting, measurement, rendering, dataset management
+                         (see scripts/setup.sh for the order; traj_metrics.py is the
+                         single home of every trajectory metric)
+data/                    datasets -- raw/ per source, contract in data/README.md
 models/                  HU_D04 robot description (URDF/MJCF/meshes)
 docs/rtx5090.md          why the upstream env pins cannot work on Blackwell
 openResult -> …          symlink to the acceptance workspace (see below)
@@ -278,6 +289,39 @@ Not done:
 - **Scene-initialised generation** — given a box pose and a robot pose, generate a plausible
   carry. This is the project's actual target form.
 - **Augmentation is 2/13 objects.** largebox and tripod only; ~25 h to finish the rest.
+
+## The three routes
+
+Three ways to produce a trajectory live side by side. They share the representation,
+the npz exchange format, the metrics and the renderer, so any comparison below is
+apples-to-apples; the decision rule is one line: **hard constraints want IK, wide
+distributions want diffusion.**
+
+| | manipulation diffusion | navigation diffusion | arm-only IK |
+| --- | --- | --- | --- |
+| entry | `train/manipulation.sh` → `coarsenet/sample_coarsenet.py` | `train/navigation.sh` → `pipeline/nav_walk.py` | `pipeline/ik_pnp.py` (no training) |
+| given | object trajectory, frame-0 pose, BPS, text | both endpoint poses, root waypoints every 30f | scripted object path incl. rotation |
+| generates | full body + contacts | walking in between | 7 arm joints (rest frozen) |
+| conditions hit | exact (hard replacement) | exact — 0.0000 on all five channels | tracking, 13 mm / 2.5° median |
+| motion quality | best held-out 0.125 (v14b) | glide 0.30 vs GT 0.11 — **the open problem** | feet exactly static by construction |
+| scope | anything the corpus shows | walking ≤ ~2 m per window, chains beyond | in-place, one arm, forward corridor |
+
+Navigation series record (glide ratio on the same 24 held-out clips, sampling protocol
+identical — held-out loss is NOT comparable across rows because `--min-disp` changes
+the validation set):
+
+| run | data | w_feet | held-out | glide | verdict |
+| --- | --- | --- | --- | --- | --- |
+| nav_v1 | all 25 485 windows | 3 | 0.078 | **0.304** | best so far |
+| nav_v2a | disp ≥ 0.5 m (8 279) | 3 | 0.129 | 0.558 | filter hurt |
+| nav_v2b | disp ≥ 0.5 m (8 279) | 10 | 0.137 | 0.448 | weight recovers some, still worse |
+| ground truth | — | — | — | 0.107 | |
+
+The displacement filter was the obvious lever and it made things worse: cutting the
+corpus 3× cost more than the walking-density gain bought — the discarded low-motion
+windows are apparently where stance contact is learned. The remaining lever is the
+corpus itself: HumanML3D via AMASS (downloading; see `data/raw/humanml3d/SOURCE.json`),
+retargeted through the same pipeline that cleaned the official walk to glide 0.07.
 
 ## Credits
 

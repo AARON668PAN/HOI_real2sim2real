@@ -39,7 +39,6 @@ DEFAULT_URDF = paths.URDF
 # shape error if you are lucky and garbage if the broadcast happens to work. Older 365-D
 # files without the suffix are still read, so existing folders keep working.
 STATS_NAME = "g1_min_max_mean_std_window_{window}_d{dim}.p"
-STATS_NAME_LEGACY = "g1_min_max_mean_std_window_{window}.p"
 
 # Faces kept per object convex hull. 64 covers the boxes and cases outright;
 # airplane's hull has 2082 and trashcan's 1418, and those get truncated.
@@ -90,6 +89,34 @@ def canonicalize_qpos(qpos):
     )
     # Joint angles (7:36) are untouched -- a rotation about gravity does not change them.
     return out, yaw, offset
+
+
+def world_to_canonical(qpos, yaw, offset):
+    """Apply a KNOWN (yaw, offset) forward, the exact inverse of `uncanonicalize_qpos`.
+
+    `canonicalize_qpos` derives the transform from the window's own first frame, which is
+    what training wants. Chained sampling wants the other thing: window N+1's frame is
+    already fixed by where window N ended, and the route, the object and the end keyframe
+    all have to be brought into THAT frame. Doing it by hand at three call sites is how
+    the two directions drift apart, so it lives here beside its inverse.
+    """
+    c, s = torch.cos(-yaw), torch.sin(-yaw)
+    Rz = torch.stack([
+        torch.stack([c, -s, torch.zeros_like(c)]),
+        torch.stack([s, c, torch.zeros_like(c)]),
+        torch.tensor([0.0, 0.0, 1.0], dtype=qpos.dtype, device=qpos.device),
+    ])
+    out = qpos.clone()
+    out[:, 0:3] = (qpos[:, 0:3] - offset) @ Rz.T
+    out[:, 3:7] = transforms.matrix_to_quaternion(
+        Rz @ transforms.quaternion_to_matrix(qpos[:, 3:7])
+    )
+    o = R.QPOS_OBJ
+    out[:, o.start:o.start + 3] = (qpos[:, o.start:o.start + 3] - offset) @ Rz.T
+    out[:, o.start + 3:o.stop] = transforms.matrix_to_quaternion(
+        Rz @ transforms.quaternion_to_matrix(qpos[:, o.start + 3:o.stop])
+    )
+    return out
 
 
 def uncanonicalize_qpos(qpos, yaw, offset):
@@ -148,12 +175,11 @@ class G1ObjectTrajDataset(Dataset):
         if stats is None and load_stats:
             p = os.path.join(data_folder, STATS_NAME.format(window=window, dim=R.REPR_DIM))
             if not os.path.exists(p):
-                legacy = os.path.join(data_folder, STATS_NAME_LEGACY.format(window=window))
-                if os.path.exists(legacy) and not R.MINIMAL:
-                    p = legacy
-                else:
-                    raise FileNotFoundError(
-                        f"{p}\nrun: python -m manip.coarsenet.dataset --compute-stats")
+                # 这里曾回退到无维度后缀的 legacy 统计文件，闸门是 R.MINIMAL——那个
+                # 旗标随 365 维表示一起删了，这个分支一走就是 AttributeError，而且
+                # 旧统计对现在的表示本来就不成立。缺就缺，重算。
+                raise FileNotFoundError(
+                    f"{p}\nrun: python -m manip.coarsenet.dataset --compute-stats")
             with open(p, "rb") as f:
                 stats = pickle.load(f)
         # Text is optional: it only exists if preprocessing was pointed at CHOIS's

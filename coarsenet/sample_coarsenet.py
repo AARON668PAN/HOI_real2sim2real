@@ -103,6 +103,11 @@ def main():
                          "reference clip's own opening pose, `upright` substitutes a "
                          "standing one (all joints zero, pelvis 0.90 m), `none` leaves "
                          "frame 0 to the model as before.")
+    ap.add_argument("--no-end-pose", action="store_true",
+                    help="for a nav checkpoint: leave the final frame to the model instead "
+                         "of pinning it to the reference clip's. This is the control for "
+                         "'does the keyframe actually do anything' -- with it on, whatever "
+                         "the model lands on is its own idea of where the walk ends.")
     ap.add_argument("--hands", default="auto",
                     choices=("auto", "one", "two", "gt"),
                     help="which hands to use, for a checkpoint trained with --hand-mode. "
@@ -141,9 +146,20 @@ def main():
     full_object = bool(ckpt["args"].get("full_object", False))
     hand_mode_dim = 2 if ckpt["args"].get("hand_mode", False) else 0
     start_pose = bool(ckpt["args"].get("start_pose", False))
+    # The navigation conditioning, read off the checkpoint for the same reason everything
+    # else here is: a nav model sampled under the grasp mask is given the object's whole
+    # trajectory and nothing about where it is supposed to walk, and it will produce
+    # something plausible-looking rather than an error.
+    end_pose = bool(ckpt["args"].get("end_pose", False))
+    root_wp = int(ckpt["args"].get("root_waypoint_every", 0) or 0)
+    if end_pose or root_wp:
+        print(f"  NAV checkpoint: end pose {'given' if end_pose else 'free'}, "
+              f"root waypoints every {root_wp or 'never'} frames")
 
     model = G1CoarseNet(max_timesteps=window + 1, conditional=conditional,
-                        bps_dim=bps_dim, hand_mode_dim=hand_mode_dim)
+                        bps_dim=bps_dim, hand_mode_dim=hand_mode_dim,
+                        slim_object=bool(ckpt["args"].get("slim_object", False)),
+                        no_contact=bool(ckpt["args"].get("no_contact", False)))
     model.load_state_dict(ckpt["model"])
     model = model.to(args.device).eval()
     print(f"loaded step {ckpt['step']} from {args.ckpt}"
@@ -176,7 +192,8 @@ def main():
               if (static_on and "static" in items[0]) else None)
         cond_mask = build_cond_mask(x_known, valid, args.waypoint_every, st,
                                     full_object,
-                                    start_pose and args.start_from != 'none')
+                                    start_pose and args.start_from != 'none', 0.0,
+                                    end_pose and not args.no_end_pose, 0.0, root_wp)
         bps = (torch.stack([it["bps"] for it in items]).to(args.device)
                if bps_dim else None)
         obj_ref = torch.stack([it["obj_ref_rot"] for it in items]).to(args.device)
