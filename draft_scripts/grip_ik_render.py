@@ -37,9 +37,9 @@ from sample_fixab import XML_DIR, build, stamp            # noqa: E402
 from cond_vis_render import add_sphere                    # noqa: E402
 
 ARM_IDX = {0: list(range(17, 24)), 1: list(range(24, 31))}   # L/R arm joints
-CKPT, PACK = sys.argv[1], sys.argv[2]
-WANT = tuple(sys.argv[3].split(","))
-N = int(sys.argv[4]) if len(sys.argv) > 4 else 2
+CKPT = PACK = None
+WANT = ()
+N = 2
 OUT = os.path.join(HOID, "draft_scripts/grip_ik")
 W, H, FPS = 480, 360, 30
 
@@ -178,4 +178,7 @@ def main():
 
 
 if __name__ == "__main__":
+    CKPT, PACK = sys.argv[1], sys.argv[2]
+    WANT = tuple(sys.argv[3].split(","))
+    N = int(sys.argv[4]) if len(sys.argv) > 4 else 2
     main()

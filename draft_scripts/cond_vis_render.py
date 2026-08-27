@@ -34,9 +34,9 @@ from HOI.model.cond import build_cond_mask                # noqa: E402
 from HOI.model.process import create_gaussian_diffusion   # noqa: E402
 from sample_fixab import XML_DIR, build, stamp            # noqa: E402
 
-CKPT, PACK = sys.argv[1], sys.argv[2]
-WANT = tuple(sys.argv[3].split(","))
-N = int(sys.argv[4]) if len(sys.argv) > 4 else 3
+CKPT = PACK = None
+WANT = ()
+N = 3
 OUT = os.path.join(HOID, "draft_scripts/cond_vis")
 W, H, FPS = 480, 360, 30
 
@@ -151,4 +151,7 @@ def main():
 
 
 if __name__ == "__main__":
+    CKPT, PACK = sys.argv[1], sys.argv[2]
+    WANT = tuple(sys.argv[3].split(","))
+    N = int(sys.argv[4]) if len(sys.argv) > 4 else 3
     main()

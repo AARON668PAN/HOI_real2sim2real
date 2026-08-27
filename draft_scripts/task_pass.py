@@ -36,6 +36,21 @@ from HOI.utils.fk import HAND_BODIES                      # noqa: E402
 from sample_fixab import XML_DIR, build, stamp            # noqa: E402
 from sample_blend import blend_object                     # noqa: E402
 
+def frame0_clear(xml_path, q0, hold_side):
+    """Geometric start-pose gate: the welded box must sit in FRONT of the
+    body and clear of its axis at t=0. Contact-based checking is useless
+    here -- the scene XMLs keep most robot geoms visual-only -- so this is
+    a body-frame test: forward component > 0.10 m and horizontal distance
+    from the root axis > 0.16 m ("behind the back" starts are exactly the
+    box-through-thigh renders review caught)."""
+    import numpy as np
+    from scipy.spatial.transform import Rotation as _R
+    root_xy = q0[0:2]
+    yaw = _R.from_quat([q0[4], q0[5], q0[6], q0[3]]).as_euler("zyx")[0]
+    rel = q0[38:40] - root_xy
+    fwd = np.cos(yaw) * rel[0] + np.sin(yaw) * rel[1]
+    return fwd > 0.10 and np.linalg.norm(rel) > 0.16
+
 WANT = tuple(os.environ.get("TASK_OBJS", "waterbottle,mug,wineglass,apple,camera,hammer").split(","))
 CKPT, PACK = sys.argv[1], sys.argv[2]
 DX, DY, DZ = [float(v) for v in (sys.argv[3:6] or [0.5, 0.0, 0.0])]
@@ -53,7 +68,34 @@ b = next(iter(ev))
 idx = [i for i, n in enumerate(b["name"]) if ds.objects.get(n) in WANT]
 if not idx:
     raise SystemExit(f"no {WANT} clip in the first test batch")
-i = idx[0]
+zr = os.environ.get("TASK_OBJ_Z")
+if zr:
+    lo, hi = (float(v) for v in zr.split(","))
+    keep = []
+    for i in idx:
+        z0 = float(ds.denormalize(b["motion"][i].to(dev))[0, R.OBJ_TRANS][2])
+        if lo <= z0 <= hi:
+            keep.append((i, z0))
+    if not keep:
+        raise SystemExit(f"no clip with frame-0 object z in [{lo},{hi}]")
+    picked = None
+    for i, z0 in keep:
+        raw0 = ds.denormalize(b["motion"][i].to(dev))
+        nm = b["name"][i]
+        ob = ds.objects[nm]
+        q0 = R.decode(raw0[:1], b["obj_ref_rot"][i].to(dev))["qpos"][0]
+        xmlp = os.path.join(XML_DIR, f"hu_d04_31dof_w_{ob}.xml")
+        hold = "left" if b["wrist_contact"][i][0, 0] > 0.5 else "right"
+        if frame0_clear(xmlp, q0.cpu().numpy().astype(float), hold):
+            picked = (i, z0)
+            break
+        print(f"[task] skip {nm[:48]}: box-body contact at frame 0")
+    if picked is None:
+        raise SystemExit("no clean-start clip in range")
+    i, z0 = picked
+    print(f"[task] frame-0 object z = {z0:.2f} m (clean start)")
+else:
+    i = idx[0]
 name = b["name"][i]
 obj = ds.objects[name]
 print(f"[task] start pose from {name} (object: {obj})")
@@ -120,7 +162,23 @@ miss = (raw_out[anchors][:, R.OBJ_TRANS] - task[anchors][:, R.OBJ_TRANS]).norm(d
 print(f"[task] waypoint miss after blend: max {miss.max().item()*100:.2f} cm")
 
 ref = b["obj_ref_rot"][i].to(dev)
-q = R.decode(raw_out, ref)["qpos"].cpu().numpy().astype(np.float64)
+dec = R.decode(raw_out, ref)
+q_t = dec["qpos"].to(dev)
+if os.environ.get("GRIP_IK", "0") == "1":
+    from grip_ik_render import grip_ik
+    holds = torch.zeros(len(q_t), 2, dtype=torch.bool, device=dev)
+    hold_side = 0 if b["wrist_contact"][i][0, 0] > 0.5 else 1
+    holds[:, hold_side] = True
+    q_fix, targets = grip_ik(net.fk.to(dev), q_t,
+                             dec["obj_trans"].to(dev), dec["obj_rot"].to(dev),
+                             holds)
+    from HOI.utils.fk import HAND_BODIES
+    for tag, qq in (("raw", q_t), ("grip-IK", q_fix)):
+        pos, _ = net.fk(qq[:, :3], qq[:, 3:7], qq[:, 7:38])
+        dd = (pos[:, HAND_BODIES[hold_side]] - targets[:, hold_side]).norm(dim=-1) * 100
+        print(f"[task] {tag}: hand-to-grasp-point p50 {dd.median():.1f} cm  max {dd.max():.1f} cm")
+    q_t = q_fix
+q = q_t.cpu().numpy().astype(np.float64)
 xml = os.path.join(XML_DIR, f"hu_d04_31dof_w_{obj}.xml")
 mdl = mujoco.MjModel.from_xml_path(xml)
 mdl.vis.global_.offwidth = max(int(mdl.vis.global_.offwidth), 480)
