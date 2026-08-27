@@ -1,6 +1,9 @@
 # retargeting
 
-**Corpus status (2026-08-27):** OMOMO is the production corpus -- solves,
+**Corpus status (2026-08-27):** OMOMO is the production corpus; BONES is
+being brought up as the second lane (one-hand subset, robot-only solve via
+`run.py --bvh`, then the objectize stage attaches a box -- pilots rescued in
+`draft_scripts/bones_pilots/`). OMOMO details: it is the production corpus -- solves,
 tilt-certified carve, and the training pack are the `omomo` entries under
 `data/`. GRAB and ParaHome are shelved (hand placement inaccurate, clips too
 short, motion too fast); all their artifacts live in `data/pending/` (see its
@@ -24,6 +27,7 @@ retargeting/
 ├── run.py                  # one-clip solve CLI (BVH today)
 ├── scripts/                # corpus execution (select / solve / carve / qa)
 │   ├── select_omomo.py     #   identity; carve does the real cut
+│   ├── select_bones.py     #   one-hand filter over the BONES manifest
 │   ├── solve_corpus.py     #   manifest -> processed/v1/<corpus>/ qpos
 │   ├── carve_corpus.py     #   policy wrapper around utils.carve
 │   └── qa_report.py        #   factory-gate QA: yields + GT grip drift
