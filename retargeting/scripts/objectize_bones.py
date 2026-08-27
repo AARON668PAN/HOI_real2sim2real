@@ -46,6 +46,11 @@ def main():
     import mujoco
     ap = argparse.ArgumentParser()
     ap.add_argument("--group", default="hold_object_walk")
+    ap.add_argument("--manifest", default=MANIFEST,
+                    help="also accepts a windows manifest (entries carry "
+                         "their own side; group filter only applies when "
+                         "entries have a group field)")
+    ap.add_argument("--v1", default=V1)
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
 
@@ -59,20 +64,21 @@ def main():
     wids = [mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY,
                               f"{s}_wrist_roll_link") for s in ("left", "right")]
 
-    entries = [e for e in json.load(open(MANIFEST)) if e["group"] == args.group]
+    entries = [e for e in json.load(open(args.manifest))
+               if e.get("group", args.group) == args.group]
     if args.limit:
         entries = entries[: args.limit]
     names = list(VARIANTS)
     done = missing = 0
     for e in entries:
-        src = os.path.join(V1, e["name"] + ".npz")
+        src = os.path.join(args.v1, e["name"] + ".npz")
         if not os.path.isfile(src):
             missing += 1
             continue
         z = np.load(src, allow_pickle=True)
         qpos = np.asarray(z["qpos"], np.float64)
         fps = float(z["fps"]) if "fps" in z.files else 30.0
-        side = "left" if e["mirror"] else "right"
+        side = e.get("side") or ("left" if e["mirror"] else "right")
         variant = names[zlib.crc32(e["name"].encode()) % len(names)]
         q = mount_box(qpos, side=side, dims=VARIANTS[variant])
 
