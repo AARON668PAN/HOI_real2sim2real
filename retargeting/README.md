@@ -28,6 +28,7 @@ retargeting/
 ├── scripts/                # corpus execution (select / solve / carve / qa)
 │   ├── select_omomo.py     #   identity; carve does the real cut
 │   ├── select_bones.py     #   one-hand filter over the BONES manifest
+│   ├── objectize_bones.py  #   weld a fake box to solved BONES clips
 │   ├── solve_corpus.py     #   manifest -> processed/v1/<corpus>/ qpos
 │   ├── carve_corpus.py     #   policy wrapper around utils.carve
 │   └── qa_report.py        #   factory-gate QA: yields + GT grip drift
