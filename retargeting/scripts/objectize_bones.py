@@ -71,8 +71,12 @@ def main():
     names = list(VARIANTS)
     done = missing = 0
     for e in entries:
-        src = os.path.join(args.v1, e["name"] + ".npz")
-        if not os.path.isfile(src):
+        # run.py names solves after the BVH file; a few takes have a bvh
+        # basename that differs from move_name, so fall back to it.
+        cands = [e["name"], os.path.basename(e["seq"])[:-4]]
+        src = next((os.path.join(args.v1, c + ".npz") for c in cands
+                    if os.path.isfile(os.path.join(args.v1, c + ".npz"))), None)
+        if src is None:
             missing += 1
             continue
         z = np.load(src, allow_pickle=True)
