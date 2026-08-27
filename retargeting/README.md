@@ -1,5 +1,11 @@
 # retargeting
 
+**Corpus status (2026-08-27):** OMOMO is the production corpus -- solves,
+tilt-certified carve, and the training pack are the `omomo` entries under
+`data/`. GRAB and ParaHome are shelved (hand placement inaccurate, clips too
+short, motion too fast); all their artifacts live in `data/pending/` (see its
+README) and their carve params are preserved in `carve_corpus.SHELVED`.
+
 Human joints + object → HU_D04 qpos. This is the HOID solve path; do not use `scripts/retarget_tasks.py`.
 
 Change policy only through `RetargeterConfig`. Object height, tilt cap, foot ceiling, and stick are applied by `prepare_scene` — do not rebuild that recipe in the caller.
