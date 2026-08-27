@@ -198,6 +198,18 @@ if os.environ.get("GRIP_IK", "0") == "1":
     q_t = q_fix
 q = q_t.cpu().numpy().astype(np.float64)
 compare = os.environ.get("GRIP_IK", "0") == "1"
+grasp_np = palm_by_panel = None
+if compare:
+    from cond_vis_render import add_sphere
+    from retargeting.utils.fakebox import PALM_OFF
+    grasp_np = targets[:, hold_side].cpu().numpy().astype(np.float64)
+    palm_by_panel = []
+    for qq in (torch.as_tensor(q_raw_np, dtype=torch.float32, device=dev),
+               q_t.float()):
+        pos, rot = net.fk(qq[:, :3], qq[:, 3:7], qq[:, 7:38])
+        hp = pos[:, [24, 31][hold_side]] + torch.einsum(
+            "tij,j->ti", rot[:, [24, 31][hold_side]], PALM_OFF.to(dev))
+        palm_by_panel.append(hp.detach().cpu().numpy().astype(np.float64))
 xml = os.path.join(XML_DIR, f"hu_d04_31dof_w_{obj}.xml")
 mdl = mujoco.MjModel.from_xml_path(xml)
 mdl.vis.global_.offwidth = max(int(mdl.vis.global_.offwidth), 480)
@@ -220,12 +232,17 @@ for t in range(T):
     panels = ((q_raw_np, "no grip-IK"), (q, "grip-IK")) if compare else ((q, ""),)
     look[:2] += 0.08 * (q[t, 0:2] - look[:2])
     cam.lookat[:] = look
-    for qq, tag in panels:
+    for pi, (qq, tag) in enumerate(panels):
         dat.qpos[:] = qq[t]
         mujoco.mj_forward(mdl, dat)
         r.update_scene(dat, camera=cam)
-        frames.append(stamp(r.render(), [f"{tag}  pass {obj}"[:52],
-                                         f"dz={DZ} dy={DY}  t {t}/{T-1}"]))
+        lines = [f"{tag}  pass {obj}"[:52], f"dz={DZ} dy={DY}  t {t}/{T-1}"]
+        if grasp_np is not None:
+            add_sphere(r.scene, grasp_np[t], 0.022, [1.0, 0.12, 0.3, 0.95])
+            add_sphere(r.scene, palm_by_panel[pi][t], 0.018,
+                       [0.25, 0.5, 1.0, 0.95])
+            lines.append("red=grasp target  blue=palm")
+        frames.append(stamp(r.render(), lines))
     w.append_data(np.hstack(frames))
 w.close(); r.close()
 print(f"[task] wrote {path}")
