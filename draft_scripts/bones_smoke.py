@@ -35,6 +35,13 @@ OUT = os.path.join(HOID, "draft_scripts/bones_vis")
 W, H, FPS = 480, 360, 30
 
 
+VARIANTS = {                       # boxify_v10 taxonomy + props-informed dims
+    "cube": (0.08, 0.08, 0.08),
+    "bar": (0.26, 0.06, 0.05),
+    "bigbox": (0.26, 0.18, 0.14),  # "big heavy object" props class
+}
+
+
 def mount_box(qpos, side="right", size=0.16):
     hb = 31 if side == "right" else 24
     palm_sign = 1.0 if side == "right" else -1.0
@@ -54,7 +61,8 @@ def mount_box(qpos, side="right", size=0.16):
     xb = np.cross(yb, zb)
     R_box0 = np.stack([xb, yb, zb], axis=1)
     R_rel = R_hc[a0].T @ R_box0
-    p_rel = R_hc[a0].T @ (n_w * (size / 2 + 0.005))
+    sy = size[1] if hasattr(size, "__len__") else size
+    p_rel = R_hc[a0].T @ (n_w * (sy / 2 + 0.005))
     p_box = p_hc + np.einsum("tij,j->ti", R_hc, p_rel)
     R_box = R_hc @ R_rel
     q_box = Rotation.from_matrix(R_box).as_quat()[:, [3, 0, 1, 2]]
@@ -69,11 +77,16 @@ def main():
     ap.add_argument("npz")
     ap.add_argument("--side", default="right")
     ap.add_argument("--size", type=float, default=0.16)
+    ap.add_argument("--variant", default=None, choices=sorted(VARIANTS))
     args = ap.parse_args()
     z = np.load(args.npz, allow_pickle=True)
     qpos = np.asarray(z["qpos"], np.float64)
-    q = mount_box(qpos, args.side, args.size)
+    dims = VARIANTS[args.variant] if args.variant else (args.size,) * 3
+    q = mount_box(qpos, args.side, dims)
     m = mujoco.MjModel.from_xml_path(XML)
+    gid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, "fitbox")
+    if gid >= 0:
+        m.geom_size[gid] = [dims[0] / 2, dims[1] / 2, dims[2] / 2]
     assert m.nq == q.shape[1], (m.nq, q.shape)
     m.vis.global_.offwidth = max(int(m.vis.global_.offwidth), W)
     m.vis.global_.offheight = max(int(m.vis.global_.offheight), H)
@@ -85,7 +98,8 @@ def main():
     look[2] = 0.8
     os.makedirs(OUT, exist_ok=True)
     name = os.path.basename(args.npz)[:-4]
-    path = os.path.join(OUT, f"smoke_{name}.mp4")
+    vtag = args.variant or "cube016"
+    path = os.path.join(OUT, f"smoke_{vtag}_{name}.mp4")
     w = imageio.get_writer(path, fps=FPS, codec="libx264",
                            output_params=["-crf", "26", "-pix_fmt", "yuv420p"],
                            macro_block_size=1)
@@ -95,8 +109,9 @@ def main():
         look[:2] += 0.08 * (q[t, 0:2] - look[:2])
         cam.lookat[:] = look
         r.update_scene(d, camera=cam)
-        w.append_data(stamp(r.render(), [f"BONES smoke: fakebox {args.side} "
-                                         f"s={args.size}", f"t {t}/{len(q)-1}"]))
+        tag = args.variant or f"s={args.size}"
+        w.append_data(stamp(r.render(), [f"BONES smoke: {tag} {dims} "
+                                         f"{args.side}", f"t {t}/{len(q)-1}"]))
     w.close()
     r.close()
     print(f"[smoke] wrote {path}")
