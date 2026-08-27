@@ -1,0 +1,16 @@
+name: hoi
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - numpy
+  - scipy
+  - tqdm
+  - trimesh
+  - mujoco
+  - cvxpy
+  - clarabel
+  - pip:
+      - smplx
+      - pytorch-kinematics
