@@ -30,9 +30,14 @@ sys.path.insert(0, _HOID)
 MANIFEST_DIR = os.path.join(_HOID, "data/manifests")
 OUT_ROOT = os.path.join(_HOID, "data/processed/v1")
 
+# grab/parahome are shelved (2026-08-27): their manifests moved to
+# data/pending/manifests and their loaders to retargeting/pending -- solving
+# them still works, against the pending tree.
+PENDING_MANIFEST_DIR = os.path.join(os.path.dirname(MANIFEST_DIR),
+                                    "pending", "manifests")
 CORPUS_MANIFEST = {
-    "grab": os.path.join(MANIFEST_DIR, "grab_carry.json"),
-    "parahome": os.path.join(MANIFEST_DIR, "parahome_carry.json"),
+    "grab": os.path.join(PENDING_MANIFEST_DIR, "grab_carry.json"),
+    "parahome": os.path.join(PENDING_MANIFEST_DIR, "parahome_carry.json"),
     "omomo": os.path.join(MANIFEST_DIR, "omomo_carry.json"),
 }
 
@@ -50,7 +55,9 @@ def _infer_corpus(path, entries):
 
 
 def _load_entry(corpus, entry, robot_height):
-    from retargeting.loaders import grab, omomo, parahome
+    from retargeting.loaders import omomo
+    if corpus in ("grab", "parahome"):
+        from retargeting.pending.loaders import grab, parahome
     win = entry.get("window")
     if corpus == "grab":
         return grab.load(entry["seq"], robot_height, window=win)

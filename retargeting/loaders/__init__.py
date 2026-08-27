@@ -15,13 +15,13 @@ see a dataset name.
 
     bones     SOMA-Uniform BVH (robot-only walking; pelvis/foot calibration)
     omomo     InterMimic .pt (52-joint smplh layout, height table)
-    grab      SMPL-X decode, 120->30 fps, mesh-extent height
-    parahome  SMPL-X fit route (Xsens rejected: foot geometry), windowed
+
+grab / parahome are shelved (2026-08-27) in retargeting/pending/loaders/.
 """
-from . import grab, omomo, parahome
+from . import omomo
 from .bones import bvh_to_j22, calibrate, load, stance_windows
 
-LOADERS = {"omomo": omomo.load, "grab": grab.load, "parahome": parahome.load}
+LOADERS = {"omomo": omomo.load}
 
 __all__ = ["bvh_to_j22", "calibrate", "load", "stance_windows",
-           "LOADERS", "omomo", "grab", "parahome"]
+           "LOADERS", "omomo"]

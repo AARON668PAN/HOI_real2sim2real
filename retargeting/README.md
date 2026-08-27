@@ -23,13 +23,13 @@ retargeting/
 ├── utils/                  # methods (SQP, hand IK, carve, mesh)
 ├── run.py                  # one-clip solve CLI (BVH today)
 ├── scripts/                # corpus execution (select / solve / carve / qa)
-│   ├── select_parahome.py  #   pick-and-place windows out of long household takes
-│   ├── select_grab.py      #   pass/lift/offhand from filenames
 │   ├── select_omomo.py     #   identity; carve does the real cut
-│   ├── export_windows.py   #   materialise select_* into processed/windows/
 │   ├── solve_corpus.py     #   manifest -> processed/v1/<corpus>/ qpos
 │   ├── carve_corpus.py     #   policy wrapper around utils.carve
-│   └── qa_report.py
+│   └── qa_report.py        #   factory-gate QA: yields + GT grip drift
+├── pending/                # shelved GRAB/ParaHome code (see its __init__)
+│   ├── loaders/{grab,parahome}.py
+│   └── scripts/{select_grab,select_parahome,export_windows,after_solve_train}.py
 ├── demo_data/              # height_dict.pkl
 └── models/
 ```
