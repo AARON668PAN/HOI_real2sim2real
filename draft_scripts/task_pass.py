@@ -115,13 +115,16 @@ def smoothstep(a, b, T_):
 
 profile = os.environ.get("TASK_PROFILE", "slide")
 if profile == "liftmove":
-    # Real pick-up shape: rise straight up by DZ over the first 35% of the
-    # window (xy pinned at A), then translate (DX, DY) at the lifted height.
-    t1 = int(0.35 * T)
+    # Two explicit segments (review-shaped): phase 1 lifts DZ and pushes DX
+    # FORWARD (canonical +x = body facing at t0 -- moves the box away from
+    # the thigh) over TASK_LIFT_S seconds, so the frame-29 anchor sits at
+    # the apex; phase 2 translates DY laterally at the lifted height. The
+    # long phase-2 duration is what slows the carry down.
+    t1 = min(T - 30, int(float(os.environ.get("TASK_LIFT_S", "1.0")) * 30))
     z = torch.cat([smoothstep(A[2], A[2] + DZ, t1),
                    torch.full((T - t1,), A[2] + DZ, device=dev)])
-    x = torch.cat([torch.full((t1,), A[0], device=dev),
-                   smoothstep(A[0], A[0] + DX, T - t1)])
+    x = torch.cat([smoothstep(A[0], A[0] + DX, t1),
+                   torch.full((T - t1,), A[0] + DX, device=dev)])
     y = torch.cat([torch.full((t1,), A[1], device=dev),
                    smoothstep(A[1], A[1] + DY, T - t1)])
     traj = torch.stack([x, y, z], dim=1)
