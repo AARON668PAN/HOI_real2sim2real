@@ -29,16 +29,17 @@ from HOI.utils.fk import ForwardKinematics  # noqa: E402
 from HOI.utils.paths import URDF            # noqa: E402
 from sample_fixab import stamp              # noqa: E402
 
-OFF = torch.tensor([0.0, 0.0, -0.058])
+# Palm CENTER, not the hand base: the hand mesh spans z -0.156..-0.06 in
+# the wrist frame, so -0.058 sat right at the wrist joint (looked wrong).
+OFF = torch.tensor([0.0, 0.0, -0.115])
 XML = os.path.join(HOID, "retargeting/models/hu_d04/hu_d04_31dof_w_fakebox1h.xml")
 OUT = os.path.join(HOID, "draft_scripts/bones_vis")
 W, H, FPS = 480, 360, 30
 
 
-VARIANTS = {                       # boxify_v10 taxonomy + props-informed dims
+VARIANTS = {                       # boxify_v10 taxonomy (bigbox dropped: too big)
     "cube": (0.08, 0.08, 0.08),
     "bar": (0.26, 0.06, 0.05),
-    "bigbox": (0.26, 0.18, 0.14),  # "big heavy object" props class
 }
 
 
@@ -55,10 +56,16 @@ def mount_box(qpos, side="right", size=0.16):
            + np.sin(yaw) * (p_hc[:, 1] - qpos[:, 1]))
     a0 = int(np.argmax(fwd))
     n_w = R_hc[a0] @ np.array([0.0, palm_sign, 0.0])
-    yb = -n_w / np.linalg.norm(n_w)
-    zb = np.array([0.0, 0.0, 1.0]) - yb * yb[2]
-    zb /= np.linalg.norm(zb)
-    xb = np.cross(yb, zb)
+    # Grasp-conform orientation: the box LONG axis lies along the knuckle
+    # line (hand local x, levelled) so a bar rests ACROSS the palm like a
+    # carried stick; the palm presses on the y face. The old construction
+    # pointed the long axis out of the palm sideways -- ungraspable.
+    x_h = R_hc[a0] @ np.array([1.0, 0.0, 0.0])
+    xb = x_h - x_h[2] * np.array([0.0, 0.0, 1.0])
+    xb /= np.linalg.norm(xb) + 1e-9
+    yb = -n_w - np.dot(-n_w, xb) * xb
+    yb /= np.linalg.norm(yb) + 1e-9
+    zb = np.cross(xb, yb)
     R_box0 = np.stack([xb, yb, zb], axis=1)
     R_rel = R_hc[a0].T @ R_box0
     sy = size[1] if hasattr(size, "__len__") else size
