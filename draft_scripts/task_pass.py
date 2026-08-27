@@ -133,7 +133,17 @@ else:
     traj[:, 2] += 0.10 * torch.sin(np.pi * s)             # small lift arc
 task = raw[:T].clone()
 task[:, R.OBJ_TRANS] = traj
-task[:, R.OBJ_ROT6D] = rot0[None].expand(T, -1)            # hold orientation
+# LEVEL the box: keep only the yaw of the frame-0 WORLD orientation so the
+# cube travels parallel to the ground (welded frame-0 poses can be tilted).
+ref_m = b["obj_ref_rot"][i].to(dev)
+Rw0 = R._6d_to_mat(rot0[None])[0] @ ref_m
+yaw0 = torch.atan2(Rw0[1, 0], Rw0[0, 0])
+cz, sz = torch.cos(yaw0), torch.sin(yaw0)
+Rlvl = torch.stack([torch.stack([cz, -sz, torch.zeros_like(cz)]),
+                    torch.stack([sz, cz, torch.zeros_like(cz)]),
+                    torch.tensor([0.0, 0.0, 1.0], device=dev)]) @ ref_m.T
+rot_lvl = R._mat_to_6d(Rlvl[None])[0]
+task[:, R.OBJ_ROT6D] = rot_lvl[None].expand(T, -1)
 x_known = ((task - ds.mean.to(dev)) / ds.std.to(dev))[None]
 
 m = torch.ones(1, T, device=dev)
@@ -181,8 +191,10 @@ if os.environ.get("GRIP_IK", "0") == "1":
         pos, _ = net.fk(qq[:, :3], qq[:, 3:7], qq[:, 7:38])
         dd = (pos[:, HAND_BODIES[hold_side]] - targets[:, hold_side]).norm(dim=-1) * 100
         print(f"[task] {tag}: hand-to-grasp-point p50 {dd.median():.1f} cm  max {dd.max():.1f} cm")
+    q_raw_np = q_t.cpu().numpy().astype(np.float64)
     q_t = q_fix
 q = q_t.cpu().numpy().astype(np.float64)
+compare = os.environ.get("GRIP_IK", "0") == "1"
 xml = os.path.join(XML_DIR, f"hu_d04_31dof_w_{obj}.xml")
 mdl = mujoco.MjModel.from_xml_path(xml)
 mdl.vis.global_.offwidth = max(int(mdl.vis.global_.offwidth), 480)
@@ -198,13 +210,19 @@ path = os.path.join(outdir, f"task_pass_{obj}.mp4")
 w = imageio.get_writer(path, fps=30, codec="libx264",
                        output_params=["-crf", "26", "-pix_fmt", "yuv420p"],
                        macro_block_size=1)
+if "compare" not in dir():
+    compare = False
 for t in range(T):
-    dat.qpos[:] = q[t]
-    mujoco.mj_forward(mdl, dat)
+    frames = []
+    panels = ((q_raw_np, "no grip-IK"), (q, "grip-IK")) if compare else ((q, ""),)
     look[:2] += 0.08 * (q[t, 0:2] - look[:2])
     cam.lookat[:] = look
-    r.update_scene(dat, camera=cam)
-    w.append_data(stamp(r.render(), [f"designed task: pass {obj} "
-                                     f"dx={DX} dy={DY} dz={DZ}", f"t {t}/{T-1}"]))
+    for qq, tag in panels:
+        dat.qpos[:] = qq[t]
+        mujoco.mj_forward(mdl, dat)
+        r.update_scene(dat, camera=cam)
+        frames.append(stamp(r.render(), [f"{tag}  pass {obj}"[:52],
+                                         f"dz={DZ} dy={DY}  t {t}/{T-1}"]))
+    w.append_data(np.hstack(frames))
 w.close(); r.close()
 print(f"[task] wrote {path}")
