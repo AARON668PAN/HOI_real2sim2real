@@ -39,6 +39,7 @@ OUT = os.path.join(_HOID, "data/manifests/bones_shelf_windows.json")
 FPS = 30.0
 MIN_S = 1.0
 BRIDGE_S = 4.0
+EDGE_S = 0.2      # label timestamps overshoot the hold by a beat at both ends
 
 HOLD = re.compile(r"\b(pick|take|tak|grab|lift|hold|place|put|slide|slid|move|"
                   r"carr|lower|set|shift|sort|transfer|bring)")
@@ -105,8 +106,8 @@ def main():
             continue
         T30 = e["frames"] // 4                     # manifest frames are 120 fps
         for k, (a_s, b_s, side) in enumerate(windows_for(evs)):
-            a = max(0, int(round(a_s * FPS)))
-            b = min(T30, int(round(b_s * FPS)))
+            a = max(0, int(round((a_s + EDGE_S) * FPS)))
+            b = min(T30, int(round((b_s - EDGE_S) * FPS)))
             if b - a < int(MIN_S * FPS):
                 continue
             entries.append({

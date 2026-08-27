@@ -100,5 +100,11 @@ def ensure_fakebox_assets(variant):
         os.makedirs(dest, exist_ok=True)
         trimesh.creation.box(extents=dims).export(mesh_path)
     _write_urdf(variant, os.path.join(dest, f"{variant}.urdf"))
-    _write_scene_xml(variant)
+    xml = _write_scene_xml(variant)
+    # The largebox template ships a translucent blue-white object; fake boxes
+    # render opaque amber so the mount reads instantly in review videos.
+    s = open(xml).read()
+    amber = s.replace('rgba="0.7 0.8 0.9 0.7"', 'rgba="1.0 0.72 0.12 1"')
+    if amber != s:
+        open(xml, "w").write(amber)
     return mesh_path
