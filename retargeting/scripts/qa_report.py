@@ -17,7 +17,10 @@ _HOID = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 sys.path.insert(0, _HOID)
 
 from HOI.utils import paths                       # noqa: E402
-from retargeting.utils.carve import DEFAULT_OUT         # noqa: E402
+
+# Production default: the tilt-certified omomo carve. (utils.carve's
+# DEFAULT_OUT still points at the legacy sibling tree from the old machine.)
+DEFAULT_OUT = os.path.join(_HOID, "data/processed/carry/omomo")
 
 
 def gt_drift(files):
