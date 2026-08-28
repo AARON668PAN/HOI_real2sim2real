@@ -140,18 +140,24 @@ else:
 task = raw[:T].clone()
 if len(task) < T:            # designed task can outlast the loader window
     task = torch.cat([task, task[-1:].expand(T - len(task), -1)], dim=0)
-task[:, R.OBJ_TRANS] = traj
+GT_MODE = os.environ.get("TASK_GT") == "1"
+if not GT_MODE:
+    task[:, R.OBJ_TRANS] = traj
 # LEVEL the box: keep only the yaw of the frame-0 WORLD orientation so the
 # cube travels parallel to the ground (welded frame-0 poses can be tilted).
-ref_m = b["obj_ref_rot"][i].to(dev)
-Rw0 = R._6d_to_mat(rot0[None])[0] @ ref_m
-yaw0 = torch.atan2(Rw0[1, 0], Rw0[0, 0])
-cz, sz = torch.cos(yaw0), torch.sin(yaw0)
-Rlvl = torch.stack([torch.stack([cz, -sz, torch.zeros_like(cz)]),
-                    torch.stack([sz, cz, torch.zeros_like(cz)]),
-                    torch.tensor([0.0, 0.0, 1.0], device=dev)]) @ ref_m.T
-rot_lvl = R._mat_to_6d(Rlvl[None])[0]
-task[:, R.OBJ_ROT6D] = rot_lvl[None].expand(T, -1)
+if not GT_MODE:
+    ref_m = b["obj_ref_rot"][i].to(dev)
+    Rw0 = R._6d_to_mat(rot0[None])[0] @ ref_m
+    yaw0 = torch.atan2(Rw0[1, 0], Rw0[0, 0])
+    cz, sz = torch.cos(yaw0), torch.sin(yaw0)
+    Rlvl = torch.stack([torch.stack([cz, -sz, torch.zeros_like(cz)]),
+                        torch.stack([sz, cz, torch.zeros_like(cz)]),
+                        torch.tensor([0.0, 0.0, 1.0], device=dev)]) @ ref_m.T
+    rot_lvl = R._mat_to_6d(Rlvl[None])[0]
+    if os.environ.get("TASK_LEVEL", "1") != "0":
+        task[:, R.OBJ_ROT6D] = rot_lvl[None].expand(T, -1)
+    else:                       # keep the welded frame-0 attitude (in-dist)
+        task[:, R.OBJ_ROT6D] = rot0[None].expand(T, -1)
 x_known = ((task - ds.mean.to(dev)) / ds.std.to(dev))[None]
 
 m = torch.ones(1, T, device=dev)
@@ -172,7 +178,26 @@ with torch.no_grad():
                            bps=b["bps"][i:i + 1].to(dev),
                            obj_ref_rot6d=b["obj_ref_rot6d"][i:i + 1].to(dev))
 anchors = sorted(set([0] + list(range(29, T, 30)) + [T - 1]))
-raw_out = blend_object(ds.denormalize(out[0]), task, anchors)
+gen = ds.denormalize(out[0])
+if os.environ.get("TASK_DIAG", "1") != "0":
+    from HOI.utils.fk import HAND_BODIES as _HB
+    from retargeting.utils.fakebox import PALM_OFF as _PO
+    go = gen[:, R.OBJ_TRANS]
+    dv = (go[anchors] - task[anchors][:, R.OBJ_TRANS]) * 100
+    pm = dv.norm(dim=-1)
+    fp, fr = net._fk_from_repr(gen[None])
+    hs = 0 if b["wrist_contact"][i][0, 0] > 0.5 else 1
+    pp = fp[0, :, _HB[hs]] + torch.einsum("tij,j->ti", fr[0, :, _HB[hs]],
+                                          _PO.to(dev))
+    down = (go - pp).norm(dim=-1) * 100
+    print(f"[diag] model-obj vs task anchors (pre-blend): "
+          f"p50 {pm.median():.1f}  max {pm.max():.1f} cm")
+    print("[diag]   per-anchor: " + "  ".join(f"{v:.0f}" for v in pm))
+    print(f"[diag]   axis max |dx dy dz|: {dv[:, 0].abs().max():.0f} "
+          f"{dv[:, 1].abs().max():.0f} {dv[:, 2].abs().max():.0f} cm")
+    print(f"[diag] palm vs MODEL-OWN obj: p50 {down.median():.1f}  "
+          f"max {down.max():.1f} cm")
+raw_out = blend_object(gen, task, anchors)
 
 fk_pos, _ = net._fk_from_repr(raw_out[None])
 wp = fk_pos[0, :, HAND_BODIES, :]
