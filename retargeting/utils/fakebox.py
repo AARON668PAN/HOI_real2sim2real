@@ -71,10 +71,14 @@ def mount_box(qpos, side="right", dims=(0.08, 0.08, 0.08)):
 
     n_w = R_hc[a0] @ np.array([0.0, palm_sign, 0.0])      # palm normal, world
     x_h = R_hc[a0] @ np.array([1.0, 0.0, 0.0])            # knuckle line, world
-    xb = x_h - x_h[2] * np.array([0.0, 0.0, 1.0])
+    # Palm-orthogonal weld (review 2026-08-28): the box y FACE normal equals
+    # the palm normal EXACTLY, so the face is flush on the palm; the knuckle
+    # line is only orthogonalised against it. The earlier world-levelled
+    # construction traded flushness for a level box and read as "cube sitting
+    # obliquely on the palm". Levelling is the task layer's job now.
+    yb = -n_w / (np.linalg.norm(n_w) + 1e-9)
+    xb = x_h - np.dot(x_h, yb) * yb
     xb /= np.linalg.norm(xb) + 1e-9
-    yb = -n_w - np.dot(-n_w, xb) * xb
-    yb /= np.linalg.norm(yb) + 1e-9
     zb = np.cross(xb, yb)
     R_box0 = np.stack([xb, yb, zb], axis=1)
 
