@@ -83,6 +83,9 @@ if zr:
     if not keep:
         raise SystemExit(f"no clip with frame-0 object z in [{lo},{hi}]")
     picked = None
+    pref = os.environ.get("TASK_TAKE")     # substring preference on take name
+    if pref:
+        keep.sort(key=lambda t: pref not in b["name"][t[0]])
     for i, z0 in keep:
         raw0 = ds.denormalize(b["motion"][i].to(dev))
         nm = b["name"][i]
@@ -135,6 +138,8 @@ else:
     traj = A[None] + s[:, None] * off[None]
     traj[:, 2] += 0.10 * torch.sin(np.pi * s)             # small lift arc
 task = raw[:T].clone()
+if len(task) < T:            # designed task can outlast the loader window
+    task = torch.cat([task, task[-1:].expand(T - len(task), -1)], dim=0)
 task[:, R.OBJ_TRANS] = traj
 # LEVEL the box: keep only the yaw of the frame-0 WORLD orientation so the
 # cube travels parallel to the ground (welded frame-0 poses can be tilted).
@@ -181,23 +186,41 @@ print(f"[task] waypoint miss after blend: max {miss.max().item()*100:.2f} cm")
 ref = b["obj_ref_rot"][i].to(dev)
 dec = R.decode(raw_out, ref)
 q_t = dec["qpos"].to(dev)
-if os.environ.get("GRIP_IK", "0") == "1":
-    from grip_ik_render import grip_ik
+GRIP_MODE = os.environ.get("GRIP_IK", "0")
+if GRIP_MODE != "0":
     holds = torch.zeros(len(q_t), 2, dtype=torch.bool, device=dev)
     hold_side = 0 if b["wrist_contact"][i][0, 0] > 0.5 else 1
     holds[:, hold_side] = True
-    q_fix, targets = grip_ik(net.fk.to(dev), q_t,
-                             dec["obj_trans"].to(dev), dec["obj_rot"].to(dev),
-                             holds)
+    if GRIP_MODE == "palm":
+        # v3: drive the PALM onto the box face (+orientation); the target is
+        # the face centre, so the metric below is palm-to-face, flush == ~0.
+        from grip_ik_render import grip_ik_palm
+        from retargeting.utils.fakebox import VARIANTS as _FBV
+        _dims = _FBV.get(obj, (0.08, 0.08, 0.08))
+        q_fix, targets = grip_ik_palm(net.fk.to(dev), q_t,
+                                      dec["obj_trans"].to(dev),
+                                      dec["obj_rot"].to(dev), holds, _dims)
+    else:
+        from grip_ik_render import grip_ik
+        q_fix, targets = grip_ik(net.fk.to(dev), q_t,
+                                 dec["obj_trans"].to(dev),
+                                 dec["obj_rot"].to(dev), holds)
     from HOI.utils.fk import HAND_BODIES
+    from retargeting.utils.fakebox import PALM_OFF as _POFF
     for tag, qq in (("raw", q_t), ("grip-IK", q_fix)):
-        pos, _ = net.fk(qq[:, :3], qq[:, 3:7], qq[:, 7:38])
-        dd = (pos[:, HAND_BODIES[hold_side]] - targets[:, hold_side]).norm(dim=-1) * 100
-        print(f"[task] {tag}: hand-to-grasp-point p50 {dd.median():.1f} cm  max {dd.max():.1f} cm")
+        pos, rot = net.fk(qq[:, :3], qq[:, 3:7], qq[:, 7:38])
+        pt = pos[:, HAND_BODIES[hold_side]]
+        if GRIP_MODE == "palm":
+            pt = pt + torch.einsum("tij,j->ti",
+                                   rot[:, HAND_BODIES[hold_side]],
+                                   _POFF.to(dev))
+        dd = (pt - targets[:, hold_side]).norm(dim=-1) * 100
+        print(f"[task] {tag}: {'palm' if GRIP_MODE == 'palm' else 'hand'}"
+              f"-to-grasp-point p50 {dd.median():.1f} cm  max {dd.max():.1f} cm")
     q_raw_np = q_t.cpu().numpy().astype(np.float64)
     q_t = q_fix
 q = q_t.cpu().numpy().astype(np.float64)
-compare = os.environ.get("GRIP_IK", "0") == "1"
+compare = os.environ.get("GRIP_IK", "0") != "0"
 grasp_np = palm_by_panel = None
 if compare:
     from cond_vis_render import add_sphere

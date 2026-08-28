@@ -84,6 +84,63 @@ def grip_ik(fk, qpos, obj_pos, obj_rot, holds, iters=200):
     return out, targets
 
 
+def grip_ik_palm(fk, qpos, obj_pos, obj_rot, holds, dims, iters=250):
+    """v3 grasp IK, palm edition: the PALM point is driven onto the box face
+    centre (+5 mm) and the palm NORMAL is pressed against that face -- the
+    wrist pose falls out of the solve instead of being the target. The face
+    is chosen at t=0 as the box axis nearest the palm.
+    """
+    from retargeting.utils.fakebox import PALM_OFF
+    dev = qpos.device
+    T = len(qpos)
+    root_p, root_q, q0 = qpos[:, :3], qpos[:, 3:7], qpos[:, 7:38]
+    q = q0.clone()
+    targets = torch.full((T, 2, 3), float("nan"), device=dev)
+    PALM = PALM_OFF.to(dev)
+    for h in (0, 1):
+        gate = holds[:, h]
+        if not bool(gate.any()):
+            continue
+        psign = 1.0 if h == 1 else -1.0
+        hb = HAND_BODIES[h]
+        with torch.no_grad():
+            pos0, rot0 = fk(root_p[:1], root_q[:1], q0[:1])
+        p0 = pos0[0, hb] + rot0[0, hb] @ PALM
+        loc = obj_rot[0].T @ (p0 - obj_pos[0])
+        ax = int(torch.argmax(loc.abs()))
+        sgn = float(torch.sign(loc[ax]).item() or 1.0)
+        half = float(dims[ax]) / 2 + 0.005
+        face_dir = torch.zeros(3, device=dev)
+        face_dir[ax] = sgn
+        tgt = obj_pos + torch.einsum("tij,j->ti", obj_rot, face_dir * half)
+        n_tgt = -torch.einsum("tij,j->ti", obj_rot, face_dir)
+        targets[:, h] = tgt
+        idx = torch.tensor(ARM_IDX[h], device=dev)
+        delta = torch.zeros(T, len(idx), device=dev, requires_grad=True)
+        opt = torch.optim.Adam([delta], lr=0.05)
+        base = q.detach()
+        nvec = torch.zeros(3, device=dev)
+        nvec[1] = psign
+        for _ in range(iters):
+            qq = base.index_copy(1, idx, base[:, idx] + delta)
+            pos, rot = fk(root_p, root_q, qq)
+            palm_p = pos[:, hb] + torch.einsum("tij,j->ti", rot[:, hb], PALM)
+            palm_n = torch.einsum("tij,j->ti", rot[:, hb], nvec)
+            l_pos = ((palm_p - tgt) ** 2).sum(-1)[gate].mean()
+            l_ori = (1.0 - (palm_n * n_tgt).sum(-1))[gate].mean()
+            l_reg = 0.02 * (delta ** 2).mean()
+            l_sm = 2.0 * ((delta[1:] - delta[:-1]) ** 2).mean()
+            loss = l_pos + 0.05 * l_ori + l_reg + l_sm
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+        with torch.no_grad():
+            q = q.index_copy(1, idx, base[:, idx] + delta.detach())
+    out = qpos.clone()
+    out[:, 7:38] = q
+    return out, targets
+
+
 def render_grip(xml, obj, q_raw, q_fix, targets, holds, path, title):
     m = mujoco.MjModel.from_xml_path(xml)
     m.vis.global_.offwidth = max(int(m.vis.global_.offwidth), W)
