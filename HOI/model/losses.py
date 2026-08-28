@@ -13,6 +13,9 @@ from dataset import representation as R
 from HOI.utils.fk import FOOT_BODIES, HAND_BODIES
 
 HEAD_BODY = 17  # head_pitch_link in BODY_NAMES
+# Palm centre in the wrist frame (hand mesh spans z -0.156..-0.06; measured
+# 2026-08-27). The palm, not the wrist, is the grasp: fk prices this point.
+PALM_OFF = torch.tensor([0.0, 0.0, -0.115])
 
 
 def aux_losses(net, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None,
@@ -25,7 +28,7 @@ def aux_losses(net, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None,
     on high-noise diffusion steps so FK/obj losses cannot fight L_diff.
 
     fk               every body's FK position vs GT, position only, with the
-                     end effectors (wrists, ankles, head) weighted 2x. World
+                     PALM points appended and weighted 3x (ankles/head 2x). World
                      orientation is the repr-v2 global-R channels' job (L_diff);
                      until that representation lands, training with this config
                      leaves world orientation priced only in local angle space.
@@ -49,20 +52,32 @@ def aux_losses(net, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None,
     need_gt_fk = w.get("w_fk", 0) > 0
     if need_fk:
         fk_pos, fk_rot = net._fk_from_repr(raw)
+        palm = fk_pos[..., HAND_BODIES, :] + torch.einsum(
+            "...ij,j->...i", fk_rot[..., HAND_BODIES, :, :],
+            PALM_OFF.to(fk_pos))
 
     if need_gt_fk:
-        gt_pos, _ = net._fk_from_repr(gt)
+        gt_pos, gt_rot = net._fk_from_repr(gt)
+        gt_palm = gt_pos[..., HAND_BODIES, :] + torch.einsum(
+            "...ij,j->...i", gt_rot[..., HAND_BODIES, :, :],
+            PALM_OFF.to(gt_pos))
 
     if w.get("w_fk", 0) > 0:
-        # Position only, end effectors weighted up: wrists 3x (the carry lives
-        # there, and 3 is the agreed ceiling), ankles/head 2x. Overshoot signal:
-        # end error falling while mid-chain (shoulder/elbow/hip) error rises
-        # means the chain is compensating -- back the weight off.
-        wb = fk_pos.new_ones(fk_pos.shape[-2])
+        # Position only, end effectors weighted up; ankles/head 2x. The 3x
+        # hand weight sits on the PALM point (wrist + R.PALM_OFF), appended as
+        # two virtual bodies -- pricing the palm makes wrist ORIENTATION cost
+        # metres through the 11.5 cm lever, which the old wrist-position
+        # weighting never charged (review 2026-08-28: the palm is the grasp).
+        # Wrists drop to 1x; they are covered through the palm. Overshoot
+        # signal unchanged: end error falling while mid-chain rises means the
+        # chain is compensating -- back the weight off.
+        pos_ext = torch.cat([fk_pos, palm], dim=-2)
+        gt_ext = torch.cat([gt_pos, gt_palm], dim=-2)
+        wb = pos_ext.new_ones(pos_ext.shape[-2])
         wb[FOOT_BODIES + [HEAD_BODY]] = 2.0
-        wb[HAND_BODIES] = 3.0
+        wb[-2:] = 3.0
         wb = wb[:, None]
-        dp = F.l1_loss(fk_pos, gt_pos, reduction="none") * wb
+        dp = F.l1_loss(pos_ext, gt_ext, reduction="none") * wb
         out["L_fk"] = (dp * m[..., None]).sum() / n / (float(wb.sum()) * 3)
 
     if obj_kpts is not None and w.get("w_obj_pts", 0) > 0:
@@ -85,7 +100,10 @@ def aux_losses(net, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None,
         # contact. A release-and-regrasp inside one window would anchor to the
         # first grasp; carry-trimmed windows hold one segment, so acceptable.
         obj_t = raw[..., R.OBJ_TRANS]                             # [B,T,3]
-        wp = fk_pos[..., HAND_BODIES, :]                          # [B,T,2,3]
+        # Anchored at the PALM point. Numerically this only shifts x by the
+        # constant PALM_OFF (the difference to the anchor is identical), but
+        # the code now reads as what it means: the palm holds the object.
+        wp = palm                                                 # [B,T,2,3]
         wr = fk_rot[..., HAND_BODIES, :, :]                       # [B,T,2,3,3]
         x = torch.einsum("bthj,bthjm->bthm",
                          obj_t[:, :, None] - wp, wr)              # [B,T,2,3]
