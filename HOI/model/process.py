@@ -39,12 +39,16 @@ FLOOR_MARGIN = 0.01
 
 
 def guidance_loss(x0, ds, fk, x_known, cond_mask,
-                  w_floor=1.0, w_way=0.3, normalize_terms=False):
+                  w_floor=1.0, w_way=0.3, normalize_terms=False,
+                  w_hand=0.0, hand_side=1):
     """Differentiable constraints on a predicted clean trajectory, for sampling-time
     guidance. Returns (total, parts) with everything in metres.
 
       floor   soles below the ground, one-sided (never penalises being above).
       way     object distance to its waypoints on the frames they are not imposed.
+      hand    (w_hand > 0) holding palm point (FK wrist + PALM_OFF) to the predicted
+              object centre on every frame: pulls the ARM after the object, through
+              FK into the joint channels -- the coupling a pinned anchor alone lacks.
 
     A `static` term (object velocity while untouched) lived here and left with the
     wrist-contact channels: under CarryNet nothing is ever untouched.
@@ -61,7 +65,7 @@ def guidance_loss(x0, ds, fk, x_known, cond_mask,
     q = R.fold_to_joint_range(R.atan2_stable(
         raw[..., R.JOINT_SIN], raw[..., R.JOINT_COS]))
     root_quat = R._mat_to_quat_wxyz(R._6d_to_mat(raw[..., R.ROOT_ROT6D]).detach())
-    fk_pos, _ = fk(raw[..., R.ROOT_POS], root_quat, q)    # [B, T, 32, 3]
+    fk_pos, fk_rot = fk(raw[..., R.ROOT_POS], root_quat, q)    # [B, T, 32, 3], [B, T, 32, 3, 3]
 
     sole_z = fk_pos[..., ANKLE_ROLL, 2] - SOLE_BELOW_ANKLE
     parts["floor"] = torch.minimum(sole_z, torch.zeros_like(sole_z)).abs().mean()
@@ -78,6 +82,13 @@ def guidance_loss(x0, ds, fk, x_known, cond_mask,
 
     parts["way"] = (safe_norm(obj - known) * w).sum() / w.sum().clamp_min(1)
 
+    if w_hand > 0:
+        from HOI.utils.fk import HAND_BODIES
+        from retargeting.utils.fakebox import PALM_OFF
+        hb = HAND_BODIES[int(hand_side)]
+        palm = fk_pos[..., hb, :] + torch.einsum("btij,j->bti", fk_rot[..., hb, :, :], PALM_OFF.to(fk_pos))
+        parts["hand"] = safe_norm(palm - obj).mean()
+
     # normalize_terms (dividing each term by a detached copy of its magnitude) was
     # tried and is worse: a term starting near zero gets its gradient amplified
     # ~1e4-fold and the first step throws the object metres away. Kept as a record.
@@ -85,7 +96,7 @@ def guidance_loss(x0, ds, fk, x_known, cond_mask,
         total = sum(w * p / p.detach().clamp_min(1e-4)
                     for w, p in [(w_floor, parts["floor"]), (w_way, parts["way"])])
     else:
-        total = w_floor * parts["floor"] + w_way * parts["way"]
+        total = w_floor * parts["floor"] + w_way * parts["way"] + (w_hand * parts["hand"] if "hand" in parts else 0.0)
     return total, parts
 
 
@@ -95,16 +106,24 @@ class _CFGModel(torch.nn.Module):
     so mixing cannot move them.
     """
 
-    def __init__(self, model, guidance=1.0):
+    def __init__(self, model, guidance=1.0, wp_guidance=1.0, wp_uncond_mask=None):
         super().__init__()
         self.model = model
         self.guidance = guidance
+        # CFG on the WAYPOINT condition (2026-09-02): the unconditional branch
+        # hides every object anchor but frame 0 (training drops them the same
+        # way, cond.waypoint_drop).
+        self.wp_guidance = wp_guidance
+        self.wp_uncond_mask = wp_uncond_mask
 
     def forward(self, x, timesteps, y=None):
         out = self.model(x, timesteps, y=y)
         if self.guidance != 1.0 and y.get("text_emb") is not None:
             out_u = self.model(x, timesteps, y={**y, "text_emb": None})
             out = out_u + self.guidance * (out - out_u)
+        if self.wp_guidance != 1.0 and self.wp_uncond_mask is not None:
+            out_u = self.model(x, timesteps, y={**y, "cond_mask": self.wp_uncond_mask})
+            out = out_u + self.wp_guidance * (out - out_u)
         return out
 
 
@@ -135,6 +154,13 @@ class HOIDiffusion(SpacedDiffusion):
                  text_emb=text_emb, text_drop=text_drop, bps=bps,
                  obj_ref_rot6d=obj_ref_rot6d)
         x0 = self._wrap_model(model)(x_t, t, y=y)
+        if weights.get("inpaint") and cond_mask is not None:
+            # Training-time inpainting: the GIVEN entries are not the model's to
+            # predict. Replace them with the given values before any loss, so
+            # the L1 scores only the unknown entries and the geometric terms see
+            # the exact given object -- the body is trained to be consistent
+            # with an object the sampler imposes the same way (replace_known).
+            x0 = (1.0 - cond_mask) * x_start + cond_mask * x0
 
         # Waypoint anchors stay in the L1, CHOIS-style -- harmless at that sparsity.
         w = mask[:, :, None]
@@ -143,7 +169,9 @@ class HOIDiffusion(SpacedDiffusion):
 
         parts = {"L_diff": loss.detach()}
         for k, v in aux_losses(model, x0, x_start, mask, ds, obj_kpts, weights,
-                               obj_ref_rot, wrist_contact=wrist_contact).items():
+                               obj_ref_rot, wrist_contact=wrist_contact,
+                               cond_mask=cond_mask,
+                               t_frac=t.float() / self.num_timesteps).items():
             parts[k] = v.detach()
             if k.startswith("_"):     # a reported diagnostic, not a term of the objective
                 continue
@@ -214,7 +242,7 @@ class HOIDiffusion(SpacedDiffusion):
                text_emb=None, guidance=1.0, replace_known=True, bps=None,
                obj_ref_rot6d=None, guide_ds=None, guide_scale=0.0,
                guide_steps=10, guide_weights=None,
-               replace_mask=None,
+               replace_mask=None, wp_guidance=1.0,
                progress=False):
         """DDIM (eta=0) sampling with the HOID conditioning stack.
 
@@ -234,8 +262,12 @@ class HOIDiffusion(SpacedDiffusion):
                  text_emb=text_emb, bps=bps, obj_ref_rot6d=obj_ref_rot6d)
 
         m = model
-        if guidance != 1.0:
-            m = _CFGModel(model, guidance)
+        if guidance != 1.0 or (wp_guidance != 1.0 and cond_mask is not None):
+            um = None
+            if wp_guidance != 1.0 and cond_mask is not None:
+                um = cond_mask.clone()
+                um[:, 1:, R.OBJ_TRANS.start:R.OBJ_ROT6D.stop] = 1.0
+            m = _CFGModel(model, guidance, wp_guidance, um)
 
         denoised_fn = None
         if cond_mask is not None and replace_known:
@@ -288,7 +320,7 @@ class HOIDiffusion(SpacedDiffusion):
                 x_known, cond_mask, **(guide_weights or {}))
             self._last_guidance = {k: v.detach() for k, v in parts.items()}
             w = {"floor": 1.0, "way": 0.3}
-            w.update({k[2:]: v for k, v in (guide_weights or {}).items()})
+            w.update({k[2:]: v for k, v in (guide_weights or {}).items() if k.startswith("w_")})
             g = torch.zeros_like(x)
             for name, term in parts.items():
                 if w.get(name, 0.0) == 0.0 or not term.requires_grad:

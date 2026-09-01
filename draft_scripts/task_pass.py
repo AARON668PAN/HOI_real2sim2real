@@ -63,13 +63,18 @@ T = int(SECS * 30)
 
 dev = "cuda"
 state = torch.load(CKPT, map_location=dev)
-net = build(state.get("mode", "native"), dev)
+net = build(state.get("mode", "native"), dev, (state.get("recipe_dict") or {}).get("model"))
 net.load_state_dict(state["model"])
 net.eval()
-ev = make_loader(PACK, "test", batch_size=64, window=120, train=False, num_workers=0)
+ev = make_loader(PACK, "test", batch_size=int(os.environ.get("TASK_BATCH", "64")), window=120, train=False, num_workers=0)
 ds = ev.dataset
 b = next(iter(ev))
-idx = [i for i, n in enumerate(b["name"]) if ds.objects.get(n) in WANT]
+idx = [i for i, n in enumerate(b["name"]) if ds.objects.get(n) in WANT or str(ds.objects.get(n, "")).startswith(WANT)]   # exact or prefix (grailbox_*)
+_hand = os.environ.get("TASK_HAND")            # "right" / "left": require the frame-0 hold on that hand
+if _hand:
+    idx = [i for i in idx if ("left" if b["wrist_contact"][i][0, 0] > 0.5 else "right") == _hand]
+    if not idx:
+        raise SystemExit(f"no {_hand}-hand {WANT} clip in the first test batch")
 if not idx:
     raise SystemExit(f"no {WANT} clip in the first test batch")
 zr = os.environ.get("TASK_OBJ_Z")
@@ -93,6 +98,13 @@ if zr:
         q0 = R.decode(raw0[:1], b["obj_ref_rot"][i].to(dev))["qpos"][0]
         xmlp = os.path.join(XML_DIR, f"hu_d04_31dof_w_{ob}.xml")
         hold = "left" if b["wrist_contact"][i][0, 0] > 0.5 else "right"
+        _mt = os.environ.get("TASK_MAX_TILT")          # degrees: require the frame-0 box to be near-level (min box axis vs gravity)
+        if _mt:
+            from scipy.spatial.transform import Rotation as _Rt
+            _Rb = _Rt.from_quat(q0[[42, 43, 44, 41]].cpu().numpy()).as_matrix(); _tilt = float(np.degrees(np.arccos(np.abs(_Rb[2, :]).max())))
+            if _tilt > float(_mt):
+                print(f"[task] skip {nm[:48]}: frame-0 box tilt {_tilt:.0f} deg > {_mt}"); continue
+            print(f"[task] frame-0 box tilt {_tilt:.0f} deg")
         if frame0_clear(xmlp, q0.cpu().numpy().astype(float), hold):
             picked = (i, z0)
             break
@@ -163,6 +175,8 @@ x_known = ((task - ds.mean.to(dev)) / ds.std.to(dev))[None]
 m = torch.ones(1, T, device=dev)
 cm = build_cond_mask(x_known, m, waypoint_every=30, start_pose=True,
                      start_pose_drop=0.0)
+if os.environ.get("TASK_COND_DENSE") == "1":      # condition on the object on EVERY frame (random-mask-trained models)
+    cm[:, :, R.OBJ_TRANS.start:R.OBJ_ROT6D.stop] = 0.0
 diffusion = create_gaussian_diffusion(respacing="ddim100")
 # Impose ONLY the frame-0 body pose during denoising (the hand-object
 # registration lives there); the object stays model-generated -- conditioned
@@ -170,13 +184,23 @@ diffusion = create_gaussian_diffusion(respacing="ddim100")
 rm = torch.ones_like(x_known)
 pose = slice(R.ROOT_POS.start, R.JOINT_COS.stop)
 rm[:, 0, pose] = 0.0
+_imp = os.environ.get("TASK_IMPOSE_ANCHORS", "0")
+if _imp == "1":      # CHOIS-style: also pin the object anchors (trans+rot6d) during denoising
+    _anch = sorted(set([0] + list(range(29, T, 30)) + [T - 1]))
+    rm[:, _anch, slice(R.OBJ_TRANS.start, R.OBJ_ROT6D.stop)] = 0.0
+elif _imp == "2":    # dense: the designed object path is known on EVERY frame -> impose it all (conditioning stays sparse)
+    rm[:, :, slice(R.OBJ_TRANS.start, R.OBJ_ROT6D.stop)] = 0.0
 torch.manual_seed(7)
+_gs = float(os.environ.get("TASK_GUIDE", "0"))          # sampling-time guidance scale (0 = off)
+_gkw = dict(guide_ds=ds, guide_scale=_gs, guide_steps=int(os.environ.get("TASK_GUIDE_STEPS", "10")),
+            guide_weights=dict(w_floor=1.0, w_way=float(os.environ.get("TASK_W_WAY", "0.3")), w_hand=float(os.environ.get("TASK_W_HAND", "1.0")),
+                               hand_side=0 if b["wrist_contact"][i][0, 0] > 0.5 else 1)) if _gs > 0 else {}
 with torch.no_grad():
-    out = diffusion.sample(net, x_known.shape, dev, x_known=x_known, cond_mask=cm,
+    out = diffusion.sample(net, x_known.shape, dev, wp_guidance=float(os.environ.get("SM_WPG", "1")), x_known=x_known, cond_mask=cm,
                            text_emb=b["text_emb"][i:i + 1].to(dev), guidance=1.0,
                            replace_known=True, replace_mask=rm,
                            bps=b["bps"][i:i + 1].to(dev),
-                           obj_ref_rot6d=b["obj_ref_rot6d"][i:i + 1].to(dev))
+                           obj_ref_rot6d=b["obj_ref_rot6d"][i:i + 1].to(dev), **_gkw)
 anchors = sorted(set([0] + list(range(29, T, 30)) + [T - 1]))
 gen = ds.denormalize(out[0])
 if os.environ.get("TASK_DIAG", "1") != "0":
@@ -198,6 +222,8 @@ if os.environ.get("TASK_DIAG", "1") != "0":
     print(f"[diag] palm vs MODEL-OWN obj: p50 {down.median():.1f}  "
           f"max {down.max():.1f} cm")
 raw_out = blend_object(gen, task, anchors)
+if not GT_MODE and os.environ.get("TASK_HARD_LEVEL", "0") == "1":     # hold the designed attitude on EVERY frame (no wobble between anchors)
+    raw_out[:, R.OBJ_ROT6D] = task[:, R.OBJ_ROT6D]
 
 fk_pos, _ = net._fk_from_repr(raw_out[None])
 wp = fk_pos[0, :, HAND_BODIES, :]
@@ -267,9 +293,17 @@ r = mujoco.Renderer(mdl, 360, 480, max_geom=4000)
 cam = mujoco.MjvCamera()
 cam.distance, cam.azimuth, cam.elevation = 3.0, 140.0, -12.0
 look = q[0, 0:3].copy(); look[2] = 0.8
-outdir = os.path.join(HOID, "draft_scripts/blend_samples")
+outdir = os.environ.get("TASK_OUT", os.path.join(HOID, "draft_scripts/blend_samples")); os.makedirs(outdir, exist_ok=True)
 os.makedirs(outdir, exist_ok=True)
 path = os.path.join(outdir, f"task_pass_{obj}.mp4")
+_gt0 = R.decode(ds.denormalize(b["motion"][i].to(dev))[:1], b["obj_ref_rot"][i].to(dev))["qpos"][0].cpu().numpy().astype(np.float64)
+_extra = {}
+if GRIP_MODE != "0":
+    _pp = []
+    for qq in (q_t, q_fix):
+        _pos, _rot = net.fk(qq[:, :3], qq[:, 3:7], qq[:, 7:38]); _pp.append((_pos[:, HAND_BODIES[hold_side]] + torch.einsum("tij,j->ti", _rot[:, HAND_BODIES[hold_side]], _POFF.to(dev))).detach().cpu().numpy())
+    _extra = dict(targets=targets[:, hold_side].detach().cpu().numpy(), palm_raw=_pp[0], palm_fix=_pp[1], gen_obj=R.decode(gen, ref)["obj_trans"].detach().cpu().numpy(), hold_side=hold_side)
+np.savez(os.path.join(outdir, f"task_pass_{obj}.npz"), **_extra, gt_q0=_gt0, q_raw=q_raw_np if compare else q, q=q, task_obj=task[:, R.OBJ_TRANS].cpu().numpy(), name=name, obj=obj, hold=("left" if b["wrist_contact"][i][0, 0] > 0.5 else "right"), anchors=np.array(anchors))
 w = imageio.get_writer(path, fps=30, codec="libx264",
                        output_params=["-crf", "26", "-pix_fmt", "yuv420p"],
                        macro_block_size=1)

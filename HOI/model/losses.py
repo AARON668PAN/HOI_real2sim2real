@@ -19,7 +19,7 @@ PALM_OFF = torch.tensor([0.0, 0.0, -0.115])
 
 
 def aux_losses(net, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None,
-           wrist_contact=None, sample_w=None):
+           wrist_contact=None, sample_w=None, cond_mask=None, t_frac=None):
     """Returns {L_<name>: value}; the caller weights and sums them
     (weight key stays w_<name>). Keys starting with "_" are diagnostics.
 
@@ -42,14 +42,14 @@ def aux_losses(net, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None,
     """
     out = {}
     if ds is None or not any(w.get(f"w_{k}", 0) > 0
-                             for k in ("obj_pts", "in_hand", "fk")):
+                             for k in ("obj_pts", "in_hand", "fk", "anchor", "bound")):
         return out
     raw, gt = ds.denormalize(x0), ds.denormalize(x_start)
     m = mask[:, :, None]
     n = m.sum().clamp_min(1)
 
-    need_fk = w.get("w_in_hand", 0) > 0 or w.get("w_fk", 0) > 0
-    need_gt_fk = w.get("w_fk", 0) > 0
+    need_fk = any(w.get(k, 0) > 0 for k in ("w_in_hand", "w_fk", "w_anchor", "w_fk_vel"))
+    need_gt_fk = any(w.get(k, 0) > 0 for k in ("w_fk", "w_anchor", "w_fk_vel"))
     if need_fk:
         fk_pos, fk_rot = net._fk_from_repr(raw)
         palm = fk_pos[..., HAND_BODIES, :] + torch.einsum(
@@ -62,7 +62,7 @@ def aux_losses(net, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None,
             "...ij,j->...i", gt_rot[..., HAND_BODIES, :, :],
             PALM_OFF.to(gt_pos))
 
-    if w.get("w_fk", 0) > 0:
+    if w.get("w_fk", 0) > 0 or w.get("w_fk_vel", 0) > 0:
         # Position only, end effectors weighted up; ankles/head 2x. The 3x
         # hand weight sits on the PALM point (wrist + R.PALM_OFF), appended as
         # two virtual bodies -- pricing the palm makes wrist ORIENTATION cost
@@ -77,8 +77,25 @@ def aux_losses(net, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None,
         wb[FOOT_BODIES + [HEAD_BODY]] = 2.0
         wb[-2:] = 3.0
         wb = wb[:, None]
-        dp = F.l1_loss(pos_ext, gt_ext, reduction="none") * wb
-        out["L_fk"] = (dp * m[..., None]).sum() / n / (float(wb.sum()) * 3)
+        if w.get("w_fk", 0) > 0:
+            dp = F.l1_loss(pos_ext, gt_ext, reduction="none") * wb
+            out["L_fk"] = (dp * m[..., None]).sum() / n / (float(wb.sum()) * 3)
+        if w.get("w_fk_vel", 0) > 0:
+            # Body VELOCITY against GT velocity, m/s, same body weights. Added
+            # 2026-09-01 after L_anchor taught the model to snap into the given
+            # frames (joint velocity 20-30 rad/s at frames 28/29, 58/59, ...):
+            # a frame-local term prices the anchor, nothing priced the jump.
+            # GT has no jump, so matching its velocity forbids one.
+            dv = F.l1_loss(pos_ext[:, 1:] - pos_ext[:, :-1],
+                           gt_ext[:, 1:] - gt_ext[:, :-1], reduction="none") * wb
+            mv = m[:, 1:] * m[:, :-1]
+            if t_frac is not None and w.get("vel_tmax", 1.0) < 1.0:
+                # Only on low-noise steps: at high noise the x0 prediction is a
+                # conditional mean whose velocity is nothing like one sample's
+                # (global vel1/vel5 cost L_diff 0.21/0.38 vs 0.14). The snap is
+                # decided late in denoising, so that is where it is priced.
+                mv = mv * (t_frac < w["vel_tmax"]).float()[:, None, None]
+            out["L_fk_vel"] = 30.0 * (dv * mv[..., None]).sum() / mv.sum().clamp_min(1) / (float(wb.sum()) * 3)
 
     if obj_kpts is not None and w.get("w_obj_pts", 0) > 0:
         pk = net._object_points(raw, obj_kpts, obj_ref_rot)
@@ -128,5 +145,69 @@ def aux_losses(net, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None,
         dr = (r_rel - anchor_r).abs() * gate[..., None, None]
         out["L_in_hand"] = (d.sum() / gate.sum().clamp_min(1) / 3
                           + dr.sum() / gate.sum().clamp_min(1) / 9)
+
+    if w.get("w_bound", 0) > 0:
+        # Boundary continuity (2026-09-02): the flash. Under inpainting the
+        # object is exact ON a given frame and the model's own object sits in
+        # its hand on the frames around it, so the object jumps in and out.
+        # Price the STEP into and out of every given frame against GT's step
+        # (object keypoints, metres). The object is welded to the hand, so a
+        # continuous object means the hand arrived. Zero wherever both frames
+        # are given (dense masks).
+        if cond_mask is None or obj_kpts is None:
+            raise ValueError("w_bound > 0 needs cond_mask and obj_kpts")
+        given_b = ((cond_mask[..., R.OBJ_TRANS] == 0).all(-1).float() * mask)   # [B,T]
+        pk_b = net._object_points(raw, obj_kpts, obj_ref_rot)
+        gk_b = net._object_points(gt, obj_kpts, obj_ref_rot)
+        e = F.l1_loss(pk_b[:, 1:] - pk_b[:, :-1], gk_b[:, 1:] - gk_b[:, :-1],
+                      reduction="none").sum((-1, -2)) / (pk_b.shape[-2] * 3)     # [B,T-1]
+        both = mask[:, 1:] * mask[:, :-1]
+        gate = torch.clamp(given_b[:, 1:] + given_b[:, :-1], max=1.0) * both
+        out["L_bound"] = (e * gate).sum() / gate.sum().clamp_min(1)
+
+    if w.get("w_anchor", 0) > 0:
+        # The waypoints are the task. The L1 prices a given anchor at 9 of
+        # 363 channels on 5 of 120 frames (0.1% of L_diff; 7 cm of object
+        # error is ~1% of it after the 0.35-0.75 m channel std), and L_fk's
+        # palm share is ~0.13 -- measured 2026-09-01: 7 cm anchor miss on the
+        # TRAINING clips, response 0.6-0.7 to a shifted anchor. This term
+        # prices, in metres and only at the frames where the object is GIVEN:
+        # (1) the object keypoints against the given pose, (2) the holding
+        # palm against where the given pose puts it (GT palm at that frame --
+        # the hold is rigid, so GT palm == given object + frame-0 grasp).
+        if cond_mask is None:
+            raise ValueError("w_anchor > 0 needs cond_mask: it is a term on the GIVEN frames")
+        given = ((cond_mask[..., R.OBJ_TRANS] == 0).all(-1).float() * mask)  # [B,T]
+        if w.get("anchor_win", 0) > 0:
+            # Widen each given frame to +-anchor_win frames (GT is smooth there),
+            # so the anchor cannot be met by a one-frame snap.
+            k = int(w["anchor_win"])
+            given = F.max_pool1d(given[:, None], 2 * k + 1, 1, padding=k)[:, 0] * mask
+        n_g = given.sum().clamp_min(1)
+        if w.get("anchor_tri", 0) > 0:
+            # Triangular window: weight 1 at the given frame, linear to 0 at
+            # +-anchor_tri. Normalised by the COUNT of given frames, so the
+            # given frame keeps the point term's pull and the neighbours add
+            # to it -- the uniform window (anchor_win) split the pull across
+            # 2k+1 frames and lost the anchor precision (5.5 cm vs 1.1).
+            k = int(w["anchor_tri"])
+            ker = (1.0 - torch.arange(-k, k + 1, device=given.device).abs() / (k + 1.0))
+            given = F.conv1d(given[:, None], ker[None, None].to(given), padding=k)[:, 0].clamp(max=1.0) * mask
+        if obj_kpts is not None:
+            pk_a = net._object_points(raw, obj_kpts, obj_ref_rot)
+            gk_a = net._object_points(gt, obj_kpts, obj_ref_rot)
+            d_obj = F.l1_loss(pk_a, gk_a, reduction="none").sum((-1, -2)) / (pk_a.shape[-2] * 3)
+        else:
+            d_obj = F.l1_loss(raw[..., R.OBJ_TRANS], gt[..., R.OBJ_TRANS],
+                              reduction="none").sum(-1) / 3
+        l_obj = (d_obj * given).sum() / n_g
+        if wrist_contact is None:
+            raise ValueError("w_anchor > 0 needs the wrist_contact batch field")
+        g_hand = wrist_contact * given[..., None]                          # [B,T,2]
+        d_palm = F.l1_loss(palm, gt_palm, reduction="none").sum(-1) / 3    # [B,T,2]
+        l_palm = (d_palm * g_hand).sum() / g_hand.sum().clamp_min(1)
+        out["L_anchor"] = l_obj + l_palm
+        out["_anc_obj"] = l_obj.detach()
+        out["_anc_palm"] = l_palm.detach()
 
     return out

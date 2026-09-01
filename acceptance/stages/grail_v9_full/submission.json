@@ -1,0 +1,1087 @@
+{
+ "stage": "grail_v9_full",
+ "date": "2026-08-31",
+ "status": "submitted (update: 双手 clip 剔除)",
+ "title": "GRAIL pickup_table 单手 1180 条全量 v9 解算：指标分布与失败模式",
+ "goal": "领导拍板的筛选列表（rot_max ≤45° & 角速度 ≤300°/s & reach ≤0.85 → 1180 条）用 v9 定稿链在 py_limx 全量解算，量化 pilot 上成立的贴面/法向/穿透/平滑在全量上成立多少，失败集中在哪。",
+ "did": [
+  "py_limx 48 并行 NORENDER=1 跑 draft_scripts/grail_ik_run_one.sh <seq> v9_full：attach 外侧面 + keep_swivel + SETTLE 15 → SQP（--lock-face --w-palm 2.0）→ 锁定层 v8（--seed auto --inface center）→ grail_ik_measure.py；输出 py_limx:~/projects/HOID/data/processed/v1/grail_ik_v9_full{,_sqp}/（1178 npz + meta + logs）",
+  "日志/meta 拉回本地同路径；draft_scripts/grail_full_agg.py 汇总分布与单项通过数；draft_scripts/grail_full_diag.py（服务器）逐条算 SQP vs 最终每关节顶限位帧数、限位端点、物体根系位置；draft_scripts/grail_spike_diag.py 对 239 条速度尖峰定位来源",
+  "随机 12 条（seed 0）+ 失败代表 6 条在服务器渲染 target sheet + overlay 视频，拉回 assets/",
+  "领导在抽样里看到双手：用 draft_scripts/grail_twohand_scan.py 对 1178 条算机器人左掌点/左腕、人体左腕到 proxy box 表面的距离（全片 + 锁定窗口内）；左掌点全片任一帧 ≤10 cm 判为双手/左手参与 → 13 条剔除，得 data/manifests/grail_table_onehand_rot45_clean.json（1167）"
+ ],
+ "changed": {
+  "commit": "a268a7f",
+  "branch": "grail_retargeting",
+  "uncommitted": true,
+  "files": [
+   "draft_scripts/grail_full_agg.py（新）",
+   "draft_scripts/grail_full_diag.py（新）",
+   "draft_scripts/grail_spike_diag.py（新）",
+   "其余同 grail_ik_pilot 提交（loader attach_hand / pilot / v8 / measure / run_one）"
+  ]
+ },
+ "self_note": "pilot 上 7/7 成立的四项（贴面/法向/穿透/平滑）到全量只剩 53%（7 项核心）/35%（再加顶限位≤10 帧）。掌法向和加速度两项几乎全过（97.5%、98.6%），掉的是贴面（pt_max>3：30%）、薄板穿透（27%）、腕弯>60°（29%）、速度尖峰（20%）、顶限位（45–55%）。三类根因：A 物体贴胸/在肩内侧 → HU_D04 sh_roll 只能内收到 +0.09 rad，SQP 阶段就顶住（471 条），肘全弯 144 条，腕被迫补偿成 L 形；B 躺放长物体外侧面规则落到盒底/斜面（cereal_5__001）；C 锁定层在目标不可达/穿透冲突帧产生速度尖峰（不是 SQP、不是 mask 开关）。A 是机器人-人体运动学差异 + 源数据物体偏近身体的叠加，不是调参能解；B、C 是我的层的问题。注意：顶限位不等于坏（alcohol_10__001 sh_roll 78 帧但贴面 0.5 cm、腕 12°），阈值要领导定。",
+ "scope": "1180/1180 条输入（data/manifests/grail_table_onehand_rot45.json），1179 条解出并有全套指标（beer_11__002 重跑补上；claims 数字来自 1178 条汇总，tables/ 为 1179 条）；渲染抽查 12 随机 + 6 失败代表；指标全部来自 grail_ik_measure.py 逐条日志与两个诊断脚本，未做主观挑选。；双手剔除后输入 1167 条、解出 1166 条。",
+ "claims": [
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pt_med_med",
+   "label": "掌心→IK 目标 窗口中位（1178 条中位）",
+   "value": 0.76,
+   "unit": "cm",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pt_med_p90",
+   "label": "掌心→IK 目标 窗口中位（p90）",
+   "value": 2.24,
+   "unit": "cm",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pt_med_max",
+   "label": "掌心→IK 目标 窗口中位（max）",
+   "value": 8.23,
+   "unit": "cm",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pt_max_med",
+   "label": "掌心→IK 目标 窗口最大（1178 条中位）",
+   "value": 1.77,
+   "unit": "cm",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pt_max_p90",
+   "label": "掌心→IK 目标 窗口最大（p90）",
+   "value": 6.9,
+   "unit": "cm",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pt_max_max",
+   "label": "掌心→IK 目标 窗口最大（max）",
+   "value": 17.8,
+   "unit": "cm",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "normal_med",
+   "label": "掌法向 vs 锁定面 最大（1178 条中位）",
+   "value": 2,
+   "unit": "deg",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "normal_p90",
+   "label": "掌法向 vs 锁定面 最大（p90）",
+   "value": 6,
+   "unit": "deg",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "normal_max",
+   "label": "掌法向 vs 锁定面 最大（max）",
+   "value": 22,
+   "unit": "deg",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "slab_pen_med",
+   "label": "薄板（掌+指）穿透最大（1178 条中位）",
+   "value": 0.06,
+   "unit": "cm",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "slab_pen_p90",
+   "label": "薄板（掌+指）穿透最大（p90）",
+   "value": 1.48,
+   "unit": "cm",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "slab_pen_max",
+   "label": "薄板（掌+指）穿透最大（max）",
+   "value": 7.02,
+   "unit": "cm",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "hull_pen_med",
+   "label": "手凸包（含拇指）穿透最大（1178 条中位）",
+   "value": 2.59,
+   "unit": "cm",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "hull_pen_p90",
+   "label": "手凸包（含拇指）穿透最大（p90）",
+   "value": 4.14,
+   "unit": "cm",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "hull_pen_max",
+   "label": "手凸包（含拇指）穿透最大（max）",
+   "value": 8.21,
+   "unit": "cm",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "vel_max_med",
+   "label": "手臂关节速度最大（1178 条中位）",
+   "value": 2.21,
+   "unit": "rad/s",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "vel_max_p90",
+   "label": "手臂关节速度最大（p90）",
+   "value": 6.3,
+   "unit": "rad/s",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "vel_max_max",
+   "label": "手臂关节速度最大（max）",
+   "value": 42.13,
+   "unit": "rad/s",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "acc_p90_med",
+   "label": "手臂加速度 p90（1178 条中位）",
+   "value": 16,
+   "unit": "rad/s²",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "acc_p90_p90",
+   "label": "手臂加速度 p90（p90）",
+   "value": 52,
+   "unit": "rad/s²",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "acc_p90_max",
+   "label": "手臂加速度 p90（max）",
+   "value": 194,
+   "unit": "rad/s²",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "sqp_acc_p90_med",
+   "label": "SQP 手臂加速度 p90（1178 条中位）",
+   "value": 16,
+   "unit": "rad/s²",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "sqp_acc_p90_p90",
+   "label": "SQP 手臂加速度 p90（p90）",
+   "value": 54,
+   "unit": "rad/s²",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "sqp_acc_p90_max",
+   "label": "SQP 手臂加速度 p90（max）",
+   "value": 195,
+   "unit": "rad/s²",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "acc_ratio_med",
+   "label": "加速度 / SQP（1178 条中位）",
+   "value": 1.0,
+   "unit": "x",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "acc_ratio_p90",
+   "label": "加速度 / SQP（p90）",
+   "value": 1.11,
+   "unit": "x",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "acc_ratio_max",
+   "label": "加速度 / SQP（max）",
+   "value": 2.69,
+   "unit": "x",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "elbow_max_med",
+   "label": "肘摆角最大（0=向下）（1178 条中位）",
+   "value": 26,
+   "unit": "deg",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "elbow_max_p90",
+   "label": "肘摆角最大（0=向下）（p90）",
+   "value": 50,
+   "unit": "deg",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "elbow_max_max",
+   "label": "肘摆角最大（0=向下）（max）",
+   "value": 158,
+   "unit": "deg",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "wrist_max_med",
+   "label": "腕弯最大（前臂 vs 手指）（1178 条中位）",
+   "value": 37,
+   "unit": "deg",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "wrist_max_p90",
+   "label": "腕弯最大（前臂 vs 手指）（p90）",
+   "value": 90,
+   "unit": "deg",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "wrist_max_max",
+   "label": "腕弯最大（前臂 vs 手指）（max）",
+   "value": 90,
+   "unit": "deg",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "lim_sum_med",
+   "label": "顶限位帧数（7 关节合计）（1178 条中位）",
+   "value": 6,
+   "unit": "frames",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "lim_sum_p90",
+   "label": "顶限位帧数（7 关节合计）（p90）",
+   "value": 101,
+   "unit": "frames",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "lim_sum_max",
+   "label": "顶限位帧数（7 关节合计）（max）",
+   "value": 253,
+   "unit": "frames",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "lim_worst_med",
+   "label": "顶限位帧数（最差关节）（1178 条中位）",
+   "value": 5.5,
+   "unit": "frames",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "lim_worst_p90",
+   "label": "顶限位帧数（最差关节）（p90）",
+   "value": 70,
+   "unit": "frames",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "lim_worst_max",
+   "label": "顶限位帧数（最差关节）（max）",
+   "value": 125,
+   "unit": "frames",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pass_pt_med_le_1.5",
+   "label": "单项通过数 pass_pt_med_le_1.5",
+   "value": 960,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "81.5% / 1178"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pass_pt_max_le_3",
+   "label": "单项通过数 pass_pt_max_le_3",
+   "value": 830,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "70.5% / 1178"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pass_normal_le_10",
+   "label": "单项通过数 pass_normal_le_10",
+   "value": 1149,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "97.5% / 1178"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pass_slab_le_0.5",
+   "label": "单项通过数 pass_slab_le_0.5",
+   "value": 857,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "72.8% / 1178"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pass_vel_le_4",
+   "label": "单项通过数 pass_vel_le_4",
+   "value": 939,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "79.7% / 1178"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pass_acc_le_1.5xsqp",
+   "label": "单项通过数 pass_acc_le_1.5xsqp",
+   "value": 1162,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "98.6% / 1178"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pass_wrist_le_60",
+   "label": "单项通过数 pass_wrist_le_60",
+   "value": 840,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "71.3% / 1178"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pass_elbow_le_60",
+   "label": "单项通过数 pass_elbow_le_60",
+   "value": 1124,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "95.4% / 1178"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pass_limit_frames_eq_0",
+   "label": "单项通过数 pass_limit_frames_eq_0",
+   "value": 531,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "45.1% / 1178"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pass_limit_worst_le_10",
+   "label": "单项通过数 pass_limit_worst_le_10",
+   "value": 649,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "55.1% / 1178"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pass_core7",
+   "label": "单项通过数 pass_core7",
+   "value": 628,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "53.3% / 1178"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "pass_core7_and_limit_worst_le_10",
+   "label": "单项通过数 pass_core7_and_limit_worst_le_10",
+   "value": 417,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "35.4% / 1178"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "solved",
+   "label": "解出 npz",
+   "value": 1179,
+   "unit": "clips",
+   "how": "ls …/grail_ik_v9_full/*.npz",
+   "baseline": null,
+   "note": "1180 输入；beer_11__002 批跑时 pilot IndexError、单独重跑正常（非确定性，原因未定位）；canned_food_10__001 SQP CVXPY infeasible（重跑仍 infeasible）。分布/通过数 claims 取自 1178 条汇总，重跑后 tables/ 已更新为 1179 条，差异 ≤1 条。"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "sh_roll_upper_limit_clips",
+   "label": "sh_roll 顶 +0.09（内收极限）>10 帧的 clip",
+   "value": 349,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_diag.py（diag.csv lf_1）+ 端点判定",
+   "baseline": null,
+   "note": "SQP 阶段已有 471 条；下限位 0 条；这些 clip 抓握段 sh_roll 中位 −0.03 rad = 臂贴体侧"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "elbow_full_bend_clips",
+   "label": "肘顶 −2.44（全弯）>10 帧",
+   "value": 144,
+   "unit": "clips",
+   "how": "diag.csv lf_3 + 端点判定",
+   "baseline": null,
+   "note": "reach<0.5 的 108 条里 72 条"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "limit_clips_final_vs_sqp",
+   "label": "任一关节顶限位 >10 帧：最终 / SQP / 两者",
+   "value": "534 / 511 / 372",
+   "unit": "clips",
+   "how": "diag.csv",
+   "baseline": null,
+   "note": "腕三关节顶限位（wr_yaw 128、wr_roll 120 条）全部是锁定层新增，SQP 为 0"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "reach_bin_pass",
+   "label": "按 attach 臂长比分箱的全项通过率",
+   "value": "[0,0.5) 12% (108) · [0.5,0.6) 40% (196) · [0.6,0.7) 47% (246) · [0.7,0.8) 38% (313) · [0.8,0.86) 32% (152)",
+   "unit": "%",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "163 条日志缺 attach 行（reach 未解析）不在分箱里"
+  },
+  {
+   "subject": "FULL 1178 条（v9 定稿链，py_limx）",
+   "key": "obj_root_frame",
+   "label": "抓握中位帧物体中心在根系（x 前 y 左 z 上）中位：通过 vs 不过",
+   "value": "x +0.253/+0.227 · y −0.163/−0.164 · z +0.178/+0.223",
+   "unit": "m",
+   "how": "diag.csv obj_x/y/z",
+   "baseline": null,
+   "note": "失败 clip 物体更高更近胸"
+  },
+  {
+   "subject": "SPIKES 239 条 vel>4 rad/s",
+   "key": "spike_not_at_mask_transition",
+   "label": "尖峰帧距 attach mask 转换 ≤3 帧",
+   "value": 41,
+   "unit": "clips",
+   "how": "draft_scripts/grail_spike_diag.py（spike_diag.csv）",
+   "baseline": null,
+   "note": "mask 单段 234/239，尖峰不是接触段开关造成"
+  },
+  {
+   "subject": "SPIKES 239 条 vel>4 rad/s",
+   "key": "spike_not_from_sqp",
+   "label": "最终尖峰帧与 SQP 尖峰帧 ±3 帧重合",
+   "value": 51,
+   "unit": "clips",
+   "how": "spike_diag.csv",
+   "baseline": null,
+   "note": "SQP 尖峰中位 3.0 rad/s（= step_max 0.10×30 的上界），最终 6.2 → 尖峰产生在锁定层（v8 Adam）"
+  },
+  {
+   "subject": "SPIKES 239 条 vel>4 rad/s",
+   "key": "spike_with_pt_max_gt_3",
+   "label": "同时 pt_max>3 cm",
+   "value": 216,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "尖峰出现在目标够不到/穿透冲突的帧"
+  },
+  {
+   "subject": "SAMPLE12（seed 0 随机）",
+   "key": "pass_all",
+   "label": "同时满足 8 项",
+   "value": 5,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs …（解析 grail_ik_measure.py 日志）",
+   "baseline": null,
+   "note": "canned_food_14__003, garlic_1__004, jug_2__001, pan_3__001, shaker_2__002；单项不过的 4 条（croissant 腕 72°、ketchup 薄板 0.81、mushroom wr_yaw 20 帧、potato 肘 20 帧）"
+  },
+  {
+   "subject": "TWOHAND 左手参与检查（1178 条）",
+   "key": "left_palm_in_window_min_med",
+   "label": "锁定窗口内 机器人左掌点→box 表面 最小距离（1178 条中位）",
+   "value": 40.2,
+   "unit": "cm",
+   "how": "draft_scripts/grail_twohand_scan.py（tables/twohand.csv）",
+   "baseline": null,
+   "note": "p10 29.8；窗口内 ≤12 cm 只有 1 条（cereal_5__003 10.3）→ 抓握段本身几乎全是单手"
+  },
+  {
+   "subject": "TWOHAND 左手参与检查（1178 条）",
+   "key": "left_palm_anywhere_le10",
+   "label": "全片任一帧 左掌点→box ≤10 cm",
+   "value": 13,
+   "unit": "clips",
+   "how": "draft_scripts/grail_twohand_scan.py（tables/twohand.csv）",
+   "baseline": null,
+   "note": "≤5 cm 2 条、≤8 cm 9 条、≤12 cm 22 条、≤15 cm 60 条；13 条里 8 条发生在 t≤10（起手时左手在物体旁）、5 条在窗口前的抬起段（左手帮忙）"
+  },
+  {
+   "subject": "TWOHAND 左手参与检查（1178 条）",
+   "key": "human_left_wrist_anywhere_le10",
+   "label": "全片任一帧 人体左腕→box ≤10 cm",
+   "value": 15,
+   "unit": "clips",
+   "how": "draft_scripts/grail_twohand_scan.py（tables/twohand.csv）",
+   "baseline": null,
+   "note": "与机器人侧一致（13 条全包含）"
+  },
+  {
+   "subject": "TWOHAND 左手参与检查（1178 条）",
+   "key": "montage_suspects",
+   "label": "抽样里看似双手的 canned_food_14__003 / pan_3__001 / mushroom_9__002 / jug_2__001 左掌全片最小距离",
+   "value": "25.4 / 13.2 / 12.7 / 27.9",
+   "unit": "cm",
+   "how": "draft_scripts/grail_twohand_scan.py（tables/twohand.csv）",
+   "baseline": null,
+   "note": "是斜视机位的错觉，左手没碰物体；真双手的只有 cereal_5__003（5.1 cm，26 帧 ≤10 cm）"
+  },
+  {
+   "subject": "FULL 剔除双手后 1166 条",
+   "key": "pass_core7_clean",
+   "label": "7 核心项全过",
+   "value": 619,
+   "unit": "clips",
+   "how": "draft_scripts/grail_full_agg.py 减去 13 条",
+   "baseline": null,
+   "note": "53.1%"
+  },
+  {
+   "subject": "FULL 剔除双手后 1166 条",
+   "key": "pass_core7_limit_clean",
+   "label": "7 核心项 + 顶限位≤10 帧",
+   "value": 409,
+   "unit": "clips",
+   "how": "同上",
+   "baseline": null,
+   "note": "35.1%"
+  }
+ ],
+ "proposed_criteria": [
+  {
+   "key": "pt_med",
+   "label": "掌心→IK 目标 窗口中位",
+   "op": "<=",
+   "target": 1.5,
+   "unit": "cm",
+   "why": "1 cm 渲染可见 + 0.5 cm 给 proxy box 与真物体形状差；pilot 7 条 0.5–1.4"
+  },
+  {
+   "key": "pt_max",
+   "label": "掌心→IK 目标 窗口最大",
+   "op": "<=",
+   "target": 3.0,
+   "unit": "cm",
+   "why": "抓握段任何一帧脱手 3 cm 在视频里就是松手；pilot 7 条 1.5–3.2"
+  },
+  {
+   "key": "normal",
+   "label": "掌法向 vs 锁定面",
+   "op": "<=",
+   "target": 10,
+   "unit": "deg",
+   "why": "10° 以内看不出掌面歪"
+  },
+  {
+   "key": "slab_pen",
+   "label": "薄板穿透",
+   "op": "<=",
+   "target": 0.5,
+   "unit": "cm",
+   "why": "薄板是掌面/指面 1.7 cm 厚代理；0.5 cm 内被真手网格厚度吸收"
+  },
+  {
+   "key": "vel_max",
+   "label": "手臂关节速度最大",
+   "op": "<=",
+   "target": 4.0,
+   "unit": "rad/s",
+   "why": "SQP step_max 0.10 rad/帧 = 3 rad/s；4 给锁定层一点余量，再高就是肉眼可见的抽动"
+  },
+  {
+   "key": "acc_ratio",
+   "label": "加速度 / SQP",
+   "op": "<=",
+   "target": 1.5,
+   "unit": "x",
+   "why": "锁定层不应比 SQP 更抖"
+  },
+  {
+   "key": "wrist_max",
+   "label": "腕弯最大",
+   "op": "<=",
+   "target": 60,
+   "unit": "deg",
+   "why": "领导指出 68° 是 L 形；人抓握腕弯多在 40° 内"
+  },
+  {
+   "key": "lim_worst",
+   "label": "顶限位帧数（最差关节）",
+   "op": "<=",
+   "target": 10,
+   "unit": "frames",
+   "why": "待定：顶限位是训练数据里的姿态伪影，但不一定伴随贴面失败（alcohol_10__001）；10 帧 = 0.33 s 过渡。这一项是否算、阈值多少请领导定"
+  },
+  {
+   "key": "left_palm_min_cm",
+   "label": "左掌点→box 表面 全片最小距离",
+   "op": ">",
+   "target": 10.0,
+   "unit": "cm",
+   "why": "掌点在掌面里 1.7 cm；10 cm 以内 = 左手贴着或正要碰物体。窗口外也算，因为起手/抬起时左手参与就是双手动作；1180 条里 13 条"
+  }
+ ],
+ "verify": {
+  "env": "服务器 py_limx（~/projects/HOID；~/miniforge3/envs/hoi3090/bin/python；export MUJOCO_GL=disable OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES=）。本地 conda hoi 只做日志汇总。",
+  "commands": [
+   "rsync -a --include='*/' --include='logs/*.log' --include='*_meta.json' --exclude='*' py_limx:~/projects/HOID/data/processed/v1/grail_ik_v9_full/ data/processed/v1/grail_ik_v9_full/",
+   "~/miniforge3/envs/hoi/bin/python draft_scripts/grail_full_agg.py data/processed/v1/grail_ik_v9_full/logs /tmp/m.json /tmp/fail.txt   # 分布 + 单项通过数",
+   "ssh py_limx 'cd ~/projects/HOID && … python draft_scripts/grail_full_diag.py data/processed/v1/grail_ik_v9_full data/processed/v1/grail_ik_v9_full/ok.txt diag.csv'",
+   "ssh py_limx 'cd ~/projects/HOID && … python draft_scripts/grail_spike_diag.py data/processed/v1/grail_ik_v9_full data/processed/v1/grail_ik_v9_full/spiky.txt spike_diag.csv 32'",
+   "单条复现：ssh py_limx 'cd ~/projects/HOID && NORENDER=1 bash draft_scripts/grail_ik_run_one.sh pickup_table__alcohol_2__004 v9_check'"
+  ],
+  "expect": "agg 输出与 claims 的中位/p90/max、单项通过数一致；diag 的 sh_roll >10 帧 349/362（端点判定 tol 0.02）",
+  "reproduced": false
+ },
+ "evidence": [
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/target_v9_pickup_table__bagged_food_0__002_sheet.png",
+   "kind": "image",
+   "caption": "随机样本（seed 0）bagged_food_0__002：6 项不过（pt 1.5/5.6、薄板 0.76、vel 6.3、腕 76°、wr_yaw 19 帧）"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/target_v9_pickup_table__canned_food_14__003_sheet.png",
+   "kind": "image",
+   "caption": "随机样本（seed 0）canned_food_14__003：全过（pt 0.41/0.84、法向 1°、腕 41°）"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/target_v9_pickup_table__cereal_5__003_sheet.png",
+   "kind": "image",
+   "caption": "随机样本（seed 0）cereal_5__003：pt 2.5/7.2、腕 90°、sh_roll 81 帧、肘 45 帧"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/target_v9_pickup_table__croissant_3__004_sheet.png",
+   "kind": "image",
+   "caption": "随机样本（seed 0）croissant_3__004：只有腕 72°"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/target_v9_pickup_table__garlic_1__004_sheet.png",
+   "kind": "image",
+   "caption": "随机样本（seed 0）garlic_1__004：全过"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/target_v9_pickup_table__jug_2__001_sheet.png",
+   "kind": "image",
+   "caption": "随机样本（seed 0）jug_2__001：全过"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/target_v9_pickup_table__ketchup_9__005_sheet.png",
+   "kind": "image",
+   "caption": "随机样本（seed 0）ketchup_9__005：只有薄板 0.81 cm"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/target_v9_pickup_table__kettle_26__002_sheet.png",
+   "kind": "image",
+   "caption": "随机样本（seed 0）kettle_26__002：vel 16 rad/s、pt max 7.4、sh_roll 16 帧"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/target_v9_pickup_table__mushroom_9__002_sheet.png",
+   "kind": "image",
+   "caption": "随机样本（seed 0）mushroom_9__002：只有 wr_yaw 20 帧"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/target_v9_pickup_table__pan_3__001_sheet.png",
+   "kind": "image",
+   "caption": "随机样本（seed 0）pan_3__001：全过"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/target_v9_pickup_table__potato_19__002_sheet.png",
+   "kind": "image",
+   "caption": "随机样本（seed 0）potato_19__002：只有肘 20 帧"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/target_v9_pickup_table__shaker_2__002_sheet.png",
+   "kind": "image",
+   "caption": "随机样本（seed 0）shaker_2__002：全过"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/ik9_pickup_table__bagged_food_0__002_overlay.mp4",
+   "kind": "video",
+   "caption": "随机样本 bagged_food_0__002 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/ik9_pickup_table__canned_food_14__003_overlay.mp4",
+   "kind": "video",
+   "caption": "随机样本 canned_food_14__003 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/ik9_pickup_table__cereal_5__003_overlay.mp4",
+   "kind": "video",
+   "caption": "随机样本 cereal_5__003 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/ik9_pickup_table__croissant_3__004_overlay.mp4",
+   "kind": "video",
+   "caption": "随机样本 croissant_3__004 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/ik9_pickup_table__garlic_1__004_overlay.mp4",
+   "kind": "video",
+   "caption": "随机样本 garlic_1__004 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/ik9_pickup_table__jug_2__001_overlay.mp4",
+   "kind": "video",
+   "caption": "随机样本 jug_2__001 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/ik9_pickup_table__ketchup_9__005_overlay.mp4",
+   "kind": "video",
+   "caption": "随机样本 ketchup_9__005 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/ik9_pickup_table__kettle_26__002_overlay.mp4",
+   "kind": "video",
+   "caption": "随机样本 kettle_26__002 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/ik9_pickup_table__mushroom_9__002_overlay.mp4",
+   "kind": "video",
+   "caption": "随机样本 mushroom_9__002 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/ik9_pickup_table__pan_3__001_overlay.mp4",
+   "kind": "video",
+   "caption": "随机样本 pan_3__001 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/ik9_pickup_table__potato_19__002_overlay.mp4",
+   "kind": "video",
+   "caption": "随机样本 potato_19__002 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/ik9_pickup_table__shaker_2__002_overlay.mp4",
+   "kind": "video",
+   "caption": "随机样本 shaker_2__002 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/fail6/target_v9_pickup_table__alcohol_10__001_sheet.png",
+   "kind": "image",
+   "caption": "失败代表 alcohol_10__001：模式 A 轻度：sh_roll 78 帧（SQP 14）但贴面好（pt 0.52/1.06，腕 12°）——顶限位不一定坏"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/fail6/target_v9_pickup_table__alcohol_2__004_sheet.png",
+   "kind": "image",
+   "caption": "失败代表 alcohol_2__004：模式 A：物体贴胸（reach 0.38，根系 x 0.20 y −0.14 z 0.36），sh_roll 顶 +0.09 限位 99 帧（SQP 101）、wr_roll 69 帧、腕 90°、pt 4.3/5.8"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/fail6/target_v9_pickup_table__canned_food_18__000_sheet.png",
+   "kind": "image",
+   "caption": "失败代表 canned_food_18__000：模式 C：锁定层内速度尖峰 20.7 rad/s（SQP 无限位帧、acc 146），pt max 12.6"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/fail6/target_v9_pickup_table__cereal_5__001_sheet.png",
+   "kind": "image",
+   "caption": "失败代表 cereal_5__001：模式 B：躺放长盒，外侧面规则落到盒底/斜面，手在盒子下面，pt 5.9/17.8 cm、薄板穿透 3.6、腕 90°、wr_roll 80 帧"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/fail6/target_v9_pickup_table__cupcake_12__005_sheet.png",
+   "kind": "image",
+   "caption": "失败代表 cupcake_12__005：模式 A：reach 0.43，肘全弯 −2.44 限位 52 帧（SQP 40），vel 10.5，pt max 13.6"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/fail6/target_v9_pickup_table__mug_10__005_sheet.png",
+   "kind": "image",
+   "caption": "失败代表 mug_10__005：reach 0.81 物体低（z 0.10）：sh_roll 37、wr_yaw 33 帧、腕 81°、pt 3.4/12.5、薄板 2.7"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/fail6/ik9_pickup_table__alcohol_10__001_overlay.mp4",
+   "kind": "video",
+   "caption": "失败代表 alcohol_10__001 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/fail6/ik9_pickup_table__alcohol_2__004_overlay.mp4",
+   "kind": "video",
+   "caption": "失败代表 alcohol_2__004 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/fail6/ik9_pickup_table__canned_food_18__000_overlay.mp4",
+   "kind": "video",
+   "caption": "失败代表 canned_food_18__000 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/fail6/ik9_pickup_table__cereal_5__001_overlay.mp4",
+   "kind": "video",
+   "caption": "失败代表 cereal_5__001 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/fail6/ik9_pickup_table__cupcake_12__005_overlay.mp4",
+   "kind": "video",
+   "caption": "失败代表 cupcake_12__005 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/fail6/ik9_pickup_table__mug_10__005_overlay.mp4",
+   "kind": "video",
+   "caption": "失败代表 mug_10__005 完整视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/tables/metrics_table.txt",
+   "kind": "table",
+   "caption": "1178 条逐条指标（grail_ik_multi_table.py 输出）"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/tables/metrics_table.json",
+   "kind": "table",
+   "caption": "同上 JSON（含 lim_frames/acc_ratio）"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/tables/diag.csv",
+   "kind": "table",
+   "caption": "逐条：SQP vs 最终 每关节顶限位帧数（lf_*/ls_*，0..6 = sh_pitch/roll/yaw, elbow, wr_yaw/pitch/roll），抓握中位帧物体在根系（yaw-only）位置"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/tables/spike_diag.csv",
+   "kind": "table",
+   "caption": "239 条 vel>4 的尖峰诊断：尖峰帧、SQP 尖峰帧、mask 段数/转换帧、人手速度"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/tables/fail_list.txt",
+   "kind": "list",
+   "caption": "761 条未同时满足 7 核心项 + 顶限位≤10 帧的 clip"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/tables/twohand.csv",
+   "kind": "table",
+   "caption": "1178 条左手距离扫描（lw=左腕 lp=左掌点 hl=人体左腕；all_*=全片，其余=窗口内）"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/tables/grail_rot45_twohand_removed.json",
+   "kind": "list",
+   "caption": "剔除的 13 条及最小距离/帧"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/removed_twohand/target_v9_pickup_table__cereal_5__003_sheet.png",
+   "kind": "image",
+   "caption": "从随机 12 条里剔除的 cereal_5__003（左手在抬起段贴盒子）"
+  },
+  {
+   "path": "reports/grail_v9_full_twohand_removed.png",
+   "kind": "image",
+   "caption": "剔除的双手 clip 4 例（左手最近帧）：coffee_cup_20 起手左手贴杯、alcohol_7 抬起段左手帮忙、cereal_5__003、jug_0__004"
+  },
+  {
+   "path": "reports/grail_v9_full_samples.png",
+   "kind": "image",
+   "caption": "12 随机 + 6 失败代表 一页 montage（剔双手后）"
+  },
+  {
+   "path": "reports/grail_v9_full_samples.html",
+   "kind": "html",
+   "caption": "抽样页：指标表 + sheet/视频链接 + 内嵌视频"
+  },
+  {
+   "path": "acceptance/stages/grail_v9_full/assets/sample12/target_v9_pickup_table__boxed_food_0__002_sheet.png",
+   "kind": "image",
+   "caption": "补位的随机样本 boxed_food_0__002"
+  }
+ ],
+ "data": {
+  "solves_server": {
+   "final": "py_limx:~/projects/HOID/data/processed/v1/grail_ik_v9_full/<seq>.npz",
+   "sqp": "py_limx:~/projects/HOID/data/processed/v1/grail_ik_v9_full_sqp/<seq>.npz",
+   "logs": "…/grail_ik_v9_full/logs/<seq>.log",
+   "ok_list": "…/grail_ik_v9_full/ok.txt",
+   "sample12": "…/grail_ik_v9_full/sample12.txt",
+   "fail6": "…/grail_ik_v9_full/fail6.txt"
+  },
+  "local": {
+   "logs_meta": "data/processed/v1/grail_ik_v9_full/{logs/,*_meta.json}",
+   "tables": "data/processed/v1/grail_ik_v9_full/{metrics_table.json,diag.csv,spike_diag.csv,fail_list.txt}"
+  },
+  "input_list": "data/manifests/grail_table_onehand_rot45.json (1180)",
+  "npz_keys": "qpos[T,45], qpos_pre_ik, human_joints, fps, ik_target, ik_face[ax,sg,fax,fsg], ik_rot_target, gate_w",
+  "metrics_script": "draft_scripts/grail_ik_measure.py（逐条）→ grail_ik_multi_table.py / grail_full_agg.py（汇总）",
+  "render_script": "draft_scripts/grail_ik_target_vis.py, grail_overlay_render.py",
+  "input_list_clean": "data/manifests/grail_table_onehand_rot45_clean.json (1167 = 1180 − 13 双手)"
+ },
+ "known_issues": [
+  {
+   "title": "模式 A：物体贴胸/肩内侧 → sh_roll 内收极限（+0.09 rad）",
+   "detail": "349 条最终（471 条 SQP 阶段）sh_roll 顶上限 >10 帧，肘全弯 144 条；reach<0.5 通过率 12%。HU_D04 右肩 roll 范围 [−3.23, 0.09]，几乎不能内收，而 GRAIL 物体在抓握段位于根系 y ≈ −0.16 m（肩内侧）、胸高。候选（未做）：① 加 reach 下限 0.5（去 108 条）；② 物体在肩内侧时改抓前面/上面而不是外侧面；③ 允许躯干 yaw 参与（SQP 已含躯干但仍顶住）。",
+   "status": "open"
+  },
+  {
+   "title": "模式 B：躺放长物体的外侧面落到底/斜面",
+   "detail": "cereal_5__001：手在盒子下方，pt 5.9/17.8 cm、薄板 3.6 cm。外侧面按首次接触帧法向与左→右肩方向夹角选，长盒躺放时被选中的是小端面/斜面。未统计该模式条数（normal>10° 只有 29 条，说明多数以位置误差而非法向误差表现）。候选：面选择加形状约束（法向 45° 内的面里选面积最大的/离人手最近的）。",
+   "status": "open"
+  },
+  {
+   "title": "模式 C：锁定层速度尖峰",
+   "detail": "239 条 vel>4 rad/s（85 条 >8）；尖峰不在 mask 开关处（41/239）、不来自 SQP（51/239 同帧；SQP 尖峰 3.0 rad/s 封顶），216/239 同时 pt_max>3 → v8 Adam 在目标不可达/穿透冲突帧跳解。候选：锁定层加逐帧步长硬约束或提高 acc/vel 权重后重跑这 239 条。",
+   "status": "open"
+  },
+  {
+   "title": "2 条未解出",
+   "detail": "beer_11__002：批跑时 pilot 报 IndexError（index -1, size 0），单独重跑同一命令 155 s 正常解出（proxy grailbox_066x113x066，ik_frames 116）→ 48 并行下的非确定性失败，原因未定位；canned_food_10__001：SQP CVXPY infeasible。两条已在服务器用 run_one.sh v9_full 重跑，结果见 LOG 追加。",
+   "status": "open"
+  },
+  {
+   "title": "163 条日志缺 attach 行",
+   "detail": "grail_ik_multi_table 里 reach/face 为 ?（并行时 pilot 的 stdout 行被 grep 过滤掉），指标本身齐全；reach 分箱用的是剩下 1015 条。",
+   "status": "open"
+  },
+  {
+   "title": "hull_pen 指标",
+   "detail": "手凸包穿透中位 2.6 cm 是拇指凸包造成（pilot 已说明），不作判据；以薄板穿透为准。",
+   "status": "open"
+  },
+  {
+   "title": "单手判定原先只看 recon 接触点（L frac<0.1）",
+   "detail": "接触点是屏幕空间重叠，左手在物体旁但被遮挡/不重叠时不计，所以 13 条双手漏进 rot45 列表；新判据用几何距离。剔除阈值 10 cm 是我定的，≤12 cm 会再去 9 条、≤15 cm 再去 47 条，请领导确认。",
+   "status": "open"
+  }
+ ],
+ "ask_evaluator": [
+  "按 proposed_criteria 独立复算单项通过数与 7 项/8 项交集（628 / 417），并决定顶限位帧数要不要算判据、阈值多少",
+  "判定：以现状取通过子集（417 或 628 条）先入库，还是先修模式 B/C（我的层）再跑；模式 A 是运动学差异 + 源数据物体偏近身体，请领导决定是筛（reach ≥0.5 / 物体在肩内侧的去掉）还是换抓握面",
+  "汇总页建议：分布表 + 单项通过率条形 + 12 随机样本每条 4 帧同机位 + 6 失败代表各一段说明（A/B/C）"
+ ]
+}

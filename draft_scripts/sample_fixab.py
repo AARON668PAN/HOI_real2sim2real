@@ -107,8 +107,8 @@ class Stack(nn.Module):
         return x
 
 
-def build(mode, device):
-    net = OliCoarseNet(**RECIPES["waypoint"]["model"])
+def build(mode, device, model_cfg=None):
+    net = OliCoarseNet(**(model_cfg or RECIPES["waypoint"]["model"]))
     if mode == "B":
         net.denoise_fn.encoder = Stack([QKNormEncoderLayer() for _ in range(4)])
     elif mode == "C":

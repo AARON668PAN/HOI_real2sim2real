@@ -1,0 +1,176 @@
+{
+ "stage": "grail_lane",
+ "date": "2026-08-31",
+ "status": "submitted",
+ "goal": "GRAIL pickup_table 单手数据能否像 OMOMO/BONES 一样喂进 HU_D04 解算链？",
+ "title": "GRAIL 桌面单手语料线起步",
+ "did": [
+  "retargeting/loaders/grail.py：recon pkl → J22（SMPL-X 前向）、物体 R/t → 四元数、地面校正（人+物体一起）、按模板身高定 scale",
+  "retargeting/scripts/select_grail.py：pickup_table + 严格单手 → data/manifests/grail_table_onehand.json（2854 条，含窗口/side/pelvis_frac 等）",
+  "retargeting/scripts/solve_grail.py：manifest → robot-only 解算，支持 shard / pelvis 门槛 / --hand palm 实验开关",
+  "1 条 pilot 解算 + 同帧对照渲染"
+ ],
+ "changed": {
+  "commit": "a268a7f",
+  "branch": "grail_retargeting",
+  "uncommitted": true,
+  "files": [
+   "retargeting/loaders/grail.py",
+   "retargeting/loaders/__init__.py",
+   "retargeting/scripts/select_grail.py",
+   "retargeting/scripts/solve_grail.py",
+   "retargeting/run.py",
+   "retargeting/README.md"
+  ]
+ },
+ "self_note": "链路通了；把 canvas 里'骨盆可行只剩 27 条'推翻为地面偏移假象，这条请 Codex 独立复核（manifest 里每条都有 floor_z 与 pelvis_frac）。",
+ "scope": "select 覆盖全部 2991 条 pickup_table recon（单手 2854）；骨盆可行性覆盖全部 2854 条；解算指标只测 pilot 1 条（pickup_table__alcohol_0__000），1/2854",
+ "claims": [
+  {
+   "subject": "GRAIL pickup_table 单手线（覆盖率: manifest 2854 条；其余: pilot）",
+   "key": "feasible_frac",
+   "label": "骨盆可行覆盖率（pelvis_frac ≥ 0.465）",
+   "value": 0.994,
+   "unit": "",
+   "how": "select_grail 输出 / grail_overlay_render 的 stats.json / HOI_real2sim2real/scripts/traj_metrics.py",
+   "baseline": 0.012,
+   "note": null
+  },
+  {
+   "subject": "GRAIL pickup_table 单手线（覆盖率: manifest 2854 条；其余: pilot）",
+   "key": "wrist_err_cm",
+   "label": "腕部跟踪误差（窗口中位）",
+   "value": 5.3,
+   "unit": "cm",
+   "how": "select_grail 输出 / grail_overlay_render 的 stats.json / HOI_real2sim2real/scripts/traj_metrics.py",
+   "baseline": null,
+   "note": null
+  },
+  {
+   "subject": "GRAIL pickup_table 单手线（覆盖率: manifest 2854 条；其余: pilot）",
+   "key": "sole_z_min_cm",
+   "label": "脚底穿透",
+   "value": -0.5,
+   "unit": "cm",
+   "how": "select_grail 输出 / grail_overlay_render 的 stats.json / HOI_real2sim2real/scripts/traj_metrics.py",
+   "baseline": -3.93,
+   "note": null
+  },
+  {
+   "subject": "GRAIL pickup_table 单手线（覆盖率: manifest 2854 条；其余: pilot）",
+   "key": "ankle_jitter_mrad",
+   "label": "踝抖动",
+   "value": 9.8,
+   "unit": "mrad",
+   "how": "select_grail 输出 / grail_overlay_render 的 stats.json / HOI_real2sim2real/scripts/traj_metrics.py",
+   "baseline": 150.5,
+   "note": null
+  }
+ ],
+ "proposed_criteria": [
+  {
+   "key": "feasible_frac",
+   "label": "骨盆可行覆盖率（pelvis_frac ≥ 0.465）",
+   "op": ">=",
+   "target": 0.95,
+   "unit": "",
+   "why": "0.465 = omomo 1828 条解算中机器人最深蹲 root-z 0.75 m / 1.613 m；基线 0.012 是未做地面对齐的旧扫描（33/2854）。"
+  },
+  {
+   "key": "wrist_err_cm",
+   "label": "腕部跟踪误差（窗口中位）",
+   "op": "<=",
+   "target": 10.0,
+   "unit": "cm",
+   "why": "fakebox 焊接把腕误差变成物体相对人手的位置误差；接触云半径 3–8 cm；solver 接触 IK 阈值 15 cm。"
+  },
+  {
+   "key": "sole_z_min_cm",
+   "label": "脚底穿透",
+   "op": ">=",
+   "target": -1.0,
+   "unit": "cm",
+   "why": "1 cm 是渲染里肉眼可见的下陷。"
+  },
+  {
+   "key": "ankle_jitter_mrad",
+   "label": "踝抖动",
+   "op": "<=",
+   "target": 60.0,
+   "unit": "mrad",
+   "why": "150.5 那版明显发抖，锁定版 39.5。"
+  }
+ ],
+ "verify": {
+  "env": "conda activate hoi; cd /home/limx/HOID; export MUJOCO_GL=disable",
+  "commands": [
+   "python -m retargeting.scripts.select_grail --jobs 8",
+   "MUJOCO_GL=disable python -m retargeting.scripts.solve_grail --seq pickup_table__alcohol_0__000"
+  ],
+  "expect": "重跑测量命令得到的 JSON 应与 claims 一致（解算是确定性的；重解算 ~1.5 min/条）"
+ },
+ "evidence": [
+  {
+   "path": "acceptance/stages/grail_lane/assets/pilot_pickup_table__alcohol_0__000_overlay.mp4",
+   "kind": "video",
+   "caption": "pilot 同帧对照：灰=HU_D04，蓝=人体 J22，绿=接触云，红=当帧接触点，黄=机器人腕"
+  },
+  {
+   "path": "acceptance/stages/grail_lane/assets/pilot_pickup_table__alcohol_0__000_f097.png",
+   "kind": "image",
+   "caption": "t=97 交互窗口开始"
+  },
+  {
+   "path": "acceptance/stages/grail_lane/assets/pilot_pickup_table__alcohol_0__000_f169.png",
+   "kind": "image",
+   "caption": "t=169 持物抬起"
+  },
+  {
+   "path": "acceptance/stages/grail_lane/assets/pilot_pickup_table__alcohol_0__000_f240.png",
+   "kind": "image",
+   "caption": "t=240 结尾"
+  }
+ ],
+ "data": {
+  "manifest": "data/manifests/grail_table_onehand.json（每条：window/side/pelvis_frac/floor_z/obj/table…）",
+  "solve": "data/processed/v1/grail/pickup_table__alcohol_0__000.npz",
+  "render_script": "draft_scripts/grail_overlay_render.py"
+ },
+ "known_issues": [
+  {
+   "title": "只解算 1/2854",
+   "detail": "全量 robot-only 解算：本地单进程 ~48 h，py_limx 16 shard ~3 h",
+   "status": "todo"
+  },
+  {
+   "title": "单手样本 100% 右手",
+   "detail": "训练前需镜像增强策略",
+   "status": "open"
+  },
+  {
+   "title": "objectize 未适配 GRAIL 窗口",
+   "detail": "objectize_bones 把整段当 hold",
+   "status": "todo"
+  },
+  {
+   "title": "真物体路线未开",
+   "detail": "官方 object_usd/（pickup_table 7.1 GB）未拉",
+   "status": "open"
+  },
+  {
+   "title": "canvas / reports/grail_onehand_stats.html 骨盆结论需更正",
+   "detail": "用了未对齐的 trans_z",
+   "status": "todo"
+  }
+ ],
+ "facts": [
+  "2991 条中右手单手 2854、双手 137、左手 0；684 assets / 75 类；交互窗口中位 3.83 s",
+  "recon 地面不在 z=0：站立脚趾 z 中位 −0.17 m（−0.29…−0.10），loader 对人+物体一起校正；校正后 pelvis_frac 中位 0.537",
+  "betas 全零 ⇒ 骨架均为 1.721 m 均值模板，scale 用模板身高 0.937",
+  "GRAIL recon 人手离 obj_contact_points 中位 10.5 cm（60 条抽样，≤3 cm 为 0）——接触点是屏幕空间重叠的物体顶点，不是 3D 触点"
+ ],
+ "ask_evaluator": [
+  "manifest 里有 2854 条的 pelvis_frac / floor_z / obj_z_rest，可画分布图替代旧 canvas 的骨盆统计。",
+  "复核地面偏移结论：任取几条 recon 算站立脚趾 z，应在 −0.10…−0.29 m"
+ ]
+}

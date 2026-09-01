@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>GRAIL IK：Wrist、Palm Center 与 Palm Surface</title>
+  <style>
+    :root{color-scheme:light dark;--bg:light-dark(#f7f8fa,#0d1117);--fg:light-dark(#171a1f,#e6edf3);--muted:light-dark(#616975,#9da7b3);--panel:light-dark(#fff,#151b23);--line:light-dark(#d8dde5,#303946);--blue:light-dark(#1967d2,#63b3ed);--magenta:light-dark(#b423a8,#f06ad9);--yellow:light-dark(#9a6800,#f3c74f);--red:light-dark(#c73535,#ff7474);--green:light-dark(#147a4b,#49c98b);--orange:light-dark(#a34d00,#f3a95f)}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:1120px;margin:auto;padding:28px 22px 56px}h1{font-size:27px;margin:0 0 6px}h2{font-size:19px;margin:30px 0 12px}p{margin:6px 0}.muted{color:var(--muted)}
+    .controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:20px 0 14px}.seg{display:flex;border:1px solid var(--line)}button{appearance:none;border:0;border-right:1px solid var(--line);background:transparent;color:var(--fg);padding:9px 13px;font:inherit;cursor:pointer}button:last-child{border-right:0}button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}label{display:flex;align-items:center;gap:9px}input[type=range]{width:230px}.value{font-variant-numeric:tabular-nums;font-weight:600;min-width:42px}
+    .stage{border:1px solid var(--line);background:var(--panel);padding:10px}.stage svg{width:100%;height:auto;display:block}.readouts{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-top:0}.readout{padding:12px 14px;border-right:1px solid var(--line)}.readout:last-child{border-right:0}.readout strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}.readout span{color:var(--muted);font-size:12px}
+    .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;color:var(--muted);font-size:12px}.sw{display:inline-block;width:10px;height:10px;margin-right:6px}.sw.m{background:var(--magenta)}.sw.y{background:var(--yellow)}.sw.r{background:var(--red)}.sw.b{background:var(--blue)}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.block{border-top:2px solid var(--line);padding-top:11px}.block h3{font-size:15px;margin:0 0 7px}.formula{font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--panel);border:1px solid var(--line);padding:10px;margin-top:9px;white-space:pre-wrap}.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:stretch}.step{border:1px solid var(--line);background:var(--panel);padding:11px}.step b{display:block;margin-bottom:5px}.arrow{display:none}.warning{border-left:4px solid var(--orange);background:var(--panel);padding:13px 15px;margin-top:18px}
+    .code{font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+    @media(max-width:760px){.grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.readouts{grid-template-columns:1fr}.readout{border-right:0;border-bottom:1px solid var(--line)}.readout:last-child{border-bottom:0}.controls{align-items:flex-start;flex-direction:column}.stage{overflow:hidden}}
+  </style>
+</head>
+<body><main>
+  <h1>“Wrist 靠近”与“掌面贴合”不是一件事</h1>
+  <p class="muted">拖动掌面角度，并切换位置损失的目标点。图中比例：10 px = 1 cm。</p>
+
+  <div class="controls">
+    <div class="seg" aria-label="位置目标选择">
+      <button id="modeCenter" type="button" aria-pressed="true">当前 v8：Palm Center</button>
+      <button id="modeSurface" type="button" aria-pressed="false">更直接：Palm Surface</button>
+    </div>
+    <label>掌面 normal 偏角 <input id="angle" type="range" min="-60" max="60" step="1" value="0"><span id="angleValue" class="value">0°</span></label>
+  </div>
+
+  <div class="stage">
+    <svg id="diagram" viewBox="0 0 1040 520" role="img" aria-labelledby="svgTitle svgDesc">
+      <title id="svgTitle">机器人 wrist、palm center、palm surface 与物体表面的几何关系</title>
+      <desc id="svgDesc">展示 wrist 到掌心中心的 11.5 厘米偏移、掌心中心到掌面的 1.7 厘米偏移、物体表面以及掌面法向。</desc>
+      <defs>
+        <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--blue)"/></marker>
+        <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--red)"/></marker>
+        <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--green)"/></marker>
+      </defs>
+      <rect x="0" y="0" width="1040" height="520" fill="transparent"/>
+      <line x1="70" y1="450" x2="970" y2="450" stroke="var(--line)"/>
+      <text x="70" y="480" fill="var(--muted)">侧视示意 · 水平方向 = 掌面法向 · 垂直方向 = 手指长度方向</text>
+
+      <g id="object">
+        <rect x="720" y="105" width="175" height="300" fill="var(--panel)" stroke="var(--fg)" stroke-width="2"/>
+        <line x1="720" y1="105" x2="720" y2="405" stroke="var(--magenta)" stroke-width="5"/>
+        <text x="744" y="137" fill="var(--fg)" font-weight="600">Proxy box</text>
+        <text x="744" y="161" fill="var(--muted)">锁定的侧表面</text>
+        <line x1="720" y1="215" x2="650" y2="215" stroke="var(--red)" stroke-width="3" marker-end="url(#arrowRed)"/>
+        <text x="626" y="198" fill="var(--red)" text-anchor="middle">n_out</text>
+      </g>
+
+      <g id="handGroup">
+        <g id="handShape">
+          <rect x="-25" y="-102" width="50" height="188" rx="20" fill="var(--panel)" stroke="var(--fg)" stroke-width="2"/>
+          <rect x="-31" y="30" width="12" height="104" rx="6" fill="var(--panel)" stroke="var(--fg)"/>
+          <rect x="-15" y="35" width="10" height="118" rx="5" fill="var(--panel)" stroke="var(--fg)"/>
+          <rect x="1" y="35" width="10" height="112" rx="5" fill="var(--panel)" stroke="var(--fg)"/>
+          <rect x="17" y="32" width="10" height="96" rx="5" fill="var(--panel)" stroke="var(--fg)"/>
+          <circle cx="0" cy="-115" r="13" fill="var(--blue)"/>
+          <text x="-18" y="-137" fill="var(--blue)" text-anchor="end">wrist_roll</text>
+          <circle cx="0" cy="0" r="10" fill="var(--yellow)" stroke="var(--fg)"/>
+          <text x="-18" y="5" fill="var(--yellow)" text-anchor="end">palm center</text>
+          <line id="palmPlaneLocal" x1="17" y1="-52" x2="17" y2="52" stroke="var(--red)" stroke-width="6"/>
+        </g>
+      </g>
+
+      <circle id="surfacePoint" r="8" fill="var(--red)" stroke="var(--fg)"/>
+      <text id="surfaceLabel" fill="var(--red)">palm surface center</text>
+      <circle id="targetPoint" r="8" fill="var(--magenta)" stroke="var(--fg)"/>
+      <text id="targetLabel" fill="var(--magenta)">IK position target</text>
+      <line id="palmNormal" stroke="var(--green)" stroke-width="3" marker-end="url(#arrowGreen)"/>
+      <text id="normalLabel" fill="var(--green)">n_palm</text>
+
+      <line id="wristPalmDim" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4" marker-start="url(#arrowBlue)" marker-end="url(#arrowBlue)"/>
+      <text id="wristPalmText" fill="var(--blue)" text-anchor="middle">11.5 cm</text>
+      <line id="centerSurfaceDim" stroke="var(--red)" stroke-width="2" stroke-dasharray="4 3"/>
+      <text id="centerSurfaceText" fill="var(--red)" text-anchor="middle">1.7 cm</text>
+      <line id="gapDim" stroke="var(--magenta)" stroke-width="2" stroke-dasharray="4 3"/>
+      <text id="gapText" fill="var(--magenta)" text-anchor="middle">surface gap</text>
+
+      <g transform="translate(75 74)">
+        <text fill="var(--fg)" font-weight="600">机器人端三层坐标</text>
+        <text y="28" fill="var(--blue)">① wrist_roll：腕关节末端坐标系</text>
+        <text y="54" fill="var(--yellow)">② palm center：wrist + R·[0,0,−11.5cm]</text>
+        <text y="80" fill="var(--red)">③ palm surface：center + R·[0,+1.7cm,0]</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="readouts" aria-live="polite">
+    <div class="readout"><strong id="positionError">0.00 cm</strong><span id="positionLabel">当前损失看到的点误差</span></div>
+    <div class="readout"><strong id="surfaceGap">0.50 cm</strong><span>真实掌面中心到 box face 的间隙</span></div>
+    <div class="readout"><strong id="normalError">0°</strong><span>掌面 normal 与目标 normal 的夹角</span></div>
+  </div>
+  <div class="legend"><span><i class="sw b"></i>wrist</span><span><i class="sw y"></i>palm center</span><span><i class="sw r"></i>真实 palm surface</span><span><i class="sw m"></i>IK position target / box face</span></div>
+
+  <div class="warning" id="modeExplanation"><strong>当前 v8：</strong>位置损失让 palm center 对准“表面外 2.2 cm”的目标点；再依靠 1.7 cm 掌厚和 normal 约束，间接得到约 0.5 cm 掌面间隙。中心点误差可以为零，但如果 normal 偏了，真实掌面仍可能不贴。</div>
+
+  <h2>Wrist / Palm 的三个独立开关</h2>
+  <div class="grid">
+    <div class="block"><h3>人体目标点</h3><p><b>hand_point="wrist"</b>：SMPL-X wrist joint 20/21。</p><p><b>hand_point="palm"</b>：wrist 与 middle-finger MCP 的中点。</p><div class="formula">GRAIL IK 固定使用：
+grail.load(..., hand_point="palm")</div></div>
+    <div class="block"><h3>机器人位置点</h3><p>v8 用 wrist_roll FK 后加手内偏移，不直接用 wrist 原点。</p><div class="formula">p_center = p_wrist + R_wrist·[0,0,−0.115]
+p_surface = p_center + R_wrist·[0,+0.017,0]  # 右手</div></div>
+    <div class="block"><h3>hand_ik_palm</h3><p>这个开关只表示“加入掌面朝向损失”，并不负责把 wrist 点切换成 palm 点。</p><div class="formula">n_palm = R_wrist·[0,+1,0]  # 右手
+n_des   = −n_out</div></div>
+  </div>
+
+  <h2>v8 的整段 IK 解算</h2>
+  <div class="flow">
+    <div class="step"><b>1 · SQP 基线</b>得到整段身体和手臂初始轨迹 q₀。</div>
+    <div class="step"><b>2 · 锁定抓取面</b>首次接触帧选择朝向肩膀的 box 侧面。</div>
+    <div class="step"><b>3 · 锁定 6D 握姿</b>保存 palm 位置、normal、knuckle line 相对 box 的变换。</div>
+    <div class="step"><b>4 · 可微 FK</b>每次迭代由 7 个手臂关节计算 palm 位置与完整旋转。</div>
+    <div class="step"><b>5 · Adam 联合优化</b>500 步同时优化整段，加入速度、加速度、限位和穿透项。</div>
+  </div>
+  <div class="formula">L = 100·L_position + 2·L_rotation + 100·L_acceleration + 1·L_velocity
+  + 0.02·L_regularization + 1000·L_joint_limit + 1000·L_penetration</div>
+
+  <h2>Normal 与完整手掌旋转</h2>
+  <div class="grid">
+    <div class="block"><h3>Box outward normal</h3><div class="formula">n_out = R_box · (sign · e_face_axis)</div><p>先排除物体最长轴的顶/底面，再选择朝向机器人肩膀的侧面。</p></div>
+    <div class="block"><h3>Palm desired normal</h3><div class="formula">n_des = −n_out</div><p>物体 outward 指向手，掌面 normal 反向指入物体，二者应相向。</p></div>
+    <div class="block"><h3>完整旋转</h3><div class="formula">y = palm normal
+x = knuckle line
+z = x × y
+R_des = [x y z]</div><p>v8 不只约束一根 normal，还锁定手掌横向与手指方向。</p></div>
+  </div>
+
+  <h2>当前验证缺口</h2>
+  <p>全身 overlay 的黄色点仍画的是 <b>wrist_roll</b>，不是 palm center；target 特写的黄色点才是 palm center。现有图也没有画出 palm surface 平面，因此不能只凭黄色点判断“掌面已经贴合”。</p>
+  <p class="code">代码：draft_scripts/grail_ik_v8.py:29–35, 68–88, 117–165 · draft_scripts/grail_overlay_render.py:43–45,68 · draft_scripts/grail_ik_target_vis.py:47,66</p>
+</main>
+<script>
+(() => {
+  const modeCenter = document.getElementById('modeCenter');
+  const modeSurface = document.getElementById('modeSurface');
+  const angle = document.getElementById('angle');
+  const angleValue = document.getElementById('angleValue');
+  const handGroup = document.getElementById('handGroup');
+  const surfacePoint = document.getElementById('surfacePoint');
+  const surfaceLabel = document.getElementById('surfaceLabel');
+  const targetPoint = document.getElementById('targetPoint');
+  const targetLabel = document.getElementById('targetLabel');
+  const palmNormal = document.getElementById('palmNormal');
+  const normalLabel = document.getElementById('normalLabel');
+  const wristPalmDim = document.getElementById('wristPalmDim');
+  const wristPalmText = document.getElementById('wristPalmText');
+  const centerSurfaceDim = document.getElementById('centerSurfaceDim');
+  const centerSurfaceText = document.getElementById('centerSurfaceText');
+  const gapDim = document.getElementById('gapDim');
+  const gapText = document.getElementById('gapText');
+  const positionError = document.getElementById('positionError');
+  const positionLabel = document.getElementById('positionLabel');
+  const surfaceGap = document.getElementById('surfaceGap');
+  const normalError = document.getElementById('normalError');
+  const modeExplanation = document.getElementById('modeExplanation');
+  const boxFaceX = 720;
+  const scale = 10;
+  const palmThickness = 1.7 * scale;
+  const desiredGap = 0.5 * scale;
+  const centerTargetX = boxFaceX - palmThickness - desiredGap;
+  const surfaceTargetX = boxFaceX - desiredGap;
+  const baseY = 285;
+  let mode = 'center';
+
+  const setLine = (el, x1, y1, x2, y2) => {
+    el.setAttribute('x1', x1); el.setAttribute('y1', y1); el.setAttribute('x2', x2); el.setAttribute('y2', y2);
+  };
+  const setPoint = (el, x, y) => { el.setAttribute('cx', x); el.setAttribute('cy', y); };
+  const setText = (el, x, y) => { el.setAttribute('x', x); el.setAttribute('y', y); };
+
+  function draw(){
+    const deg = Number(angle.value);
+    const rad = deg * Math.PI / 180;
+    const nx = Math.cos(rad), ny = Math.sin(rad);
+    const dx = Math.sin(rad), dy = -Math.cos(rad);
+    let cx, cy;
+    if(mode === 'center'){
+      cx = centerTargetX; cy = baseY;
+    }else{
+      cx = surfaceTargetX - nx * palmThickness;
+      cy = baseY - ny * palmThickness;
+    }
+    const sx = cx + nx * palmThickness, sy = cy + ny * palmThickness;
+    const wx = cx + dx * 115, wy = cy + dy * 115;
+    const tx = mode === 'center' ? centerTargetX : surfaceTargetX;
+    const ty = baseY;
+
+    handGroup.setAttribute('transform', `translate(${cx} ${cy}) rotate(${deg})`);
+    setPoint(surfacePoint, sx, sy); setText(surfaceLabel, sx + 14, sy - 11);
+    setPoint(targetPoint, tx, ty); setText(targetLabel, tx + 12, ty + 28);
+    setLine(palmNormal, sx, sy, sx + nx * 76, sy + ny * 76); setText(normalLabel, sx + nx * 86, sy + ny * 86 - 6);
+    setLine(wristPalmDim, wx - 40, wy, cx - 40, cy); setText(wristPalmText, (wx + cx) / 2 - 52, (wy + cy) / 2);
+    setLine(centerSurfaceDim, cx, cy + 32, sx, sy + 32); setText(centerSurfaceText, (cx + sx) / 2, (cy + sy) / 2 + 52);
+    setLine(gapDim, sx, sy - 40, boxFaceX, sy - 40); setText(gapText, (sx + boxFaceX) / 2, sy - 49);
+
+    const objectiveX = mode === 'center' ? cx : sx;
+    const objectiveY = mode === 'center' ? cy : sy;
+    const posErr = Math.hypot(objectiveX - tx, objectiveY - ty) / scale;
+    const gap = (boxFaceX - sx) / scale;
+    angleValue.textContent = `${deg}°`;
+    positionError.textContent = `${posErr.toFixed(2)} cm`;
+    surfaceGap.textContent = `${gap.toFixed(2)} cm`;
+    normalError.textContent = `${Math.abs(deg)}°`;
+    positionLabel.textContent = mode === 'center' ? 'Palm center 位置损失看到的误差' : 'Palm surface 位置损失看到的误差';
+  }
+
+  function setMode(next){
+    mode = next;
+    modeCenter.setAttribute('aria-pressed', String(mode === 'center'));
+    modeSurface.setAttribute('aria-pressed', String(mode === 'surface'));
+    modeExplanation.innerHTML = mode === 'center'
+      ? '<strong>当前 v8：</strong>位置损失让 palm center 对准“表面外 2.2 cm”的目标点；再依靠 1.7 cm 掌厚和 normal 约束，间接得到约 0.5 cm 掌面间隙。中心点误差可以为零，但如果 normal 偏了，真实掌面仍可能不贴。'
+      : '<strong>直接掌面目标：</strong>位置损失直接使用真实 palm surface center，并把它送到 box 表面外 0.5 cm。无论 normal 当前偏多少，位置误差都明确对应掌面而不是 wrist 或掌心内部点；normal 仍需单独约束。';
+    draw();
+  }
+  modeCenter.addEventListener('click', () => setMode('center'));
+  modeSurface.addEventListener('click', () => setMode('surface'));
+  angle.addEventListener('input', draw);
+  draw();
+})();
+</script>
+</body></html>

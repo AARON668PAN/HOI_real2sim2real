@@ -9,7 +9,8 @@ from dataset import representation as R
 
 def build_cond_mask(x, valid, waypoint_every=30, static=None,
                     start_pose=False, start_pose_drop=0.0,
-                    end_pose=False, end_pose_drop=0.0, root_waypoint_every=0):
+                    end_pose=False, end_pose_drop=0.0, root_waypoint_every=0,
+                    waypoint_random=False, waypoint_drop=0.0):
     """Which entries of the representation are *given* (0) vs generated (1).
 
     waypoint         object pose [0:9] given at frame 0, every `waypoint_every`-th
@@ -56,12 +57,39 @@ def build_cond_mask(x, valid, waypoint_every=30, static=None,
     goal = slice(R.OBJ_TRANS.start, R.OBJ_ROT6D.stop)  # [0:9], translation + rot6d
 
     wp = torch.zeros(bs, T, dtype=torch.bool, device=x.device)
-    wp[:, ar[waypoint_every - 1::waypoint_every]] = True
-    wp &= valid.bool()
-    m[..., goal] = torch.where(wp[..., None], torch.zeros_like(m[..., goal]), m[..., goal])
-
-    m[:, 0, goal] = 0
-    m[rows, last, goal] = 0
+    if waypoint_random:
+        # Random keyframe set per sample (2026-09-02): the model must learn
+        # "object given at frame t => hand there at frame t" as a rule, not
+        # as a property of frames 29/59/89. 40% k random frames (k in 3..12),
+        # 30% a stride of 5/10/30, 30% every frame. The last frame is NOT
+        # forced; frame 0 is (the grasp, next to the start pose).
+        nv = valid.sum(dim=1).long()
+        for b in range(bs):
+            n = max(int(nv[b].item()), 2)
+            u = float(torch.rand(()))
+            if u < 0.4:
+                k = min(int(torch.randint(3, 13, ())), n - 1)
+                wp[b, (torch.randperm(n - 1)[:k] + 1).to(x.device)] = True
+            elif u < 0.7:
+                s = (5, 10, 30)[int(torch.randint(0, 3, ()))]
+                wp[b, ar[s - 1::s]] = True
+            else:
+                wp[b, :] = True
+        wp &= valid.bool()
+        m[..., goal] = torch.where(wp[..., None], torch.zeros_like(m[..., goal]), m[..., goal])
+        m[:, 0, goal] = 0
+    else:
+        wp[:, ar[waypoint_every - 1::waypoint_every]] = True
+        wp &= valid.bool()
+        m[..., goal] = torch.where(wp[..., None], torch.zeros_like(m[..., goal]), m[..., goal])
+        m[:, 0, goal] = 0
+        m[rows, last, goal] = 0
+    if waypoint_drop > 0:
+        # Condition dropout for classifier-free guidance ON THE WAYPOINTS: the
+        # unconditional branch keeps only the frame-0 grasp.
+        idx = (torch.rand(bs, device=x.device) < waypoint_drop).nonzero().flatten()
+        if len(idx):
+            m[idx, 1:, goal] = 1.0
 
     if static is not None:
         s = static.bool()

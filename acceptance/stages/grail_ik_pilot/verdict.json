@@ -1,0 +1,140 @@
+{
+  "stage": "grail_ik_pilot",
+  "date": "2026-08-31",
+  "status": "verified",
+  "scope": "IK v2 candidate on pickup_table__alcohol_0__000, frames 97-241; one-clip proxy-box pilot only",
+  "criteria": [
+    {
+      "key": "palm_surf_med_cm",
+      "subject": "IK v2",
+      "op": "<=",
+      "target": 2.0,
+      "unit": "cm",
+      "why": "A grasp proxy should be visibly attached; 1 cm visible gap plus 1 cm allowance for proxy-vs-object shape error."
+    },
+    {
+      "key": "palm_angle_med_deg",
+      "subject": "IK v2",
+      "op": "<=",
+      "target": 20.0,
+      "unit": "deg",
+      "why": "Beyond 20 degrees the contact degrades toward an edge, fingertip, or back-of-hand placement rather than palm contact."
+    },
+    {
+      "key": "hand_pen_min_cm",
+      "subject": "IK v2",
+      "op": ">=",
+      "target": -0.5,
+      "unit": "cm",
+      "why": "Allow 0.2 cm solver margin and small mesh/render tolerance, but reject clearly visible interpenetration."
+    },
+    {
+      "key": "joint_speed_max_rad_s",
+      "subject": "IK v2",
+      "op": "<=",
+      "target": 6.0,
+      "unit": "rad/s",
+      "why": "The post-IK arm correction may add about 1 rad/s over the 4.96 rad/s robot-only baseline but must not reintroduce a transition spike."
+    },
+    {
+      "key": "sole_z_min_cm",
+      "subject": "IK v2",
+      "op": ">=",
+      "target": -1.0,
+      "unit": "cm",
+      "why": "IK freezes the lower body; more than 1 cm floor penetration is visibly invalid."
+    }
+  ],
+  "verified": {
+    "palm_surf_med_cm": {
+      "claimed": 7.85,
+      "measured": 7.85,
+      "state": "fail",
+      "note": "Late segment frames 181-230 independently measures 12.47 cm median gap."
+    },
+    "palm_angle_med_deg": {
+      "claimed": 139.8,
+      "measured": 140.1,
+      "state": "fail",
+      "note": "The palm is oriented largely opposite the required inward box-face normal."
+    },
+    "hand_pen_min_cm": {
+      "claimed": -6.99,
+      "measured": -6.99,
+      "state": "fail",
+      "note": "Severe wrist/hand mesh interpenetration occurs near the start of the interaction."
+    },
+    "joint_speed_max_rad_s": {
+      "claimed": 5.8,
+      "measured": 5.8,
+      "state": "pass",
+      "note": "The 8-frame blend removes the v1 transition spike of 11.7 rad/s."
+    },
+    "sole_z_min_cm": {
+      "claimed": -0.5,
+      "measured": -0.5,
+      "state": "pass",
+      "note": "Lower-body validity is preserved."
+    },
+    "claim_reproduction": {
+      "state": "pass",
+      "note": "All submitted A, IK v1, and IK v2 metrics reproduced exactly within declared tolerances."
+    },
+    "independent_measurement": {
+      "state": "pass",
+      "note": "MuJoCo body/geom FK, independent AABB distance, normal, collision, joint-speed, and foot-height calculations agree with the worker metrics."
+    },
+    "late_segment_reachability": {
+      "state": "pass",
+      "measured": "27.18-28.56 cm shoulder-to-box surface versus 56.76 cm shoulder-to-wrist chain",
+      "note": "Simple geometric reach is not the cause of failure. The submitted 33-37 cm subclaim was not reproduced exactly, but its qualitative conclusion is correct."
+    },
+    "submission_snapshot": {
+      "state": "unverified",
+      "note": "submission points to a268a7f with uncommitted=true; three draft scripts are absent from that commit."
+    }
+  },
+  "test_summary": {
+    "command": "MUJOCO_GL=disable /home/limx/miniforge3/bin/conda run -n hoi pytest acceptance/stages/grail_ik_pilot -q",
+    "passed": 5,
+    "failed": 3,
+    "errors": 0
+  },
+  "overall": "fail",
+  "rework": [
+    {
+      "item": "先用可视化法向箭头和一个已知姿态单测确认 right palm local axis、box face outward/inward normal 与优化目标的符号约定；当前 140.1° 表明方向约束没有得到有效掌心朝向。",
+      "priority": "high"
+    },
+    {
+      "item": "把接触面在交互开始时锁定，并对翻腕候选做 multi-start；按位置误差、掌面角和穿透三个硬门槛选解，不能只依赖单个加权目标的局部最优。",
+      "priority": "high"
+    },
+    {
+      "item": "将当前关节空间 ramp 改成逐帧碰撞感知的任务空间过渡或逐帧重解，消除开始阶段最深 6.99 cm 的手部穿透。",
+      "priority": "high"
+    },
+    {
+      "item": "仅在同一条 pilot 同时达到距离 <=2 cm、角度 <=20°、穿透 >=-0.5 cm 后再扩展到第二条样本；暂不运行 2854 条批量解算。",
+      "priority": "normal"
+    },
+    {
+      "item": "返工提交必须形成固定 checkpoint commit，并在 submission 中给出无占位符的重生成与重测命令。",
+      "priority": "normal"
+    }
+  ],
+  "for_leader": {
+    "one_liner": "验收不通过：数字可信、速度和脚底稳定，但掌心仍离物体 7.85 cm、方向错 140.1°，且手部最深穿透 6.99 cm。",
+    "usable": "不能用于训练或批量 retargeting；可保留为失败 pilot 和返工基线。",
+    "blockers": [
+      "掌心距离不达标：7.85 cm > 2.0 cm",
+      "掌面方向不达标：140.1° > 20.0°",
+      "手部穿透不达标：-6.99 cm < -0.5 cm",
+      "交付代码尚无可复现的固定 commit"
+    ],
+    "decisions_needed": [
+      "是否批准 Claude 再做一个单 clip 的 IK 返工周期；Codex 建议批准，但在 pilot 三项硬门槛同时通过前不扩到全量。"
+    ]
+  },
+  "report": "acceptance/stages/grail_ik_pilot/report.html"
+}
