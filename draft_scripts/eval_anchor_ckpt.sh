@@ -3,7 +3,9 @@
 #   bash draft_scripts/eval_anchor_ckpt.sh <ckpt.pt> <tag>      (env GPU=<id>)
 # Writes draft_scripts/anchor_eval/<tag>/: anchor_resp_{x,y,z}.log, heldout.log, task L_up25_right40 + R_up25_left25 (npz/mp4/log/overlay).
 set -u; cd ~/projects/HOID; PY=~/miniforge3/envs/hoi3090/bin/python; export MUJOCO_GL=egl OMP_NUM_THREADS=8 CUDA_VISIBLE_DEVICES=${GPU:-0}
-CK=$1; TAG=$2; export SM_REPLACE=${REPLACE:-0} SM_WPG=${WPG:-1} SM_DENSE=${DENSE:-0} TASK_COND_DENSE=${DENSE:-0}; IMP=$([ "${DENSE:-0}" = 1 ] && echo 2 || ([ "${REPLACE:-0}" = 1 ] && echo 1 || echo 0)); OUT=draft_scripts/anchor_eval/$TAG; mkdir -p $OUT; PACK=${PACK:-data/trainsets/bones_onehand}
+# WPROT=0: position-only waypoints (waypoint_pos recipe), rotation generated
+CK=$1; TAG=$2; export SM_REPLACE=${REPLACE:-0} SM_WPG=${WPG:-1} SM_DENSE=${DENSE:-0} TASK_COND_DENSE=${DENSE:-0} SM_WP_ROT=${WPROT:-1} TASK_WP_ROT=${WPROT:-1}
+IMP=$([ "${DENSE:-0}" = 1 ] && echo 2 || ([ "${REPLACE:-0}" = 1 ] && echo 1 || echo 0)); OUT=draft_scripts/anchor_eval/$TAG; mkdir -p $OUT; PACK=${PACK:-data/trainsets/bones_onehand}
 for ax in x y z; do case $ax in x) S=0.2,0,0;; y) S=0,0.2,0;; z) S=0,0,0.2;; esac
   SM_SPLIT=test SM_SHIFT=$S $PY draft_scripts/anchor_response.py $CK $PACK 12 2>&1 | grep -v Warning > $OUT/anchor_resp_$ax.log; done
 SM_NOVIDEO=1 SM_SPLIT=test $PY draft_scripts/sample_merged.py $CK $PACK $OUT/heldout 12 2>&1 | grep -v Warning > $OUT/heldout.log

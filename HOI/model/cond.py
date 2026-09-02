@@ -10,7 +10,7 @@ from dataset import representation as R
 def build_cond_mask(x, valid, waypoint_every=30, static=None,
                     start_pose=False, start_pose_drop=0.0,
                     end_pose=False, end_pose_drop=0.0, root_waypoint_every=0,
-                    waypoint_random=False, waypoint_drop=0.0):
+                    waypoint_random=False, waypoint_drop=0.0, waypoint_rot=True):
     """Which entries of the representation are *given* (0) vs generated (1).
 
     waypoint         object pose [0:9] given at frame 0, every `waypoint_every`-th
@@ -84,6 +84,12 @@ def build_cond_mask(x, valid, waypoint_every=30, static=None,
         m[..., goal] = torch.where(wp[..., None], torch.zeros_like(m[..., goal]), m[..., goal])
         m[:, 0, goal] = 0
         m[rows, last, goal] = 0
+    if not waypoint_rot:
+        # Position-only waypoints (2026-09-03, the user's next version): the
+        # object ROTATION is the model's to predict on every frame but frame 0
+        # (whose rot6d is the identity reference anyway). Free rotation between
+        # waypoints, supervised to GT by L_diff / L_obj_pts / L_in_hand.
+        m[:, 1:, R.OBJ_ROT6D] = 1.0
     if waypoint_drop > 0:
         # Condition dropout for classifier-free guidance ON THE WAYPOINTS: the
         # unconditional branch keeps only the frame-0 grasp.

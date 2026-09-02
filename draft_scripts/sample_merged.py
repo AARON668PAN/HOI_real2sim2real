@@ -28,8 +28,8 @@ for c in ["omomo", "bones", "grail"]:
     cn = [n for n in names if corpus(n) == c]; rng = np.random.default_rng(0); sel += [cn[i] for i in sorted(rng.choice(len(cn), min(N, len(cn)), replace=False))]
 ds.index = [(n, 0) for n in sel]; b = next(iter(DataLoader(ds, batch_size=len(sel), shuffle=False, num_workers=0)))
 x_gt = b["motion"].to(dev); m = b["mask"].float().to(dev)
-cm = build_cond_mask(x_gt, m, waypoint_every=30, start_pose=True, start_pose_drop=0.0)
-if os.environ.get("SM_DENSE") == "1": cm[:, :, R.OBJ_TRANS.start:R.OBJ_ROT6D.stop] = 0.0   # GT object given on every frame: pure body-following test
+cm = build_cond_mask(x_gt, m, waypoint_every=30, start_pose=True, start_pose_drop=0.0, waypoint_rot=os.environ.get("SM_WP_ROT", "1") != "0")   # SM_WP_ROT=0: position-only waypoints (waypoint_pos recipe)
+if os.environ.get("SM_DENSE") == "1": cm[:, :, R.OBJ_TRANS.start:(R.OBJ_ROT6D.stop if os.environ.get("SM_WP_ROT", "1") != "0" else R.OBJ_TRANS.stop)] = 0.0   # GT object given on every frame (position only under SM_WP_ROT=0)
 diffusion = create_gaussian_diffusion(respacing="ddim100"); torch.manual_seed(123)
 with torch.no_grad():
     xs = diffusion.sample(net, x_gt.shape, dev, wp_guidance=float(os.environ.get("SM_WPG", "1")), x_known=x_gt, cond_mask=cm, text_emb=b["text_emb"].to(dev), guidance=1.0, replace_known=os.environ.get("SM_REPLACE") == "1", bps=b["bps"].to(dev), obj_ref_rot6d=b["obj_ref_rot6d"].to(dev))

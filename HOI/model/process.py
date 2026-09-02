@@ -301,7 +301,8 @@ class HOIDiffusion(SpacedDiffusion):
                                   start_pose_drop=0.0,
                                   end_pose=w_.get("end_pose", False),
                                   end_pose_drop=0.0,
-                                  root_waypoint_every=w_.get("root_waypoint_every", 0))
+                                  root_waypoint_every=w_.get("root_waypoint_every", 0),
+                                  waypoint_rot=w_.get("waypoint_rot", True))
                   if model.conditional else None)
             te = batch["text_emb"].to(device) if "text_emb" in batch else None
             bp = batch["bps"].to(device) if "bps" in batch else None

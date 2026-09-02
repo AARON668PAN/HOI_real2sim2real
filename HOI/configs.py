@@ -115,6 +115,22 @@ RECIPES["waypoint_dense_ih5"] = dict(
     cond=dict(waypoint_every=1, start_pose=True, start_pose_drop=0.2),
     weights=dict(w_fk=0.5, w_obj_pts=1.0, w_in_hand=5.0, inpaint=True))
 
+# 2026-09-03, the user's next version: POSITION-only waypoints (frame 0, every
+# 30th, last), object rotation predicted on every frame; training-time inpainting
+# of the given positions. Same weights as waypoint_dense.
+RECIPES["waypoint_pos"] = dict(
+    model=RECIPES["waypoint"]["model"],
+    cond=dict(waypoint_every=30, waypoint_rot=False, start_pose=True, start_pose_drop=0.2),
+    weights=dict(w_fk=0.5, w_obj_pts=1.0, w_in_hand=0.5, inpaint=True))
+
+# 2026-09-04, user's correction: the object PATH is given on EVERY frame (a line,
+# as in waypoint_dense_ih5), only the rotation is left to the model (frame 0 only).
+# waypoint_pos above sampled it every 30 frames -- not what was asked. Weights = ih5.
+RECIPES["waypoint_dense_pos"] = dict(
+    model=RECIPES["waypoint"]["model"],
+    cond=dict(waypoint_every=1, waypoint_rot=False, start_pose=True, start_pose_drop=0.2),
+    weights=dict(w_fk=0.5, w_obj_pts=1.0, w_in_hand=5.0, inpaint=True))
+
 # waypoint_dense_hand (global hand term, L_in_hand off) RETIRED 2026-09-03: the body
 # translated after the object. The checkpoints stay on py_limx for the record.
 # # 2026-09-03, user's call: drop L_in_hand, constrain the holding hand's GLOBAL

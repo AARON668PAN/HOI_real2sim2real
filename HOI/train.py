@@ -65,7 +65,8 @@ def main():
     cond, weights = recipe["cond"], recipe["weights"]
     # evaluate() reads its conditioning flags off the weights dict; merge them in
     # so eval conditions exactly as training does (drop rates pinned to 0 inside).
-    eval_w = {**weights, "start_pose": cond.get("start_pose", False)}
+    eval_w = {**weights, "start_pose": cond.get("start_pose", False),
+              "waypoint_rot": cond.get("waypoint_rot", True)}   # held-out must condition like training (position-only recipes)
     print(f"[train] recipe={args.recipe} pack={args.pack} device={device} "
           f"params={sum(p.numel() for p in net.parameters())/1e6:.1f}M "
           f"aux_warmup={args.aux_warmup} clip={args.grad_clip} -> {out}")

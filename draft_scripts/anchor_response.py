@@ -35,8 +35,8 @@ normalize = lambda raw: (raw - mu) / sc
 raw_gt = ds.denormalize(x_gt); ramp = torch.clamp(torch.arange(T, device=dev) / 30.0, 0, 1)[None, :, None]
 raw_sh = raw_gt.clone(); raw_sh[..., R.OBJ_TRANS] = raw_sh[..., R.OBJ_TRANS] + ramp * shift.to(dev)
 x_sh = normalize(raw_sh)
-cm = build_cond_mask(x_gt, m, waypoint_every=30, start_pose=True, start_pose_drop=0.0)
-if os.environ.get("SM_DENSE") == "1": cm[:, :, R.OBJ_TRANS.start:R.OBJ_ROT6D.stop] = 0.0   # GT object given on every frame: pure body-following test
+cm = build_cond_mask(x_gt, m, waypoint_every=30, start_pose=True, start_pose_drop=0.0, waypoint_rot=os.environ.get("SM_WP_ROT", "1") != "0")   # SM_WP_ROT=0: position-only waypoints (waypoint_pos recipe)
+if os.environ.get("SM_DENSE") == "1": cm[:, :, R.OBJ_TRANS.start:(R.OBJ_ROT6D.stop if os.environ.get("SM_WP_ROT", "1") != "0" else R.OBJ_TRANS.stop)] = 0.0   # GT object given on every frame (position only under SM_WP_ROT=0)
 diffusion = create_gaussian_diffusion(respacing="ddim100"); outs = []
 for xk in (x_gt, x_sh):
     torch.manual_seed(123)

@@ -239,3 +239,53 @@ task_pass 加 TASK_HAND 过滤，起手取右手胸前 clip。结果（自有物
 - 用户认可这套框架（"效果不错"），定型记入 memory `inloop-guidance-recipe`。视频与指标都是 `q_raw`（无 post-IK、无 blend）。
 - （17:30）同框架换设计轨迹（抬 25 再平移，open15 起手，GRIP_IK=0）：前 20 右 25 → 掌心贴面 p50 −0.1 / max 2.3 cm（第 1 帧）、速度峰值 1.6 / 均值 0.5、加速度 28 / 10；右 40 → max 1.5 cm、1.4 / 0.5、24 / 10——和真机同量级。代价：腰 roll 均值 27° / 33°（侧倾去够）、root 漂 15–16 cm。`task_vis_waypoints.py` 兼容 GRIP_IK=0 的 npz（无 hold_side）。视频 `assets/open15_final_liftmove.mp4`。
 - 抬 10：前 20 右 25 → 贴面 max 3.2 cm（第 1 帧）、速度 1.4 / 0.4、加速度 29 / 9、腰 roll 23°、root 漂 22 cm；右 40 → max 1.7、1.4 / 0.4、24 / 9、腰 roll 30°、root 22 cm。视频 `assets/open15_final_lift10.mp4`。
+- （18:40）提交 `fcd7fff`。用户问真机 hold 数据能否并入训练：能，同 schema。py_limx 建 `data/trainsets/bones_grail_limx`（BONES 4162 + GRAIL 1166 + LIMX hold 1224 = 6552；train 5246 / test 1306，按 stem 切，180 MB）。
+
+## 2026-09-03 19:10 — 下一版：只给位置 waypoint，旋转交给模型（`waypoint_pos`，worker）
+- `build_cond_mask(waypoint_rot=False)`：物体位置在第 0 / 每 30 / 末帧给定，旋转只在第 0 帧给（相对参考恒为单位阵），其余帧旋转由模型预测；训练 inpaint 只替换给定位置。表示不变。loss：L_diff（物体旋转 6 通道 + 非 waypoint 帧位置有梯度）+ 0.5·L_fk + 1.0·L_obj_pts（从恒 0 变有效，旋转的主要监督）+ 0.5·L_in_hand（把预测的旋转和手绑住）。
+- 采样端：`task_pass` `TASK_WP_ROT=0`（cond 与 IMPOSE=1 都只灌位置）、`sample_merged`/`anchor_response` `SM_WP_ROT=0`。冒烟：mask 正确（位置 0/29/59/89/末，旋转仅 0），30 步 L_obj_pts 0.20。
+- 训练：`HOI/ckpts/waypoint_pos_bgl40k`（GPU0，pack bones_grail_limx，40k，batch 16 lr 4e-4 aux-warmup 1000）。`train.py` 修：held-out 的 cond 也传 `waypoint_rot`（原来只传 waypoint_every/start_pose，会按给旋转评）。10k / 20k / 30k held-out 0.255 / 0.227 / 0.203（L_obj_pts 0.038 / 0.033 / 0.028，L_in_hand 0.116 / 0.110 / 0.093）。
+- （21:30）用户："全都换成 cube，再训一份"。`retargeting/scripts/cubify_carve.py`：三个来源的 carve clip 全部用 `fakebox.mount_box` 把 8 cm cube 焊在持物掌心（GRAIL 真实物体位姿、bar 变体一律替换；持物侧 = 腕接触均值高的手）→ `data/processed/carry/cube_all/<src>/fakebox_cube/`；build `data/trainsets/bones_grail_limx_cube`；`waypoint_pos` 在其上训 `HOI/ckpts/waypoint_pos_cube40k`（GPU1）。数据条数不变（6552），物体类从 800+ 收成 1；手—物相对位姿全变同一常数。
+
+## 2026-09-03 23:40 — `waypoint_pos_bgl40k`（只给位置 waypoint）结果（worker）
+- 40k held-out 0.196。前两次评测都没跑起来：① 合并 pack 按 stem 重切 split，原先写死的起手 take 不在 test 里（`TASK_TAKE` 直接 SystemExit）——起手本来就被 `TASK_START_QPOS` 覆盖，去掉 `TASK_TAKE` 即可；② `eval_anchor_ckpt.sh` 第 6 行加 `WPROT` 时行内注释把后面的 `IMP/OUT/PACK` 定义吞了（`OUT: unbound variable`），已拆行。in-loop 驱动固化为 `draft_scripts/run_pos_inloop.sh <ckpt> <pack> <tag> <gpu>`（配置同 09-03 定型：ddim20 全程 opt、100 迭代、lock 5 / feet 1 / smooth 20、open15 起手、GRIP_IK=0，`TASK_WP_ROT=0`）。
+- 设计轨迹（抬 25，左手，`q_raw`）：无 guidance → 掌心离面 p50 2.1 / max 9.2 cm，速度峰值 6.8、加速度均值 24，**盒子旋转第 8 帧翻 71°（661°/s）**——旋转交给模型后，不加 lock 它会乱转。加 in-loop：前 20 右 25 → 离面 p50 0.0 / max 0.6 cm、速度峰值 1.2 / 均值 0.5、加速度 12 / 5、腰 |yaw roll pitch| 7 / 3 / 24°、root 漂 3.8 cm；右 40 → max 1.1 cm、0.8 / 0.4、13 / 6、腰 9 / 2 / 12°、root 8.5 cm；盒子相对第 0 帧转角 max 9–11°、离水平 max 8–10°。真机参考 1.5 / 0.5、11 / 6。相比给旋转的上一版（open15_final：腰 roll 27–33°、root 漂 15–22 cm），这版腰 roll 只有 2–3°、root 漂 4–9 cm；是否因"旋转不再被硬灌"还是数据合并（多了 LIMX 1224 条站定数据）没有单独拆——用户要求不做对比实验。
+- 标准评测（test 12 条/来源，replace=1）：anchor 响应 x/y/z 全 1.00（位置灌入）；无 guidance 的 palm_anchor bones 12.1 / grail 4.9 cm；held-out palm-vs-own-obj bones 5.5 / grail 8.0 cm、grip drift 2.1 / 1.7、root 9.0 / 3.5 cm、关节 9.1 / 5.6°。`R_up25_left25`（右手）没跑：test 首批没有右手 cube clip（GRAIL 右手全是 grailbox_*），不影响。
+- 资产 `assets/pos_bgl_inloop/`（三配置 waypoints.mp4 / 关键帧 png / npz / log），三联视频 `assets/pos_bgl_liftmove.mp4`（无 guidance | 前 20 右 25 | 右 40）。cube 版 `waypoint_pos_cube40k` 30k held-out 0.194，训完自动跑同一套评测（`pos_cube_inloop` / `pos_cube`）。
+
+## 2026-09-04 00:30 — 视频里"接触面变了"：是后处理掰的，不是 lock 没锁（worker）
+- 用户看 `pos_bgl_liftmove.mp4` 发现手的接触面在变。核查：lock 项位置+旋转都锁，模型输出满足；但 `task_pass` 采样后的 `blend_object` 把物体旋转也拉回设计轨迹的 anchor 值（= 第 0 帧水平姿态）。上一版旋转 waypoint 硬灌时模型输出本就接近它；这版旋转交给模型，盒子跟手一起转，后处理却把盒子掰回第 0 帧，手没动 → 渲染里盒子在掌心里转了 p50 80–90°（位置漂只有 ≤1.4 cm）。之前报的"盒子离水平 ≤10°"是后处理后的数，作废。
+- 修：`TASK_WP_ROT=0` 时旋转不再 blend（`TASK_BLEND_ROT=1` 可强制旧行为）；新增 `TASK_BLEND=0` 完全不做后处理；npz 加存 `gen_raw`。位置 blend 在 IMPOSE=1 下本来就是 0.00 cm，所以 `pos_bgl_inloop2` 的输出 = 纯 guidance 输出。`run_pos_inloop.sh` 诊断加"盒子在掌心系的漂移 / 盒子世界姿态"。
+- 纯输出（同配置重跑，数值与上条一致，只是盒子按模型自己的旋转渲染）：opt 两组盒子在掌心系漂移 pos ≤1.4 cm / rot ≤1.0°——**刚性锁住了**；但盒子在世界里相对第 0 帧转到 96° / 87°，离水平 p50 23° / 48°、max 53°：不给旋转 waypoint、只锁手时，模型让手（连带盒子）大幅翻转去够位置。无 guidance 组盒子在掌心系漂 11.5 cm / 32°、世界转 117°。三联视频 `assets/pos_bgl_raw_liftmove.mp4`，资产 `assets/pos_bgl_inloop2/`。cube 模型（40k held-out 0.188）两套评测在跑。
+
+## 2026-09-04 01:20 — 用户纠正：物体路径要全程给（一条线），不是每 30 帧采样（worker）
+- 用户看纯输出视频："为啥 waypoint 是采样几处，不是全程给？"核对：定型框架用的 `waypoint_dense_ih5` 是 `waypoint_every=1`（物体逐帧给）；我做 `waypoint_pos` 时按 `waypoint` 家族写成 `waypoint_every=30`，理解错了——"只给 waypoint 不给旋转"指的是逐帧位置、旋转交给模型。
+- 新 recipe `waypoint_dense_pos`：`waypoint_every=1, waypoint_rot=False`（位置逐帧给+inpaint，旋转只给第 0 帧），权重同 ih5（fk 0.5 / obj_pts 1 / in_hand 5）。采样端补位置-only 的 dense：`task_pass` `TASK_COND_DENSE=1`/`IMPOSE=2` 在 `TASK_WP_ROT=0` 下只灌位置；`sample_merged`/`anchor_response` `SM_DENSE=1` 同理；`run_pos_inloop.sh` 加 `DENSE=1`。两份同时训：`waypoint_dense_pos_bgl40k`（GPU0，bones_grail_limx）、`waypoint_dense_pos_cube40k`（GPU1，全 cube pack），40k batch 16 lr 4e-4。服务器端队列 `draft_scripts/queue_dense_pos.sh` 训完自动跑 in-loop（DENSE=1）+ 标准评测（DENSE=1 WPROT=0）→ `anchor_eval/dpos_{bgl,cube}{,_inloop}/`。
+- 顺带记 cube 版稀疏 `waypoint_pos_cube40k`（40k held-out 0.188）纯输出：opt 两组盒子在掌心系漂移 pos ≤3.2 cm / rot ≤1.2°（锁住），盒子离水平 p50 48° / 36°，腰 |yaw roll pitch| 9/1/4°、11/2/6°（腰几乎不弯），root 漂 7–9 cm，速度 1.1–1.2 / 0.3–0.4，加速度 11–12 / 5；held-out 手—自身盒 bones 7.3 / grail 5.8 cm。视频 `assets/pos_cube_raw_liftmove.mp4`，资产 `assets/pos_cube_inloop/`。稀疏版两份到此为止，不再评。
+- 踩坑：本地后台 ssh 等待命令有 10 min 上限，且 `pgrep -f` 模式会匹配自己的远端 shell（要用 `[x]yz` 写法）；已杀掉三个残留远端 shell（其中一个会重复启动评测）。
+
+## 2026-09-04 02:30 — `waypoint_dense_pos`（位置逐帧给、旋转交模型）两份结果（worker）
+- 40k held-out：合并 pack 0.688、cube 0.532（dense 口径，与稀疏版不可比）。评测四路并行 2 min 跑完，无报错。
+- 设计轨迹 in-loop（纯输出，DENSE=1 位置逐帧灌）：
+  - 合并 pack：前 20 右 25 → 掌心离面 max 1.9 cm、盒子掌心系漂移 2.3 cm / 0.9°、盒子离水平 p50 16° / max 19°、腰 |yaw roll pitch| 3/8/2°、root 漂 17.8 cm、速度 1.2 / 0.3、加速度 15 / 6；右 40 → 1.8 cm、2.1 cm / 0.8°、15° / 19°、腰 4/8/8°、root 10.3、0.8 / 0.3、12 / 6。无 guidance：速度峰值 12.4、盒子掌心系转 63°。
+  - cube：前 20 右 25 → 离面 max 3.2 cm（第 1 帧）、掌心系 4.6 cm / 1.1°、离水平 p50 37° / 39°、腰 5/4/8°、root 15.4、1.2 / 0.4、15 / 6；右 40 → 3.3、3.8 cm / 1.1°、37° / 39°、腰 4/4/18°、root 14.1、1.2 / 0.3、15 / 5。
+  - 相比稀疏版：盒子离水平合并 pack 从 p50 23–48° 降到 15–16°（cube 版没降，37°）；root 漂反而从 4–9 cm 涨到 10–18 cm。手锁和丝滑同级。
+- 标准评测（DENSE=1 WPROT=0，无 guidance）：palm_anchor 合并 bones 5.2 / grail 2.6 cm，cube 3.9 / 2.6；palm_resp 0.82–0.98；held-out root_err 合并 22.4 / 12.2 cm、cube 16.6 / 6.7，vel_max 24 / 11、22 / 15——逐帧灌位置时无 guidance 的身体抖且漂，靠 in-loop 压住。
+- 视频 `assets/dpos_bgl_raw_liftmove.mp4`、`assets/dpos_cube_raw_liftmove.mp4`（已直接发对话），资产 `assets/dpos_{bgl,cube}_inloop/`。
+
+## 2026-09-04 03:50 — 用户判定稀疏版最好；稀疏 cube 模型多轨迹 + 真机 teleop 抽样（worker）
+- 用户看逐帧版视频："稀疏版效果最好，全程 waypoint 好抖。"量化：抖在骨盆旋转——逐帧版 in-loop 后骨盆角速度 p50 57–73 °/s、>60 °/s 的帧 51–71 个（稀疏版 p50 14–19、1–2 帧，只有第 0 帧那一下 119 °/s）；关节加速度两者同级（p95 4）。原因：① smooth 项只覆盖关节 sin/cos 和 root 位置，没有 root 旋转；② 逐帧灌位置的模型原始输出本身更抖（无 guidance 骨盆 302–318 °/s、root 平均漂 0.39 m/s，稀疏版 160 / 0.10）。用户确认稀疏版没有任何骨盆/腰约束，腰是模型自己出的。逐帧版两份到此为止。
+- `run_pos_inloop.sh` 支持 `CFGS="name guide dx dy dz|..."`，诊断加骨盆角速度；新 `run_pos_teleop.sh <ckpt> <pack> <tag> <gpu>`（`TAKE=`、`OBJZ=`）：真机 clip 自己的物体路径每 30 帧取点 + 自己的起手（头置零），另渲染真机原动作作参照。
+- 稀疏 cube `waypoint_pos_cube40k` 四条新轨迹（in-loop）：抬 10 右 25 → 离面 max 0.8 cm、盒子离水平 p50 19°、root 漂 5.9；抬 25 前 30 → 2.1 cm、47°、9.4；抬 25 左 30 → 0.9 cm、46°、3.0；抬 40 前 20 → 0.7 cm、37°、5.4。四条速度 1.1–1.3 / 0.3–0.4、加速度 12–14 / 5–6、腰 |pitch| 3–6°、盒子掌心系 rot ≤1.3°。抬得低倾斜小、位移大倾斜到 46–47°。视频 `assets/pos_cube_more_tasks.mp4`（2×2）。
+- 真机 teleop `pink_cube-2026_03_04_session_105359_005`（cube pack test；起手盒子 z 0.86，`OBJZ` 放宽到 0.6–1.3 才选得到）：in-loop → 离面 max 0.9 cm、盒子掌心系 1.4 cm / 0.9°、盒子离水平 p50 16 / max 20°（真机 10 / 16）、腰 |yaw roll pitch| 15/6/19°（真机 11/4/17）、root 漂 4.3 cm（真机 3.9）、速度 0.7 / 0.2（真机 0.7 / 0.2）、加速度 11 / 4（真机 9 / 3）、骨盆角速度 p50 3（真机 2，max 114 在第 0 帧）。无 guidance：离面 max 12.4、掌心系漂 15.5 cm、速度峰值 11.7。视频 `assets/pos_cube_teleop_ref_vs_model.mp4`（真机 | 无 guidance | in-loop），资产 `assets/pos_cube_teleop/`。
+
+## 2026-09-04 04:40 — in-loop 加腰 roll/pitch 项（用户要求"少一点摇摆"）（worker）
+- 复用 `guidance_loss` 的 posture 项（所选关节角 |q| 的 L1 拉向 0），`TASK_POSTURE_JOINTS=waist_roll,waist_pitch`（yaw 不管）；`run_pos_inloop.sh` 加 `W_POSTURE` / `POSTURE_JOINTS` 环境。稀疏 cube 模型 6 条轨迹，权重 1 与 3。
+- w=1：腰 roll/pitch 均值 0.0–0.2°（之前 1–6°，等于冻住），yaw 5–11° 不变；手锁（掌心系 rot ≤1.2°）、离面 max 0.8–2.7 cm、速度 1.2–1.3 / 0.3–0.5、加速度 13–17 / 5、root 漂 4–11 cm 与不加时同级；盒子倾斜不变（19–48°）。w=3：腰同样 0，但加速度峰值升到 24–29，无收益。取 w=1。视频 `assets/pos_cube_posture1_tasks.mp4`（2×3），资产 `assets/pos_cube_post1/`（w=3 只留服务器 `pos_cube_post3/`）。
+- 用户问 waypoint 能否不限于每 30 帧、某段连续给：采样端 mask 任意（`build_cond_mask` 后可改任意帧），但稀疏模型训练只见过每 30 帧 + 起手 drop 的 pattern，逐帧模型只见过全给；混合 pattern 属分布外。`cond.waypoint_random`（40% 随机 3–12 帧、30% 步长 5/10/30、30% 逐帧）09-02 在 `waypoint_inpaint_rk` 上试过，当时结论是 inpainting 家族手不跟物体——但那是 in-loop lock 之前、合并数据之前。要支持"某段连续、其余稀疏"，建议训 `waypoint_pos` + `waypoint_random=True`（位置 only），待用户点头。
+
+## 2026-09-04 05:30 — 后置滤波去残余抖动（用户："filter 一下把抖动去掉"）（worker）
+- 残余抖动定位：骨盆旋转第 0→1 帧 150–187 °/s（给定起手 vs 模型第 1 帧的台阶），第 16–22 帧 50–55 °/s；关节加速度峰值 13–17（腰 pitch / 左臂，第 1–2、22–28 帧）。
+- `draft_scripts/filter_traj.py <in.npz> <out.npz> --hz 4`：零相位 Butterworth（2 阶、filtfilt）作用在关节角、root 位置、root 旋转（相对第 0 帧的 rotvec）；第 0 帧严格保留（修正量 8 帧内淡出）；物体按第 0 帧"物体在掌心系的位姿"刚性重焊到滤波后的手上（锁定精确）。npz 保留 `q_unfiltered`。
+- 6 条轨迹扫 3 / 4 / 6 Hz：加速度峰值 13–17 → 6–7 / 8–9 / 10–11，均值 5 → 1–2；骨盆角速度峰值 145–187 → 70–86 / 85–106 / 109–136；脚漂 3.6–5.1 → 1.1–1.5 / 1.6–2.2 / 2.3–3.2 cm；掌心离面 max −0.1（精确贴面）。代价：物体不再严格过 waypoint，miss max 2–6 cm（三个截止差不多，主要来自重焊：原输出掌心离面本就 0.8–2.7 cm）。取 4 Hz。
+- 视频 `assets/pos_cube_posture1_filt4_tasks.mp4`（2×3）、`assets/pos_cube_f20r25_filter_before_after.mp4`，资产 `assets/pos_cube_post1_filt4/`。
