@@ -146,6 +146,27 @@ def aux_losses(net, x0, x_start, mask, ds, obj_kpts, w, obj_ref_rot=None,
         out["L_in_hand"] = (d.sum() / gate.sum().clamp_min(1) / 3
                           + dr.sum() / gate.sum().clamp_min(1) / 9)
 
+    # L_hand (global palm/wrist pose vs GT) DISABLED 2026-09-03 by the user: it made the
+    # whole body translate after the object (root error 6 -> 12 cm). Only the RELATIVE
+    # in-hand term stays. Kept for the record:
+    # if w.get("w_hand", 0) > 0:
+    #     # Global hand pose of the HOLDING hand on every frame (2026-09-03,
+    #     # user's call, replaces L_in_hand): palm point vs GT palm in metres +
+    #     # hand_rot x wrist rotation vs GT (matrix L1 / 9; 30 deg ~ 5 cm).
+    #     # With the object given on every frame GT palm == where the given
+    #     # object puts the grasp, so this is "the hand is on the given object",
+    #     # priced at a weight that beats L_diff (5 cm x w5 = 0.25).
+    #     if wrist_contact is None:
+    #         raise ValueError("w_hand > 0 needs the wrist_contact batch field")
+    #     gate_h = wrist_contact * m                                     # [B,T,2]
+    #     dpos = (palm - gt_palm).norm(dim=-1)                           # [B,T,2] metres
+    #     drot = F.l1_loss(fk_rot[..., HAND_BODIES, :, :], gt_rot[..., HAND_BODIES, :, :],
+    #                      reduction="none").sum((-1, -2)) / 9.0         # [B,T,2]
+    #     hr = float(w.get("hand_rot", 0.3))
+    #     out["L_hand"] = ((dpos + hr * drot) * gate_h).sum() / gate_h.sum().clamp_min(1)
+    #     out["_hand_pos"] = ((dpos * gate_h).sum() / gate_h.sum().clamp_min(1)).detach()
+    #     out["_hand_rot"] = ((drot * gate_h).sum() / gate_h.sum().clamp_min(1)).detach()
+
     if w.get("w_bound", 0) > 0:
         # Boundary continuity (2026-09-02): the flash. Under inpainting the
         # object is exact ON a given frame and the model's own object sits in

@@ -153,3 +153,89 @@ task_pass 加 TASK_HAND 过滤，起手取右手胸前 clip。结果（自有物
 - held-out（替换采样，12 条中位）palm@waypoint：A 9.7 cm（掌心跟随 0.46）、B 8.5 / 8.0 / 8.5（CFG 1/2/3；跟随 0.42 / 0.57 / 0.68）；纯 inpaint 7.9；anchor5 2.0。密集模式（物体逐帧给定）：A 9.8、B 8.0——手仍不贴给定物体，设计任务里更差（R 任务 47–54 cm，桌面高度任务 26–30 cm）。
 - 设计任务（稀疏、替换）raw 掌心→抓握点 p50：A  L 1.3 / R 13.3 / 桌面 3.0（max 10–33）；B(CFG2) 7.3 / 11.0 / 5.2。无 anchor 帧尖峰（vel 8–11），但物体在给定帧仍"闪"（anchor 之间物体离 GT 12–16 cm）。L_bound 训练值 0.032，没有转化为手到位。
 - 结论：inpainting 家族的四个改动都没有让手跟随给定物体；只有显式在给定帧对掌心计价（anchor 路线）做到了。视频 `assets/L_tbl_waypoints_inpaint_vs_A_vs_B_vs_Adense.mp4`。
+
+## 2026-09-02 21:30 — 纠正："手的位置不在表示里"是错的（worker）
+- 表示 v2 的 [84:177] 就是 31 个 body 的世界位置（含腕），[177:363] 是全局旋转，都是模型看见并预测的通道（decode 忽略，仅监督头）；L_fk 又以米制罚 FK 位置（掌心 3×）。
+- `draft_scripts/head_consistency.py`（替换采样、给定帧、12 条 held-out）：腕位置头 vs GT / FK(角度) vs GT / 头 vs FK：old 7.7 / 6.5 / 3.4 cm；inpaint 6.8 / 6.5 / 3.1；rk 9.1 / 9.0 / 3.3；anchor5 7.4 / 10.6 / 8.4（掌心准 2 cm，腕绕掌心转了）。
+- 结论：位置头和角度是一致的，且位置头本身也不跟给定物体——问题不是表示、不是 FK 缺失，是"物体给定 ⇒ 手到位"这条映射在现有目标权重下学不出来（腕通道 6/363，7 cm ≈ L_diff 0.3%）。
+
+## 2026-09-02 22:10 — 用户拍板：最小改动实验 `waypoint_dense`（worker）
+- 物体 9 通道每帧给定（`waypoint_every=1`）+ 训练时替换（inpaint=True）⇒ 物体在 loss 里恒为零、不被预测（L_obj_pts=0.000），模型只生成身体；表示/网络不改。权重 fk 0.5 / in_hand 0.5。GPU0，40k，~105 min，`HOI/ckpts/waypoint_dense_bones40k`。
+- 评测口径：DENSE=1（物体逐帧灌入）+ REPLACE=1；看掌心到给定物体的逐帧距离（`palm_ownobj_model_cm`，此时自有物体 = 给定物体）、给定帧掌心误差、设计任务视频。
+- （22:40 补）用户要求单手语料合体：py_limx 新建 pack `data/trainsets/bones_grail`（carry/bones 4162 + carry/grail 全量 1166 = 5328 条，train 4269 / test 1059，993 stems），同 recipe `waypoint_dense` 挂 GPU1 → `HOI/ckpts/waypoint_dense_bones_grail40k`。BONES 单独的 dense 在 GPU0 继续，作对照。GRAIL 用的是全量 carve（不是 core7）。
+
+## 2026-09-03 01:10 — `waypoint_dense`（BONES）结果（worker，无判定）
+- 物体逐帧给定、不预测；held-out L_in_hand 0.082（各变体最低）。原生模式评测（物体逐帧灌入 + 替换）：掌心离给定物体 held-out 中位 8.7 cm（给定帧 7.2），掌心跟随 0.67；设计任务 raw 掌心→抓握点 p50：L 9.4 / R 53.5 / 桌面 L 17.1 cm（grip-IK 后 0.7 / 4.2 / 1.1）。
+- 结论：把物体全给、只靠 in-hand(0.5)+fk(0.5) 带手，手仍不跟（in-distribution 7–9 cm，OOD 任务 17–54 cm）。物体不"闪"（本来就是给定的），但手不在物体上。视频 `assets/dense_bones/<task>/waypoints.mp4`。BONES+GRAIL 版训完后同口径评测。
+
+## 2026-09-03 02:20 — `waypoint_dense`（BONES+GRAIL 合体 pack）结果（worker，无判定）
+- held-out（本 pack test，物体逐帧灌入）：掌心离给定物体 bones 9.5 cm（给定帧 8.3，跟随 0.82）、grail 11.2（9.5，跟随 0.59）；L_in_hand 训练值 0.081。设计任务 raw 掌心→抓握点：L 5.2 / 桌面 L 12.9 cm（R 任务在该 pack 的 test 池里没有合格的右手起手 clip，未跑）。
+- 与 BONES 单独 dense（8.7 / 7.2；设计 9.4 / 17.1）同一水平：合体没有改变"物体全给、手不跟"的结论。视频 `assets/dense_bg/L_up25_right40_hi/waypoints.mp4`。
+
+## 2026-09-03 03:10 — 用户拍板：删 L_in_hand，改全局手位姿项 `waypoint_dense_hand`（worker）
+- 新 `L_hand`（losses.py）：持物手掌心 vs GT 掌心（米）+ 0.3 × 腕旋转矩阵 vs GT（L1/9），逐帧、按 wrist_contact 门控，w=5（5 cm ≈ 0.25 > L_diff）。recipe：物体逐帧给定 + inpaint、fk 0.5、in_hand 0、hand 5。
+- BONES（GPU0 → `waypoint_dense_hand_bones40k`）与 BONES+GRAIL（GPU1 → `waypoint_dense_hand_bones_grail40k`）各 40k。1k 步时 L_hand 0.18–0.20（掌心+0.3×旋转），对照 dense 的 L_in_hand 走势。
+
+## 2026-09-03 05:30 — `waypoint_dense_hand`（删 in-hand，全局手位姿项 w5）结果（worker，无判定）
+- BONES：掌心离给定物体 held-out 逐帧 8.7 cm（给定帧 6.9），跟随 0.80；设计任务 raw：L 6.1 / 桌面 6.5 / R 17.9（R 任务抖，17 帧 >15 rad/s）。对照 dense（无 hand 项）8.7 / 7.2 / 0.67；9.4 / 17.1 / 53.5。
+- BONES+GRAIL：bones 6.7（给定帧 4.9，跟随 0.89）、grail 6.6（给定帧 **2.6**，跟随 0.85）；设计任务 L 4.9 / 桌面 7.6。held-out L_hand 0.050（掌心+0.3×旋转），L_diff 0.151（dense 0.096 → 手项在挤压其他通道）。
+- 结论：全局手项有效但 w=5 只到 5–7 cm（grail 上 2.6），未到 anchor5 的 2 cm；合体 pack 优于 BONES 单独。视频 `assets/dense_hand_bg/L_up25_right40_hi/waypoints.mp4`。
+- （05:50）用户拍板：全局手项让整个人跟着物体平移（root_err 6→12 cm），**L_hand 注释掉、recipe waypoint_dense_hand 退役**，只保留相对的 L_in_hand。现行 dense recipe：物体逐帧给定 + fk 0.5 + in_hand 0.5。
+
+## 2026-09-03 06:10 — 用户拍板：相对 in-hand 权重 0.5 → 5，recipe `waypoint_dense_ih5`（worker）
+- 与 `waypoint_dense` 唯一差别 `w_in_hand=5.0`（物体逐帧给定 + inpaint，fk 0.5，无 anchor/bound/hand 项）。总 loss = L_diff + 0.5·L_fk + 5·L_in_hand。
+- BONES（GPU0 → `HOI/ckpts/waypoint_dense_ih5_bones40k`）与 BONES+GRAIL（GPU1 → `waypoint_dense_ih5_bones_grail40k`）各 40k，batch 16 lr 4e-4 aux-warmup 1000。2k 步 L_in_hand 0.20 / 0.17（dense w0.5 同期 ≈0.2）。训完按 dense 同口径评测（DENSE=1 REPLACE=1）。
+- （06:40）用户拍板：**以后单手实验只跑 BONES+GRAIL 合体 pack，不再单独跑 BONES**。GPU0 的 bones 单独 ih5 让它跑完但不评测；只评 `waypoint_dense_ih5_bones_grail40k`。
+
+## 2026-09-03 07:20 — 采样端梯度 guidance 加两项：`lock`（手内刚性锁）/ `feet`（双脚钉住）（worker）
+- 现有 in-loop guidance 在 `HOI/model/process.py`（`guidance_loss` + `_make_guidance_cond_fn`，DDIM 末 `guide_steps` 步，按项 rms 归一化梯度）；原有项 floor / way / hand（掌心→物体中心）。驱动：`task_pass.py` 环境 `TASK_GUIDE`（尺度，0 关）、`TASK_GUIDE_STEPS`、`TASK_W_WAY`、`TASK_W_HAND`。
+- 新增：`w_lock`（物体在持物掌心坐标系里的位置 L1/3 + 相对旋转 R_w^T R_obj L1/9，全帧 vs 第 0 帧给定抓握，与训练 L_in_hand 同量）、`w_feet`（两踝 FK 位置全帧 vs 第 0 帧，米）。`task_pass.py` 新环境 `TASK_W_LOCK` / `TASK_W_FEET`（默认 0）。
+- 冒烟 `draft_scripts/smoke_guidance_terms.py`：BONES GT（焊接盒）lock = 0.0000；GRAIL GT lock 0.16–0.24（位置漂移 1–6 cm，其余是相对旋转）——GRAIL carve 的手—物相对位姿本身不刚性，训练 L_in_hand 在 GRAIL 上也到不了 0。两项梯度有限、能传到关节与 root 通道。尚未在设计任务上开过（等用户定 guide 尺度与权重）。
+
+## 2026-09-03 08:10 — `waypoint_dense_ih5` 训完，合体版开评（worker）
+- 40k held-out：合体 L_in_hand 0.073 / L_diff 0.205 / L_fk 0.060（best 39750：0.072 / 0.207）；对照 dense w0.5 合体 0.081 / 0.096 / 0.024。in-hand 只降 10%，L_diff 翻倍、L_fk 2.5×。BONES 单独版 0.093 / 0.228（按用户 06:40 决定不评）。
+- 评测：`GPU=1 REPLACE=1 DENSE=1 PACK=data/trainsets/bones_grail eval_anchor_ckpt.sh …/model-best.pt dense_ih5_bg` → `draft_scripts/anchor_eval/dense_ih5_bg/`，与 dense_bg / dense_hand_bg 同口径。
+- （08:40）结果：held-out 掌心离给定物体逐帧 bones 8.2 / grail 9.5 cm（dense w0.5：9.5 / 11.2；dense_hand：6.7 / 6.6），给定帧 5.1 / 4.9（8.3 / 9.5；4.9 / 2.6），掌心跟随 0.78–0.90。**root_err 14.0 / 14.2 cm**（dense 6.2 / 4.3）——权重 5 的相对锁也让身体跟着物体走，和被否掉的全局手项一样（12.4）。设计任务 raw 掌心→抓握点：L 3.8 cm（dense 5.2 / hand 4.9）、桌面 L 15.2（12.9 / 7.6）；R 任务该 pack 无右手起手 clip，未跑。视频 `assets/dense_ih5_bg/<task>/waypoints.mp4`。
+
+## 2026-09-03 09:30 — 用户拍板：采样端 in-loop 优化（末 10 步）：双脚钉住 + 腰部默认姿态小牵引（worker）
+- guidance 新增 `posture` 项（`w_posture`，`posture_joints` 名称前缀默认 waist 三关节）：|q| 均值（rad）逐帧，拉向默认姿态。`task_pass.py` 环境 `TASK_W_POSTURE` / `TASK_POSTURE_JOINTS`。
+- 驱动 `draft_scripts/guide_sweep.sh <ckpt> <tag> "<scales>"`（env STEPS=10 W_FEET=1 W_POSTURE=0.3 W_LOCK=0 W_HAND=0 W_WAY=0；DENSE=1 REPLACE=1）→ `draft_scripts/anchor_eval/<tag>/g<scale>/<task>/`。扫 guide 尺度 0 / 0.02 / 0.05 / 0.1，两条左手任务（低位、桌面）。ckpt：ih5 合体（GPU1，`guide_ih5_bg`）与 dense 0.5 合体（GPU2，`guide_dense_bg`）。
+- （09:50）用户叫停对照组：只优化最新 ih5，dense 0.5 那组已杀。
+- 第一轮（`guide_ih5_bg`，尺度 0/0.02/0.05/0.1）：posture 项几乎不动（腰 |q| 均值 0.42 → 0.40 rad），feet 项桌面任务 8 → 3 cm；掌心误差随尺度变差（低位 3.8 → 10.4，桌面 15.2 → 11.5/13.5/14.5）。**发现 bug**：guidance 末步的修正落在最后一次 imposition 之后，给定的第 0 帧被改了（尺度 0.1 桌面任务腰 pitch −5° → 51°，root 漂 103 cm）。修法：`_make_guidance_cond_fn(gate=)` 用 imposition mask 把修正在给定项上清零。
+- 第二轮 `guide_ih5_bg_v2`：修好后 10 步、尺度 0.1 / 0.3 / 1.0（GPU1）。另：低位任务起手 clip 本身腰 pitch 45–64°（弯腰走的 take），posture 拉向 0 与起手姿态相抵，该任务不适合评 posture；桌面任务腰 yaw/roll 16–28° 才是"扭曲"的来源。
+- 第二轮（修 gate 后，`guide_ih5_bg_v2`，尺度 0.1/0.3/1.0）：第 0 帧保住了，但 eps 修正路线在 ≥0.3 就炸（root 漂 1–6 m，关节速度 94–136 rad/s，掌心 15–44 cm）；0.1 也不稳（低位任务掌心 3.8 → 7.5）。原因：按整张量 rms 归一化梯度，只落在少数通道的项（feet/posture）每步实际移动是 guide_scale 的数倍，10 步叠加过冲。**这条路线弃用。**
+- 改成真正的 in-loop 优化（`guide_mode="opt"`，`_optimise_x0`）：末 10 个 DDIM 步，每步对已 impose 的 x0 做 10 次 Adam（lr 归一化单位），loss 是米/弧度制的 guidance_loss，给定项冻结，优化后的 x0 继续链条。踩过两个坑：`_TrackT` 看到的是原始 timestep（要用 `timestep_map[guide_steps]` 换算）；必须优化 impose 之后的 x0（模型在给定项上的原始预测是垃圾，第 0 帧又是 feet/lock 的参照）。
+- 结果 `guide_ih5_bg_opt`（lr 0.005 / 0.02 / 0.05，feet 1 + posture 0.3）桌面任务：踝位移 7.0 → 3.1 → 2.0 cm；腰 |yaw,roll,pitch| 均值 28/17/21° → 26/15/14 → 23/12/4.5°；root 漂 28 → 20 cm；关节速度峰值不变（25 rad/s，1 帧，与无 guidance 相同，未引入抖动）；掌心→抓握点 15.2 → 15.4 → 15.9 cm（不动，手不跟盒子仍是模型问题）。低位任务起手弯腰走，feet 27 → 12、掌心 5.8 → 11.4 变差（与起手动作相抵）。视频 `assets/L_up25_right40{,_hi}_ih5_inloop_opt.mp4`（无 guidance | lr 0.02 | lr 0.05）。
+
+## 2026-09-03 11:20 — 起手姿态候选：用户嫌现在的起手 clip 扭曲，找腰端正的（worker）
+- `draft_scripts/find_start_pose.py <pack> <out>`（env SPLIT/HAND/OBJ/STRIDE/ZLO/ZHI/TOPN）：扫 pack 窗口的 0/30/60/90 帧，过 task_pass 同款几何门（root z>0.82、盒在身前 >0.10 m、离轴 >0.16 m、物体高度窗），按 |腰 yaw|+|roll|+|pitch| + 2×root 倾角排序，渲染前 N（正面+侧面）出 `sheet.png` + `candidates.json`（含 qpos）。
+- 测试集、左手、fakebox_cube、0.85–1.10 m：424 个候选，前 12 腰都在 ±6° 内、root 倾角 ≤3°（现用起手 `big_heavy_one_hand_put_down_behind_low_R_001__A510` 腰 yaw/roll −16/16°）。站定的：#2 small_light put_down_behind_medium（z 1.05）、#3/#6 medium_big_light front_medium（0.90–0.92）、#9 put_down_behind_high（1.02）；#0/#1/#11 是走路 take（迈步中）。资产 `assets/start_pose/test_tbl/`。待用户挑；接入方式 `TASK_TAKE=<名字子串>`（都是 frame 0）。
+- （11:50）用户选 #2（`small_light_one_hand_put_down_behind_medium_R_001__A508_M__w0__c0` @0），要求盒子横平竖直、手对应摆好。`draft_scripts/level_start_pose.py <candidates.json> <rank> <out>`：盒子只保留身体 yaw（倾角 10° → 0°，位置不动），左臂用 `grip_ik_palm` 重解（掌心→盒面中心 2.5 → 0.4 cm，臂关节改动 ≤10°、腕 roll 26°），输出 `pick2_level.png`（前/后 × 正面/侧面/手部特写）与 `pick2_level_qpos.npz`。`task_pass.py` 新环境 `TASK_START_QPOS=<npz>`：用该 qpos 替换起手 clip 的第 0 帧（canonicalize + encode + 对应 obj_ref_rot），clip 只提供 text/bps/hold 标签。资产 `assets/start_pose/`。
+- （12:30）`TASK_TAKE` 之前只在第一个 batch 里找（pack 是窗口平铺、几千个窗口），现改为逐 batch 找到为止。验证：#2 clip 原样 vs 用它自己的 qpos 走 `TASK_START_QPOS` 逐位一致（掌心→抓握点 19.4 / 19.4 cm）——注入路径正确。#2 clip 本身在 ih5 上 19.4 cm（比原起手 15.2 更差）；摆平+重解臂后 26.9 cm（IK 后的臂型对模型偏离分布更远）。结论：换起手不改变"手不跟盒子"，得靠采样端优化。
+- 用户要求手臂向外打开：`level_start_pose.py` 加 `OPEN/FWD/UP`（盒子在身体坐标系外移/前移/上移，臂随之 IK；面固定为外侧面、掌心向内，不再让 IK 自选最近面——那会在盒子外移后翻到内侧面并把臂扭成 −60°）。`pick2_open0.08` / `pick2_open0.15`（均前移 5 cm）：掌心贴面 0.1–0.2 cm，臂关节改动 ≤17°。待用户选。
+- （13:10）用户选外移 15。以 `pick2_open0.15_qpos.npz` 起手跑桌面任务（ih5，dense+replace）：无 guidance 掌心→抓握点 27.7 cm；in-loop 优化 feet+posture 37.4；+lock 31.0——起手臂型离训练分布更远，模型完全不跟。
+- 查 in-loop 优化为何 lock 项不收敛（`HOID_GUIDE_DEBUG=1` 打印每步首末迭代）：每个 DDIM 步内 10 次 Adam 把 total 0.78 → 0.45（lock 0.41 → 0.24，feet 0.27 → 0.14），但下一步又从 0.78 起——DDIM 用修正后的 x0 重估 eps，x_{t−1} 里只留下约一成修正，网络下一步的预测把它抹平；最终输出只是最后一步那 10 次迭代的结果。修法：`TASK_GUIDE_WARM=1` 跨步累积修正量（warm start），并试更多内迭代（50）。
+- （13:40）结果（open15 起手，ih5，lock 1 + feet 1 + posture 0.3，末 10 步）：50 次冷启动 22.9 cm；10 次 warm 24.9（lock 仍 0.098）；**50 次 warm：掌心→抓握点 p50 0.7 cm、max 9.3，lock 0.007、踝 0.75 cm、腰 |q| 均值 0.041 rad**——手跟上盒子了。终态项：`guidance at the final step`。待核：关节速度/加速度、视频观感（见下）。
+- 副作用：warm×50 关节速度峰值 27 rad/s、>15 的帧 10 个（无 guidance 1 个）、加速度 1500 rad/s²（基线 700）；root 漂 39 cm——脚钉住但优化器用劈腿+甩骨盆换手到位。加两项：`w_hold`（髋/膝/踝角度 vs 第 0 帧，`hold_joints` 前缀）、`w_smooth`（关节速度 L1）。`TASK_W_HOLD` / `TASK_W_SMOOTH`。
+- （14:00）warm×50 + hold 0.3 + smooth 1：掌心→抓握点 **0.5 / 1.7 cm**，速度峰值 4.2 rad/s、加速度 120（抖动消失），腰 0/3/4°，踝 0.8 cm；root 漂仍 36 cm（待查）。hold 1 + smooth 3：掌心 2.4 / 8.4，root 28。视频 `assets/open15_ih5/warm50_h03_s1/waypoints.mp4`。
+- root 漂的来源：两侧髋 roll 各 32°，骨盆右后甩（第 30 帧已 22 cm）——盒子要横穿身前 40 cm，左臂够不到就甩骨盆。加 `w_root`（root xy vs 第 0 帧，米）。root 1 / 3：骨盆钉住（0.7–1.0 cm）但掌心回到 12 cm、腰 roll 36°——**骨盆不动时这个任务超出左臂可达范围**。跑三档看可达性：40 cm 任务 root 0.3；25 cm 任务 root 1；前 20 + 右 25 任务 root 1。
+- 可达性（仍含 posture/hold/smooth/root）：右 40 + root 0.3 → 掌心 10.1 cm、root 漂 18；右 25 + root 1 → 13.5 cm（腰 roll 8°）；**前 20 + 右 25 + root 1 → 1.8 / 13.1 cm，root 0.7 cm，腰 2/0/4°**——往前带一点就在可达范围内，横穿身前 40 cm 不在。
+- （14:40）**用户拍板：guidance 只留 lock（手贴合）+ feet（脚不滑），去掉腰/hold/smooth/root。** 以此重跑三个几何（右 40 / 右 25 / 前 20 右 25），warm×50。
+- 结果（lock 1 + feet 1，其余 0）：掌心→抓握点 右 40：4.4 / 12.0 cm；右 25：5.3 / 11.9；前 20 右 25：**0.5 / 1.3**。但没有别的项压着，优化器把身体扭成任意形状换手到位：髋 yaw 64–84°、腰 roll 23–30°、root 漂 12–22 cm、关节速度峰值 37–46 rad/s（>15 的帧 22–33 个）、加速度 1700–2400——比带 hold+smooth 的版本（4 rad/s、120）抖得多、姿态也差。视频 `assets/open15_ih5_lockfeet_3tasks.mp4`。
+- 用户问为何扭腰不转臂。量 lock 项对各通道梯度（g0 结果上）：肩 yaw 1.5e-3、肘 1.5e-3、**腰 pitch 1.2e-3**、肩 pitch 1.1e-3、肩 roll 5e-4、**root 平移 4–5e-4**；**髋/膝/踝 = 0**（不在骨盆→手链上）。所以：腰/骨盆杠杆长、Adam 等步长、无先验 ⇒ 三者一起用；髋 yaw 84° 是 feet 项在补偿骨盆位移。冗余解算无先验的经典问题。
+- 加 `TASK_GUIDE_CHANNELS`（只允许优化器改指定关节/root 通道）。只臂 / 臂+腿（root、腰不动）：掌心 21–23 cm——模型自己的躯干在漂（root 25–35 cm、腰 pitch 35–41°），臂够不着。再试：臂+腿+root 通道、root 项钉骨盆、腰通道不给优化器（不加腰 loss 也不让它动腰）。
+- 结果：前 20 右 25：掌心 4.0 / 16.7 cm（+smooth：4.8 / 17.1，速度峰值 27→ >15 帧 12→1），root 0.8–1.1 cm；但**腰 pitch 均值 46°**——这是模型自己生成的前弯，优化器不碰腰就留着。右 40：34 cm（骨盆不动够不到）。对照带腰项 0.3 + hold + smooth + root 的同任务：1.8 cm、腰 2/0/4°。取舍交用户：不加腰项 ⇒ 模型自己的弯腰留在结果里。视频 `assets/open15_f20r25_nowaist_vs_waist.mp4`。
+- 用户问为何不转腰 yaw 而是怪姿势：训练集腰 std yaw ±7° / roll ±8° / pitch ±19°（几乎没有转体样本，够东西=弯腰）；lock 对腰 pitch 梯度是 yaw 的 3 倍、归一化步长 yaw 每迭代只转 0.3°；任务盒子朝向固定，转体还得手臂反拧。
+- 用户要求看 GT 轨迹：`TASK_GT=1` 用 #2 clip 自己的物体轨迹（放下动作，物体走 10 cm）。**GT 动捕本身腰 pitch 均值 34°、峰值 45°**——前弯就是数据里的动作。模型：无 guidance 6.3 / 13.8 cm，+opt（lock+feet+root+smooth，不碰腰）1.8 / 11.2，root 0.5 cm。`task_pass.py` 现在把 clip 窗口的 GT qpos 存进 npz（`gt_q`），`gt_ref/` 用同一渲染器出 GT 视频。视频 `assets/gt_bones_clip2_ref_vs_model.mp4`。
+- 用户问能否拿真机遥操作数据（LIMX bag 包，py_limx `data/trainsets/limx_bag_{hold,full}`，同 schema）试一条真实轨迹：能。做了 `limx_bag_hold_bgstats/`（软链 + bones_grail 的 stats_v2.npz，模型的归一化必须用训练时的统计）。选 `pink_cube_to_box-2026_03_26_session_105359_155`（左手、120 帧、物体走 94 cm、脚固定遥操作），同口径跑 GT 路径 无/有 opt + 真机参考渲染。
+- 结果：155 号被 frame-0 几何门剔掉（盒在身侧/贴身），落到 `pink_cube_to_box-2026_03_26_session_105359_004`（物体后 26 + 左 39 cm，4 秒）。**真机遥操作：腰 yaw 均值 17°、峰值 27°，pitch 只 8°，root 漂 6 cm——真人是转腰去够的。** 模型（bones_grail 训练，没见过真机数据）：无 guidance 掌心 16.9 / 19.4 cm，腰 pitch 15°；+opt 6.7 / 12.2，root 0.8 cm，但腰 pitch 23°（还是弯腰不转体）。视频 `assets/real_limx_ref_vs_model.mp4`（真机 | 模型 | 模型+opt）。
+- （15:30）用户要求真机轨迹只加手贴合：lock 1，其余 0，全通道，warm×50。掌心→抓握点 **0.6 / 1.5 cm**；腰 yaw 均值 14°（真机 17）、pitch 17°（真机 8）、root 漂 28 cm（真机 6）、速度峰值 34 rad/s 1 帧（真机 1.5）。视频 `assets/real_limx_ref_vs_lockonly.mp4`。
+- （16:00）用户拍板采样配置：**DDIM 20 步、20 步全部 guidance；项 = lock + feet + smooth（全身丝滑）**，别的不要。改动：`task_pass.py` `TASK_DDIM`（默认 ddim100）；`process.py` guide_steps ≥ 链长时全程 guidance；`smooth` 扩成关节 + root 位置的速度 + 加速度 L1。warm×50、lr 0.05、全通道。
+- 结果（真机 004 轨迹）：掌心 **0.4 / 1.6 cm**，踝 0.5 cm；关节速度峰值 34 → **9.9 rad/s**（均值 2.4 → 1.3），加速度 1014 → 297（真机 1.5 / 0.5 / 11）；root 漂仍 26 cm（脚钉住、骨盆探过去），腰 yaw 25° / pitch 22°（真机 17 / 8）。视频 `assets/real_limx_ref_vs_d20_lfs.mp4`。
+- （16:30）用户：内迭代改 100、还不够 smooth。iters 100 + smooth 1：峰值 12.5（没变好）；smooth 5：关节速度均值 1.3 → 0.9、加速度均值 46 → 21、root 速度 0.82 → 0.39 m/s，但峰值仍 9.9 rad/s / 295。定位：峰值只在两处——第 0→1 帧（头 pitch 9.9，给定第 0 帧 vs 生成第 1 帧）和第 107–109 帧（髋 pitch 7.4），其余帧只有 2 帧 >5。原因：L1 速度项 = 总变差，对"一帧跳完"和"匀速走完"无差别，压不掉单帧台阶。改 smooth 为平方（速度² + 加速度²，×50），重跑。视频 `assets/real_limx_ref_vs_d20_it100_s5.mp4`。
+- 平方项作用在 atan2 角度上炸了：头 pitch 第 10–12 帧 94 rad/s——优化器把 (sin, cos) 对推向零模长，角度翻转。改成在 (sin, cos) 通道 + root 位置上算速度²/加速度²（嵌入空间良态），重跑。
+- (sin,cos) 平方版：smooth 5 → 速度均值 0.7、加速度均值 12（真机 6）、>5 rad/s 只剩 1 帧；smooth 20 → 0.6 / 8。但两处新问题：① 第 0→1 帧头 pitch 9.9 rad/s 一直在——真机起手头 pitch 18.9°，模型（训练集头恒 0）第 1 帧起精确输出 0，优化器也不动它，是数据不匹配；② 掌心最差帧在第 1–5 帧（smooth 5：25 cm，smooth 20：41 cm）——给定第 0 帧（真机姿态 root z 0.905）与模型自己的姿态（z 0.94–0.98）不连续，smooth 越强越把这个台阶摊到手上。处理：`TASK_HEAD_ZERO=1` 把起手头置零；lock 权重提到 5 压住起始段。
+- 结果（头置零、lock 5、feet 1、100 迭代、DDIM 20 全程）：smooth 5 → 速度峰值 4.2 / 均值 0.7、加速度峰值 104 / 均值 15、掌心最差 10.8 cm（第 1 帧）、root 漂 11 cm；**smooth 20 → 速度峰值 2.3 / 均值 0.6、加速度 33 / 9（真机 1.5 / 0.5、11 / 6）**，掌心 p50 贴面、最差 17.9 cm 只在第 1 帧，root 漂 19 cm，腰 yaw 21° / pitch 9°（真机 17 / 8）。视频 `assets/real_limx_ref_vs_hz_l5_s20.mp4`。
+- 用户认可这套框架（"效果不错"），定型记入 memory `inloop-guidance-recipe`。视频与指标都是 `q_raw`（无 post-IK、无 blend）。
+- （17:30）同框架换设计轨迹（抬 25 再平移，open15 起手，GRIP_IK=0）：前 20 右 25 → 掌心贴面 p50 −0.1 / max 2.3 cm（第 1 帧）、速度峰值 1.6 / 均值 0.5、加速度 28 / 10；右 40 → max 1.5 cm、1.4 / 0.5、24 / 10——和真机同量级。代价：腰 roll 均值 27° / 33°（侧倾去够）、root 漂 15–16 cm。`task_vis_waypoints.py` 兼容 GRIP_IK=0 的 npz（无 hold_side）。视频 `assets/open15_final_liftmove.mp4`。
+- 抬 10：前 20 右 25 → 贴面 max 3.2 cm（第 1 帧）、速度 1.4 / 0.4、加速度 29 / 9、腰 roll 23°、root 漂 22 cm；右 40 → max 1.7、1.4 / 0.4、24 / 9、腰 roll 30°、root 22 cm。视频 `assets/open15_final_lift10.mp4`。

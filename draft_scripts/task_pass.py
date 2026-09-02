@@ -68,7 +68,15 @@ net.load_state_dict(state["model"])
 net.eval()
 ev = make_loader(PACK, "test", batch_size=int(os.environ.get("TASK_BATCH", "64")), window=120, train=False, num_workers=0)
 ds = ev.dataset
-b = next(iter(ev))
+_it = iter(ev)
+b = next(_it)
+_pref = os.environ.get("TASK_TAKE")
+if _pref:   # the pack is window-tiled (thousands of windows): walk the batches until the wanted take shows up
+    while not any(_pref in n for n in b["name"]):
+        try:
+            b = next(_it)
+        except StopIteration:
+            raise SystemExit(f"TASK_TAKE={_pref}: no such take in the {os.environ.get('TASK_SPLIT', 'test')} split")
 idx = [i for i, n in enumerate(b["name"]) if ds.objects.get(n) in WANT or str(ds.objects.get(n, "")).startswith(WANT)]   # exact or prefix (grailbox_*)
 _hand = os.environ.get("TASK_HAND")            # "right" / "left": require the frame-0 hold on that hand
 if _hand:
@@ -121,6 +129,27 @@ print(f"[task] start pose from {name} (object: {obj})")
 
 x0 = b["motion"][i].to(dev)
 raw = ds.denormalize(x0).clone()
+REF = b["obj_ref_rot"][i].to(dev)
+REF6 = b["obj_ref_rot6d"][i:i + 1].to(dev)
+_sq = os.environ.get("TASK_START_QPOS")     # 2026-09-03: a hand-picked / levelled start pose (level_start_pose.py npz) replaces the clip's frame 0
+if _sq:
+    from dataset.loader import canonicalize_window
+    _qs = np.load(_sq, allow_pickle=True)["qpos"].astype(np.float32)
+    _qc = canonicalize_window(torch.as_tensor(np.tile(_qs[None], (len(raw), 1))))
+    raw = R.encode(_qc, feet=torch.ones(len(raw), 4), fk=ds.fk).to(dev)
+    REF = R.object_ref_rot(_qc).to(dev)
+    REF6 = R._mat_to_6d(REF[None])
+    print(f"[task] start pose (frame 0) overridden from {_sq}")
+if os.environ.get("TASK_HEAD_ZERO") == "1":
+    # real-robot clips carry a tilted head (LIMX teleop: pitch 19 deg); the training
+    # corpora keep the head at 0 and the model outputs exactly 0 -> a one-frame jump
+    # after the imposed frame 0. Zero the head in the imposed start pose.
+    from HOI.utils.fk import JOINT_NAMES as _JN
+    for _hj in ("head_yaw_joint", "head_pitch_joint"):
+        _k = _JN.index(_hj)
+        raw[:, R.JOINT_SIN.start + _k] = 0.0
+        raw[:, R.JOINT_COS.start + _k] = 1.0
+    print("[task] head zeroed in the imposed start pose")
 A = raw[0, R.OBJ_TRANS].clone()
 rot0 = raw[0, R.OBJ_ROT6D].clone()
 def smoothstep(a, b, T_):
@@ -158,7 +187,7 @@ if not GT_MODE:
 # LEVEL the box: keep only the yaw of the frame-0 WORLD orientation so the
 # cube travels parallel to the ground (welded frame-0 poses can be tilted).
 if not GT_MODE:
-    ref_m = b["obj_ref_rot"][i].to(dev)
+    ref_m = REF
     Rw0 = R._6d_to_mat(rot0[None])[0] @ ref_m
     yaw0 = torch.atan2(Rw0[1, 0], Rw0[0, 0])
     cz, sz = torch.cos(yaw0), torch.sin(yaw0)
@@ -177,7 +206,7 @@ cm = build_cond_mask(x_known, m, waypoint_every=30, start_pose=True,
                      start_pose_drop=0.0)
 if os.environ.get("TASK_COND_DENSE") == "1":      # condition on the object on EVERY frame (random-mask-trained models)
     cm[:, :, R.OBJ_TRANS.start:R.OBJ_ROT6D.stop] = 0.0
-diffusion = create_gaussian_diffusion(respacing="ddim100")
+diffusion = create_gaussian_diffusion(respacing=os.environ.get("TASK_DDIM", "ddim100"))   # e.g. ddim20
 # Impose ONLY the frame-0 body pose during denoising (the hand-object
 # registration lives there); the object stays model-generated -- conditioned
 # by the anchors in the input channels -- and is ramp-blended afterwards.
@@ -193,14 +222,23 @@ elif _imp == "2":    # dense: the designed object path is known on EVERY frame -
 torch.manual_seed(7)
 _gs = float(os.environ.get("TASK_GUIDE", "0"))          # sampling-time guidance scale (0 = off)
 _gkw = dict(guide_ds=ds, guide_scale=_gs, guide_steps=int(os.environ.get("TASK_GUIDE_STEPS", "10")),
+            guide_mode=os.environ.get("TASK_GUIDE_MODE", "grad"),           # grad (eps correction) | opt (Adam on x0)
+            guide_iters=int(os.environ.get("TASK_GUIDE_ITERS", "10")), guide_lr=float(os.environ.get("TASK_GUIDE_LR", "0.02")),
             guide_weights=dict(w_floor=1.0, w_way=float(os.environ.get("TASK_W_WAY", "0.3")), w_hand=float(os.environ.get("TASK_W_HAND", "1.0")),
+                               w_lock=float(os.environ.get("TASK_W_LOCK", "0")),   # in-hand rigid lock vs frame 0
+                               w_feet=float(os.environ.get("TASK_W_FEET", "0")),   # ankles pinned to frame 0
+                               w_posture=float(os.environ.get("TASK_W_POSTURE", "0")),   # small pull of the waist toward default
+                               posture_joints=tuple(os.environ.get("TASK_POSTURE_JOINTS", "waist").split(",")),
+                               w_hold=float(os.environ.get("TASK_W_HOLD", "0")),         # legs keep their frame-0 angles
+                               w_smooth=float(os.environ.get("TASK_W_SMOOTH", "0")),     # joint-velocity L1
+                               w_root=float(os.environ.get("TASK_W_ROOT", "0")),         # root xy stays at frame 0
                                hand_side=0 if b["wrist_contact"][i][0, 0] > 0.5 else 1)) if _gs > 0 else {}
 with torch.no_grad():
     out = diffusion.sample(net, x_known.shape, dev, wp_guidance=float(os.environ.get("SM_WPG", "1")), x_known=x_known, cond_mask=cm,
                            text_emb=b["text_emb"][i:i + 1].to(dev), guidance=1.0,
                            replace_known=True, replace_mask=rm,
                            bps=b["bps"][i:i + 1].to(dev),
-                           obj_ref_rot6d=b["obj_ref_rot6d"][i:i + 1].to(dev), **_gkw)
+                           obj_ref_rot6d=REF6, **_gkw)
 anchors = sorted(set([0] + list(range(29, T, 30)) + [T - 1]))
 gen = ds.denormalize(out[0])
 if os.environ.get("TASK_DIAG", "1") != "0":
@@ -234,7 +272,7 @@ print(f"[task] wrist-to-object-center distance (cm): "
 miss = (raw_out[anchors][:, R.OBJ_TRANS] - task[anchors][:, R.OBJ_TRANS]).norm(dim=-1)
 print(f"[task] waypoint miss after blend: max {miss.max().item()*100:.2f} cm")
 
-ref = b["obj_ref_rot"][i].to(dev)
+ref = REF
 dec = R.decode(raw_out, ref)
 q_t = dec["qpos"].to(dev)
 GRIP_MODE = os.environ.get("GRIP_IK", "0")
@@ -296,14 +334,15 @@ look = q[0, 0:3].copy(); look[2] = 0.8
 outdir = os.environ.get("TASK_OUT", os.path.join(HOID, "draft_scripts/blend_samples")); os.makedirs(outdir, exist_ok=True)
 os.makedirs(outdir, exist_ok=True)
 path = os.path.join(outdir, f"task_pass_{obj}.mp4")
-_gt0 = R.decode(ds.denormalize(b["motion"][i].to(dev))[:1], b["obj_ref_rot"][i].to(dev))["qpos"][0].cpu().numpy().astype(np.float64)
+_gt0 = R.decode(raw[:1], REF)["qpos"][0].cpu().numpy().astype(np.float64)
 _extra = {}
 if GRIP_MODE != "0":
     _pp = []
     for qq in (q_t, q_fix):
         _pos, _rot = net.fk(qq[:, :3], qq[:, 3:7], qq[:, 7:38]); _pp.append((_pos[:, HAND_BODIES[hold_side]] + torch.einsum("tij,j->ti", _rot[:, HAND_BODIES[hold_side]], _POFF.to(dev))).detach().cpu().numpy())
     _extra = dict(targets=targets[:, hold_side].detach().cpu().numpy(), palm_raw=_pp[0], palm_fix=_pp[1], gen_obj=R.decode(gen, ref)["obj_trans"].detach().cpu().numpy(), hold_side=hold_side)
-np.savez(os.path.join(outdir, f"task_pass_{obj}.npz"), **_extra, gt_q0=_gt0, q_raw=q_raw_np if compare else q, q=q, task_obj=task[:, R.OBJ_TRANS].cpu().numpy(), name=name, obj=obj, hold=("left" if b["wrist_contact"][i][0, 0] > 0.5 else "right"), anchors=np.array(anchors))
+_gtq = R.decode(raw[:T], REF)["qpos"].cpu().numpy().astype(np.float64)   # the clip's own window (GT body + object); the start pose tiled when overridden
+np.savez(os.path.join(outdir, f"task_pass_{obj}.npz"), **_extra, gt_q0=_gt0, gt_q=_gtq, q_raw=q_raw_np if compare else q, q=q, task_obj=task[:, R.OBJ_TRANS].cpu().numpy(), name=name, obj=obj, hold=("left" if b["wrist_contact"][i][0, 0] > 0.5 else "right"), anchors=np.array(anchors))
 w = imageio.get_writer(path, fps=30, codec="libx264",
                        output_params=["-crf", "26", "-pix_fmt", "yuv420p"],
                        macro_block_size=1)

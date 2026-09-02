@@ -18,6 +18,8 @@ Vendor hooks used, and what they carry:
                 normalised; the schedule factor is compensated so `guide_scale`
                 still means "metres of x0 nudge per step"
 """
+import os
+
 import torch
 
 from dataset import representation as R
@@ -40,7 +42,10 @@ FLOOR_MARGIN = 0.01
 
 def guidance_loss(x0, ds, fk, x_known, cond_mask,
                   w_floor=1.0, w_way=0.3, normalize_terms=False,
-                  w_hand=0.0, hand_side=1):
+                  w_hand=0.0, hand_side=1, w_lock=0.0, w_feet=0.0,
+                  w_posture=0.0, posture_joints=("waist",),
+                  w_hold=0.0, hold_joints=("left_hip", "right_hip", "left_knee", "right_knee", "left_ankle", "right_ankle"),
+                  w_smooth=0.0, w_root=0.0):
     """Differentiable constraints on a predicted clean trajectory, for sampling-time
     guidance. Returns (total, parts) with everything in metres.
 
@@ -49,6 +54,18 @@ def guidance_loss(x0, ds, fk, x_known, cond_mask,
       hand    (w_hand > 0) holding palm point (FK wrist + PALM_OFF) to the predicted
               object centre on every frame: pulls the ARM after the object, through
               FK into the joint channels -- the coupling a pinned anchor alone lacks.
+      lock    (w_lock > 0, 2026-09-03 user's ask) rigid in-hand lock at sampling
+              time: the object's pose in the holding palm's frame (position, and
+              relative rotation R_w^T R_obj) on every frame vs frame 0 -- the given
+              grasp (start pose + object are both imposed there). Same quantity as
+              the training L_in_hand, position L1/3 + rotation L1/9.
+      feet    (w_feet > 0, same ask) in-place manipulation: both ankle positions on
+              every frame vs their frame-0 positions, metres. No drifting after the
+              object.
+      posture (w_posture > 0, same ask) a small pull of the `posture_joints`
+              (name prefixes, default the three waist joints) toward the default
+              pose: mean |q| in radians on every frame. Against the twisted torso
+              the dense models settle into.
 
     A `static` term (object velocity while untouched) lived here and left with the
     wrist-contact channels: under CarryNet nothing is ever untouched.
@@ -89,6 +106,61 @@ def guidance_loss(x0, ds, fk, x_known, cond_mask,
         palm = fk_pos[..., hb, :] + torch.einsum("btij,j->bti", fk_rot[..., hb, :, :], PALM_OFF.to(fk_pos))
         parts["hand"] = safe_norm(palm - obj).mean()
 
+    if w_lock > 0:
+        from HOI.utils.fk import HAND_BODIES
+        from retargeting.utils.fakebox import PALM_OFF
+        hb = HAND_BODIES[int(hand_side)]
+        wr = fk_rot[..., hb, :, :]                                              # [B,T,3,3]
+        palm = fk_pos[..., hb, :] + torch.einsum("btij,j->bti", wr, PALM_OFF.to(fk_pos))
+        xl = torch.einsum("btj,btjm->btm", obj - palm, wr)                      # object in palm frame
+        # The rot6d channels are relative to obj_ref; the constant right factor
+        # cancels in the difference below (Frobenius is right-invariant).
+        r_rel = torch.einsum("btji,btjk->btik", wr, R._6d_to_mat(raw[..., R.OBJ_ROT6D]))
+        parts["lock"] = ((xl - xl[:, :1].detach()).abs().mean(dim=-1).mean()
+                         + (r_rel - r_rel[:, :1].detach()).abs().mean(dim=(-1, -2)).mean())
+
+    if w_feet > 0:
+        feet = fk_pos[..., ANKLE_ROLL, :]                                       # [B,T,2,3]
+        parts["feet"] = safe_norm(feet - feet[:, :1].detach()).mean()
+
+    if w_posture > 0:
+        from HOI.utils.fk import JOINT_NAMES
+        pj = [i for i, n in enumerate(JOINT_NAMES)
+              if any(n.startswith(p) for p in posture_joints)]
+        parts["posture"] = q[..., pj].abs().mean()
+
+    if w_hold > 0:
+        # in-place manipulation: the legs keep their frame-0 (given) angles --
+        # the optimiser otherwise buys the hand target with a splayed stance.
+        from HOI.utils.fk import JOINT_NAMES
+        hj = [i for i, n in enumerate(JOINT_NAMES)
+              if any(n.startswith(p) for p in hold_joints)]
+        parts["hold"] = (q[..., hj] - q[:, :1, hj].detach()).abs().mean()
+
+    if w_smooth > 0:
+        # whole-body smoothness against the jitter the per-frame optimisation
+        # introduces: velocity + acceleration L1 of the joints (rad/frame) and
+        # of the root position (m/frame).
+        # Squared, not L1 (2026-09-03): L1 velocity is total variation, which is
+        # indifferent between a one-frame step and a ramp -- the frame-0 -> 1
+        # jumps (head 9.9 rad/s) survived it. Squares spread a change over
+        # frames. x50 keeps the magnitude near the L1 version at typical values.
+        # On the (sin, cos) channels, not on atan2 angles: pushing the pair
+        # toward zero norm makes the angle flip (head pitch hit 94 rad/s when
+        # the squared term acted on angles) -- the embedding is well-conditioned.
+        rp = raw[..., R.ROOT_POS]
+        sc = torch.cat([raw[..., R.JOINT_SIN], raw[..., R.JOINT_COS]], dim=-1)
+        vq, vr = sc[:, 1:] - sc[:, :-1], rp[:, 1:] - rp[:, :-1]
+        aq, ar = vq[:, 1:] - vq[:, :-1], vr[:, 1:] - vr[:, :-1]
+        parts["smooth"] = 50.0 * (vq.pow(2).mean() + vr.pow(2).mean() + aq.pow(2).mean() + ar.pow(2).mean())
+
+    if w_root > 0:
+        # pelvis stays over the feet: root xy vs frame 0, metres (with the feet
+        # pinned the optimiser otherwise sways the whole body after the hand,
+        # both hips rolled 30 deg, root 36 cm off).
+        rxy = raw[..., R.ROOT_POS][..., :2]
+        parts["root"] = safe_norm(rxy - rxy[:, :1].detach()).mean()
+
     # normalize_terms (dividing each term by a detached copy of its magnitude) was
     # tried and is worse: a term starting near zero gets its gradient amplified
     # ~1e4-fold and the first step throws the object metres away. Kept as a record.
@@ -96,8 +168,26 @@ def guidance_loss(x0, ds, fk, x_known, cond_mask,
         total = sum(w * p / p.detach().clamp_min(1e-4)
                     for w, p in [(w_floor, parts["floor"]), (w_way, parts["way"])])
     else:
-        total = w_floor * parts["floor"] + w_way * parts["way"] + (w_hand * parts["hand"] if "hand" in parts else 0.0)
+        total = w_floor * parts["floor"] + w_way * parts["way"]
+        for name, wt in (("hand", w_hand), ("lock", w_lock), ("feet", w_feet), ("posture", w_posture),
+                         ("hold", w_hold), ("smooth", w_smooth), ("root", w_root)):
+            if name in parts:
+                total = total + wt * parts[name]
     return total, parts
+
+
+class _TrackT(torch.nn.Module):
+    """Records the timestep of the latest forward, so a denoised_fn (which only
+    receives x0) can know where in the DDIM chain it is."""
+
+    def __init__(self, model):
+        super().__init__()
+        self.model = model
+        self.t = None
+
+    def forward(self, x, t, **kw):
+        self.t = int(t[0].item())
+        return self.model(x, t, **kw)
 
 
 class _CFGModel(torch.nn.Module):
@@ -243,8 +333,16 @@ class HOIDiffusion(SpacedDiffusion):
                obj_ref_rot6d=None, guide_ds=None, guide_scale=0.0,
                guide_steps=10, guide_weights=None,
                replace_mask=None, wp_guidance=1.0,
+               guide_mode="grad", guide_iters=10, guide_lr=0.02,
                progress=False):
         """DDIM (eta=0) sampling with the HOID conditioning stack.
+
+        guide_mode "grad": classifier-style eps correction (cond_fn), step size
+        `guide_scale`. "opt" (2026-09-03, the user's in-loop optimisation): on the
+        last `guide_steps` DDIM steps the predicted x0 is optimised directly --
+        `guide_iters` Adam iterations at `guide_lr` (normalised units) on the
+        metric guidance_loss, imposed entries frozen -- and the optimised x0 is
+        what the chain continues from. `guide_scale` only switches it on (> 0).
 
         Known entries are re-imposed on every denoising step via denoised_fn
         (CHOIS's convention); fixing them only at the end produces a trajectory
@@ -270,16 +368,75 @@ class HOIDiffusion(SpacedDiffusion):
             m = _CFGModel(model, guidance, wp_guidance, um)
 
         denoised_fn = None
+        rm = None
         if cond_mask is not None and replace_known:
             rm = cond_mask if replace_mask is None else replace_mask
             denoised_fn = lambda x0: (1.0 - rm) * x_known + rm * x0
 
         cond_fn = None
         self._last_guidance = {}
-        if guide_scale > 0 and guide_ds is not None and cond_mask is not None:
+        if guide_scale > 0 and guide_ds is not None and cond_mask is not None and guide_mode == "opt":
+            m = _TrackT(m)
+            impose = denoised_fn or (lambda x0: x0)
+            fk = model.fk
+            weights = dict(guide_weights or {})
+            # _TrackT sits inside SpacedDiffusion's wrapper and sees ORIGINAL
+            # timesteps (0..999); "last guide_steps DDIM steps" is t below the
+            # original timestep of DDIM index guide_steps.
+            tmap = getattr(self, "timestep_map", None)
+            if tmap is None:
+                thr = guide_steps
+            elif guide_steps < len(tmap):
+                thr = int(tmap[guide_steps])
+            else:
+                thr = 10 ** 9          # guide_steps >= chain length: guide EVERY step
+
+            warm = os.environ.get("TASK_GUIDE_WARM", "0") == "1"
+            self._guide_delta = None
+            # Which channels the optimiser may touch (2026-09-03, "why does it twist
+            # the waist instead of moving the arm"): TASK_GUIDE_CHANNELS = comma list
+            # of joint-name prefixes, plus "root" for the root pose. Default: all.
+            chans = os.environ.get("TASK_GUIDE_CHANNELS")
+            if chans:
+                from HOI.utils.fk import JOINT_NAMES
+                allow = [p for p in chans.split(",") if p]
+                cmask = torch.zeros(R.DIM, device=x_known.device)
+                for j, n in enumerate(JOINT_NAMES):
+                    if any(n.startswith(p) for p in allow if p != "root"):
+                        cmask[R.JOINT_SIN.start + j] = 1.0
+                        cmask[R.JOINT_COS.start + j] = 1.0
+                if "root" in allow:
+                    cmask[R.ROOT_POS] = 1.0
+                    cmask[R.ROOT_ROT6D] = 1.0
+                ogate = rm * cmask if rm is not None else cmask.expand_as(x_known)
+                print(f"  guidance channels: {chans} -> {int(cmask.sum().item())} of {R.DIM}")
+            else:
+                ogate = rm
+
+            def denoised_fn(x0, _m=m):
+                if _m.t is not None and _m.t < thr:
+                    # optimise the IMPOSED x0: the raw prediction is garbage on
+                    # the given entries (never trained there) and frame 0 is the
+                    # reference of the feet/lock terms.
+                    x0 = impose(x0)
+                    # Warm start (2026-09-03): DDIM's eps re-estimation keeps only
+                    # ~10% of an x0 correction in x_{t-1}, so every step restarted
+                    # from the same unconstrained prediction (measured: lock
+                    # 0.41 -> 0.24 inside a step, back to 0.41 at the next). Carry
+                    # the accumulated correction across steps instead.
+                    if warm and self._guide_delta is not None:
+                        x0 = x0 + self._guide_delta
+                    z = self._optimise_x0(x0, guide_ds, fk, x_known, cond_mask,
+                                          weights, guide_iters, guide_lr, ogate)
+                    if warm:
+                        self._guide_delta = (self._guide_delta if self._guide_delta is not None else 0) + (z - x0)
+                    x0 = z
+                return impose(x0)
+        elif guide_scale > 0 and guide_ds is not None and cond_mask is not None:
             cond_fn = self._make_guidance_cond_fn(
                 model, guide_ds, x_known, cond_mask,
-                guide_scale, guide_steps, guide_weights)
+                guide_scale, guide_steps, guide_weights,
+                gate=(rm if denoised_fn is not None else None))
 
         x = self.ddim_sample_loop(
             m, shape, noise=noise, clip_denoised=False,
@@ -292,9 +449,38 @@ class HOIDiffusion(SpacedDiffusion):
                               for k, v in self._last_guidance.items()))
         return x
 
+    def _optimise_x0(self, x0, ds, fk, x_known, cond_mask, weights, iters, lr, gate):
+        """In-loop optimisation of a predicted clean trajectory: Adam on x0
+        (normalised units) against the metric guidance_loss; entries the sampler
+        imposes (gate == 0) are frozen. Returns the optimised x0 (detached)."""
+        with torch.enable_grad():
+            z = x0.detach().clone().requires_grad_(True)
+            opt = torch.optim.Adam([z], lr=lr)
+            parts = {}
+            dbg = os.environ.get("HOID_GUIDE_DEBUG") == "1"
+            for it in range(int(iters)):
+                total, parts = guidance_loss(z, ds, fk, x_known, cond_mask, **weights)
+                opt.zero_grad()
+                total.backward()
+                if gate is not None:
+                    z.grad.mul_(gate)
+                if dbg and it in (0, int(iters) - 1):
+                    gj = z.grad[..., R.JOINT_SIN].abs().mean().item()
+                    print(f"    [opt] it {it:2d} total {total.item():.4f} "
+                          + " ".join(f"{k} {v.item():.4f}" for k, v in parts.items())
+                          + f"  |grad joints| {gj:.2e}  |dz| {(z - x0).abs().max().item():.3f}")
+                opt.step()
+            self._last_guidance = {k: v.detach() for k, v in parts.items()}
+        return z.detach()
+
     def _make_guidance_cond_fn(self, model, guide_ds, x_known, cond_mask,
-                               guide_scale, guide_steps, guide_weights):
+                               guide_scale, guide_steps, guide_weights, gate=None):
         """Geometric guidance as a cond_fn for the with-grad DDIM path.
+
+        `gate` (1 = generated, 0 = imposed; the imposition mask) zeroes the
+        guidance delta on imposed entries. Without it the final step's delta
+        lands after the last imposition and the given frame 0 / object drift
+        (2026-09-03: at scale 0.1 the imposed start pose bent 50 deg at the waist).
 
         Only the last `guide_steps` are guided: earlier, the prediction is mostly
         noise and its gradient points nowhere useful. Per-term gradients are each
@@ -334,6 +520,8 @@ class HOIDiffusion(SpacedDiffusion):
                     g = g - w[name] * gi / n
             abar = float(self.alphas_cumprod[int(t[0].item())])
             comp = (abar ** 0.5) / max(1.0 - abar, 1e-8)
+            if gate is not None:
+                g = g * gate
             return guide_scale * comp * g
         return cond_fn
 

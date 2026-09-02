@@ -99,3 +99,28 @@ RECIPES["waypoint_inpaint_rk_cfg"] = dict(
     model=dict(RECIPES["waypoint"]["model"], mask_ind=2),
     cond=dict(waypoint_every=30, waypoint_random=True, waypoint_drop=0.1, start_pose=True, start_pose_drop=0.2),
     weights=dict(w_fk=0.5, w_obj_pts=1.0, w_in_hand=0.5, inpaint=True, w_bound=2.0))
+
+# 2026-09-02, user's minimal experiment: the object trajectory (position +
+# rotation) is GIVEN on every frame and never predicted -- waypoint_every=1
+# marks all frames given, inpaint=True replaces the object channels before any
+# loss, so they carry no gradient. The model generates the body only.
+RECIPES["waypoint_dense"] = dict(
+    model=RECIPES["waypoint"]["model"],
+    cond=dict(waypoint_every=1, start_pose=True, start_pose_drop=0.2),
+    weights=dict(w_fk=0.5, w_obj_pts=1.0, w_in_hand=0.5, inpaint=True))
+
+# 2026-09-03, user's call: same as waypoint_dense, relative in-hand term x10.
+RECIPES["waypoint_dense_ih5"] = dict(
+    model=RECIPES["waypoint"]["model"],
+    cond=dict(waypoint_every=1, start_pose=True, start_pose_drop=0.2),
+    weights=dict(w_fk=0.5, w_obj_pts=1.0, w_in_hand=5.0, inpaint=True))
+
+# waypoint_dense_hand (global hand term, L_in_hand off) RETIRED 2026-09-03: the body
+# translated after the object. The checkpoints stay on py_limx for the record.
+# # 2026-09-03, user's call: drop L_in_hand, constrain the holding hand's GLOBAL
+# # pose (palm position + wrist rotation vs GT) on every frame, object given on
+# # every frame and never predicted.
+# RECIPES["waypoint_dense_hand"] = dict(
+#     model=RECIPES["waypoint"]["model"],
+#     cond=dict(waypoint_every=1, start_pose=True, start_pose_drop=0.2),
+#     weights=dict(w_fk=0.5, w_obj_pts=1.0, w_in_hand=0.0, w_hand=5.0, hand_rot=0.3, inpaint=True))

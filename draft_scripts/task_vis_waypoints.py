@@ -10,7 +10,8 @@ import numpy as np, mujoco, imageio.v2 as imageio
 from PIL import Image
 HOID = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, HOID); sys.path.insert(0, os.path.join(HOID, "draft_scripts"))
 from sample_fixab import XML_DIR, stamp
-z = np.load(sys.argv[1], allow_pickle=True); out = sys.argv[2]; obj = str(z["obj"]); q, qr = z["q"], z["q_raw"]; T = len(q); hs = int(z["hold_side"])
+z = np.load(sys.argv[1], allow_pickle=True); out = sys.argv[2]; obj = str(z["obj"]); q, qr = z["q"], z["q_raw"]; T = len(q)
+hs = int(z["hold_side"]) if "hold_side" in z.files else (0 if str(z["hold"]) == "left" else 1)   # GRIP_IK=0 runs store only the hold string
 anchors = [int(a) for a in z["anchors"]] if "anchors" in z.files else sorted(set([0] + list(range(29, T, 30)) + [T - 1]))
 m = mujoco.MjModel.from_xml_path(os.path.join(XML_DIR, f"hu_d04_31dof_w_{obj}.xml")); d = mujoco.MjData(m)
 _wb = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"{'left' if hs == 0 else 'right'}_wrist_roll_link")
