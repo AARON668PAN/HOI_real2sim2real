@@ -30,7 +30,7 @@ from HOI.utils.fk import ForwardKinematics, HAND_BODIES   # noqa: E402
 from HOI.utils.paths import URDF                          # noqa: E402
 from retargeting.utils.fakebox import PALM_OFF, VARIANTS  # noqa: E402
 from grip_ik_render import grip_ik_palm                   # noqa: E402
-from sample_fixab import XML_DIR, stamp                   # noqa: E402
+from hoid_common import XML_DIR, stamp                   # noqa: E402
 
 CJ, RANK, OUT = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 HAND = os.environ.get("HAND", "left")

@@ -1,8 +1,9 @@
-"""Does the model's OWN object respond to the given object anchors?
-Same clips, same noise seed, two runs: GT anchors vs anchors shifted by SM_SHIFT (metres, canonical
-frame; ramped 0->1 over the first 30 frames so the frame-0 grasp stays consistent). Reports, per corpus,
-the projection of the own-object displacement onto the imposed displacement (1 = follows, 0 = ignores),
-the residual, the palm response, and own-object miss at anchor vs mid frames on the unshifted run.
+"""Does the model's OWN object path respond to the given position waypoints?
+Same clips, same noise seed, two runs: GT waypoints vs waypoints shifted by SM_SHIFT (metres,
+canonical frame; ramped 0->1 over the first 30 frames so the frame-0 grasp stays consistent).
+Reports, per corpus, the projection of the own-object displacement onto the imposed displacement
+(1 = follows, 0 = ignores), the residual, the palm response, and own-object miss at waypoint vs
+mid frames on the unshifted run. Plain sampling (no in-loop optimisation): this measures the model.
     python draft_scripts/anchor_response.py <ckpt.pt> <pack_dir> [n_per_corpus]   env SM_SHIFT="0.2,0,0" SM_SPLIT=test"""
 import ctypes, os, sys, json
 os.environ["MUJOCO_GL"] = "egl"; os.environ["PYOPENGL_PLATFORM"] = "egl"
@@ -17,7 +18,7 @@ from HOI.model.cond import build_cond_mask
 from HOI.model.process import create_gaussian_diffusion
 from HOI.utils.fk import ForwardKinematics
 from HOI.utils.paths import URDF
-from sample_fixab import build
+from hoid_common import build
 ckpt, pack = sys.argv[1], sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 12
 shift = torch.tensor([float(v) for v in os.environ.get("SM_SHIFT", "0.2,0,0").split(",")])
 grail = {c["name"] for c in json.load(open(os.path.join(HOID, "data/manifests/grail_carve.json")))["clips"]}
@@ -35,13 +36,12 @@ normalize = lambda raw: (raw - mu) / sc
 raw_gt = ds.denormalize(x_gt); ramp = torch.clamp(torch.arange(T, device=dev) / 30.0, 0, 1)[None, :, None]
 raw_sh = raw_gt.clone(); raw_sh[..., R.OBJ_TRANS] = raw_sh[..., R.OBJ_TRANS] + ramp * shift.to(dev)
 x_sh = normalize(raw_sh)
-cm = build_cond_mask(x_gt, m, waypoint_every=30, start_pose=True, start_pose_drop=0.0, waypoint_rot=os.environ.get("SM_WP_ROT", "1") != "0")   # SM_WP_ROT=0: position-only waypoints (waypoint_pos recipe)
-if os.environ.get("SM_DENSE") == "1": cm[:, :, R.OBJ_TRANS.start:(R.OBJ_ROT6D.stop if os.environ.get("SM_WP_ROT", "1") != "0" else R.OBJ_TRANS.stop)] = 0.0   # GT object given on every frame (position only under SM_WP_ROT=0)
-diffusion = create_gaussian_diffusion(respacing="ddim100"); outs = []
+cm = build_cond_mask(x_gt, m, waypoint_every=30, start_pose=True, start_pose_drop=0.0, waypoint_rot=False)
+diffusion = create_gaussian_diffusion(respacing="ddim20"); outs = []
 for xk in (x_gt, x_sh):
     torch.manual_seed(123)
     with torch.no_grad():
-        outs.append(diffusion.sample(net, x_gt.shape, dev, wp_guidance=float(os.environ.get("SM_WPG", "1")), x_known=xk, cond_mask=cm, text_emb=b["text_emb"].to(dev), guidance=1.0, replace_known=os.environ.get("SM_REPLACE") == "1", bps=b["bps"].to(dev), obj_ref_rot6d=b["obj_ref_rot6d"].to(dev)))
+        outs.append(diffusion.sample(net, x_gt.shape, dev, x_known=xk, cond_mask=cm, text_emb=b["text_emb"].to(dev), bps=b["bps"].to(dev), obj_ref_rot6d=b["obj_ref_rot6d"].to(dev)))
 ref = b["obj_ref_rot"].to(dev); fk = ForwardKinematics(URDF); rows = []
 dec = lambda x, i, valid: R.decode(ds.denormalize(x[i])[:valid], ref[i])["qpos"].cpu().numpy().astype(np.float64)
 for i, name in enumerate(b["name"]):

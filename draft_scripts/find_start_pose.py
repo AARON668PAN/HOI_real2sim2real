@@ -29,7 +29,7 @@ sys.path.insert(0, HOID)
 sys.path.insert(0, os.path.join(HOID, "draft_scripts"))
 from dataset.loader import make_loader          # noqa: E402
 from dataset import representation as R         # noqa: E402
-from sample_fixab import XML_DIR, stamp         # noqa: E402
+from hoid_common import XML_DIR, stamp         # noqa: E402
 
 PACK, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)

@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.join(HOID, "draft_scripts"))
 
 from HOI.utils.fk import ForwardKinematics  # noqa: E402
 from HOI.utils.paths import URDF            # noqa: E402
-from sample_fixab import stamp              # noqa: E402
+from hoid_common import stamp              # noqa: E402
 
 # Palm CENTER, not the hand base: the hand mesh spans z -0.156..-0.06 in
 # the wrist frame, so -0.058 sat right at the wrist joint (looked wrong).

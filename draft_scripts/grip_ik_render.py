@@ -28,13 +28,8 @@ HOID = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HOID)
 sys.path.insert(0, os.path.join(HOID, "draft_scripts"))
 
-from dataset.loader import make_loader                    # noqa: E402
-from dataset import representation as R                   # noqa: E402
-from HOI.model.cond import build_cond_mask                # noqa: E402
-from HOI.model.process import create_gaussian_diffusion   # noqa: E402
 from HOI.utils.fk import HAND_BODIES                      # noqa: E402
-from sample_fixab import XML_DIR, build, stamp            # noqa: E402
-from cond_vis_render import add_sphere                    # noqa: E402
+from hoid_common import add_sphere, stamp                # noqa: E402
 
 ARM_IDX = {0: list(range(17, 24)), 1: list(range(24, 31))}   # L/R arm joints
 CKPT = PACK = None
@@ -173,69 +168,3 @@ def render_grip(xml, obj, q_raw, q_fix, targets, holds, path, title):
         w.append_data(np.hstack(frames))
     w.close()
     r.close()
-
-
-def main():
-    dev = "cuda"
-    state = torch.load(CKPT, map_location=dev)
-    net = build(state.get("mode", "native"), dev)
-    net.load_state_dict(state["model"])
-    net.eval()
-    ev = make_loader(PACK, "test", batch_size=64, window=120, train=False,
-                     num_workers=0)
-    ds = ev.dataset
-    seen, keep = set(), []
-    for k, (nm, _) in enumerate(ds.index):
-        if ds.objects.get(nm) in WANT and nm not in seen:
-            seen.add(nm)
-            keep.append(k)
-    keep = keep[:N]
-    if not keep:
-        raise SystemExit(f"no {WANT} in {PACK} test split")
-    from torch.utils.data import DataLoader, Subset
-    b = next(iter(DataLoader(Subset(ds, keep), batch_size=len(keep))))
-    x_gt = b["motion"].to(dev)
-    mk = b["mask"].float().to(dev)
-    cm = build_cond_mask(x_gt, mk, waypoint_every=30, start_pose=True,
-                         start_pose_drop=0.0)
-    diffusion = create_gaussian_diffusion(respacing="ddim100")
-    torch.manual_seed(7)
-    with torch.no_grad():
-        out = diffusion.sample(net, x_gt.shape, dev, x_known=x_gt, cond_mask=cm,
-                               text_emb=b["text_emb"].to(dev), guidance=1.0,
-                               replace_known=True, bps=b["bps"].to(dev),
-                               obj_ref_rot6d=b["obj_ref_rot6d"].to(dev))
-    os.makedirs(OUT, exist_ok=True)
-    ref = b["obj_ref_rot"].to(dev)
-    fk = net.fk.to(dev)
-    for j in range(len(keep)):
-        name = b["name"][j]
-        obj = ds.objects[name]
-        valid = int(mk[j].sum().item())
-        raw = ds.denormalize(out[j])[:valid]
-        dec = R.decode(raw, ref[j])
-        qpos = dec["qpos"].to(dev)
-        obj_pos, obj_rot = dec["obj_trans"].to(dev), dec["obj_rot"].to(dev)
-        holds = (b["wrist_contact"][j, :valid] > 0.5).to(dev)
-        q_fix, targets = grip_ik(fk, qpos, obj_pos, obj_rot, holds)
-        for tag, qp in (("raw", qpos), ("fix", q_fix)):
-            pos, _ = fk(qp[:, :3], qp[:, 3:7], qp[:, 7:38])
-            wp = pos[:, HAND_BODIES]                          # [T,2,3]
-            d = (wp - targets).norm(dim=-1) * 100
-            dd = d[holds & ~torch.isnan(targets[..., 0])]
-            print(f"  {name} [{tag}] wrist-to-grasp-point on hold frames: "
-                  f"p50 {dd.median():.1f} cm  max {dd.max():.1f} cm")
-        xml = os.path.join(XML_DIR, f"hu_d04_31dof_w_{obj}.xml")
-        path = os.path.join(OUT, f"gripik_{j}_{obj}.mp4")
-        render_grip(xml, obj, qpos.cpu().numpy().astype(float),
-                    q_fix.cpu().numpy().astype(float),
-                    targets.cpu().numpy(), holds.cpu().numpy(), path,
-                    f"{obj} {name[:20]}")
-        print(f"  wrote {path}", flush=True)
-
-
-if __name__ == "__main__":
-    CKPT, PACK = sys.argv[1], sys.argv[2]
-    WANT = tuple(sys.argv[3].split(","))
-    N = int(sys.argv[4]) if len(sys.argv) > 4 else 2
-    main()

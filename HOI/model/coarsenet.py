@@ -47,22 +47,16 @@ class OliCoarseNet(torch.nn.Module):
         bps_dim=0,
         bps_feat=256,
         obj_ref_dim=6,
-        mask_ind=0,
     ):
         super().__init__()
         self.d_feats = d_feats
         self.conditional = conditional
         self.bps_dim = bps_dim
-        # mask_ind=2: two per-frame flags appended to the condition -- "object
-        # given here" and "pose given here" (2026-09-02). x_cond*(1-mask)
-        # alone cannot tell a given value of zero from nothing given, and the
-        # network never sees WHICH frames are constraints.
-        self.mask_ind = mask_ind
         # CHOIS-style conditioning: a masked copy of the motion is concatenated onto
         # the input channels. Unconditional keeps a zero-width condition instead.
         self.denoise_fn = TransformerDiffusionModel(
             d_input_feats=(d_feats + d_feats
-                           + (bps_feat if bps_dim else 0) + obj_ref_dim + mask_ind)
+                           + (bps_feat if bps_dim else 0) + obj_ref_dim)
             if conditional else d_feats,
             d_feats=d_feats,
             d_model=d_model,
@@ -104,11 +98,6 @@ class OliCoarseNet(torch.nn.Module):
         # touching the architecture.
         if self.conditional and y.get("cond_mask") is not None:
             cond = y["x_cond"] * (1.0 - y["cond_mask"])
-            if self.mask_ind:
-                cm = y["cond_mask"]
-                ind = torch.stack([1.0 - cm[..., R.OBJ_TRANS.start],
-                                   1.0 - cm[..., R.ROOT_POS.start]], dim=-1)
-                cond = torch.cat([cond, ind[..., :self.mask_ind]], dim=-1)
         else:
             cond = x.new_zeros(bs, x.shape[1], 0)
         cond = self._add_bps(cond, y.get("bps"))

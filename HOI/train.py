@@ -1,7 +1,7 @@
 """Thin trainer: pack + recipe -> checkpoints in HOI/ckpts/.
 
     MUJOCO_GL=disable python -m HOI.train --pack data/processed/demo_grip \
-        --recipe waypoint --steps 3000
+        --recipe waypoint_pos --steps 3000
 
 Deliberately small: dataset logic lives in dataset/, every switch lives in
 HOI/configs.py, the model in HOI/model/. This file only owns the loop:
@@ -63,10 +63,6 @@ def main():
     diffusion = create_gaussian_diffusion()
     opt = torch.optim.Adam(net.parameters(), lr=args.lr)
     cond, weights = recipe["cond"], recipe["weights"]
-    # evaluate() reads its conditioning flags off the weights dict; merge them in
-    # so eval conditions exactly as training does (drop rates pinned to 0 inside).
-    eval_w = {**weights, "start_pose": cond.get("start_pose", False),
-              "waypoint_rot": cond.get("waypoint_rot", True)}   # held-out must condition like training (position-only recipes)
     print(f"[train] recipe={args.recipe} pack={args.pack} device={device} "
           f"params={sum(p.numel() for p in net.parameters())/1e6:.1f}M "
           f"aux_warmup={args.aux_warmup} clip={args.grad_clip} -> {out}")
@@ -134,9 +130,7 @@ def main():
             log_scalars("train", step, loss.item(), shown)
         if step % args.eval_every == 0:
             held, held_parts = diffusion.evaluate(
-                net, ev, device, ds=ev.dataset, seed=0,
-                waypoint_every=cond.get("waypoint_every", 30),
-                weights=eval_w)
+                net, ev, device, ds=ev.dataset, seed=0, cond=cond, weights=weights)
             shown = {k: v for k, v in held_parts.items() if not k.startswith("_")}
             log.append({"step": step, "held_out": held, **shown})
             log_scalars("eval", step, held, shown)
