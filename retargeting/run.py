@@ -24,14 +24,24 @@ HOID = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_OUT = os.path.join(HOID, "data/processed/v1/bones")
 
 
-def retarget_joints(J, scale, dest_res_path, mc, c, tc):
-    """Human [T,22,3] + scale -> robot npz."""
+def retarget_joints(J, scale, dest_res_path, mc, c, tc, hand_frame_z=None):
+    """Human [T,22,3] + scale -> robot npz.
+
+    hand_frame_z: move the `*_hand_contact` tracking bodies along the wrist
+    frame's z (default -0.058 = hand base in the XML; -0.115 = palm centre,
+    the fakebox PALM_OFF). Runtime edit of the MjModel, no asset change.
+    """
     lp, lpd, ourdf = setup_object_data("object_interaction", c, None,
                                        scale, tc, augmentation=False)
     # Dummy object far away; skip the 40 cm rest-height warp (no real pickup).
     rcfg = RetargeterConfig(object_height=ObjectHeightConfig(z_min=None))
     kw = build_retargeter_kwargs_from_config(rcfg, c, ourdf, "object_interaction")
     rt = InteractionMeshRetargeter(**kw)
+    if hand_frame_z is not None:
+        import mujoco
+        for side in ("left", "right"):
+            bid = mujoco.mj_name2id(rt.robot_model, mujoco.mjtObj.mjOBJ_BODY, f"{side}_hand_contact")
+            rt.robot_model.body_pos[bid, 2] = hand_frame_z
     dummy = np.tile(np.array([1.0, 0.0, 0.0, 0.0, 8.0, 8.0, 0.5]), (len(J), 1))
     scene = prepare_scene(J, dummy, rt, mc, rcfg, scale=scale)
     qi = _compute_q_init_base(

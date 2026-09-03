@@ -667,6 +667,7 @@ class InteractionMeshRetargeter:
             robot_kpts_handle_list.clear()
 
         qpos = np.asarray(retargeted_motions[1:], dtype=float)
+        qpos_pre_ik = qpos.copy()   # SQP-only pose, saved so callers can blend the IK in/out at gate edges
         if do_ik:
             self._ik_warm = {k: None for k in self._arm_ik.specs}
             for i in range(len(qpos)):
@@ -680,6 +681,7 @@ class InteractionMeshRetargeter:
         np.savez(
             dest_res_path,
             qpos=qpos,
+            qpos_pre_ik=qpos_pre_ik,
             human_joints=human_joint_motions,
             fps=30,
             cost=cost,

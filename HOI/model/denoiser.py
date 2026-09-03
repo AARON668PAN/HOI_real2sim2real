@@ -9,7 +9,7 @@ plain (pre-LN or post-LN), the q.k logits grow monotonically until softmax
 saturates (~75) and the backward explodes -- entropy collapse, measured at
 lr 4e-4 step ~190 and at lr 1e-4 step ~700 on omomo_carry; grad clip cannot
 stop it because the growth is directional alignment, not weight norm. The
-2026-08-26 A/B/C comparison (draft_scripts/diag_fix_ab.py): post-LN survives
+2026-08-26 A/B/C comparison (diag_fix_ab.py, archived at tag sparse_pos_v1): post-LN survives
 by side effect but oscillates at logits 57-96, inside the collapse band;
 QK-norm is safe but loses attention sharpness (in-hand drift 2x worse);
 the soft cap keeps both. Checkpoints from before the switch do not load.

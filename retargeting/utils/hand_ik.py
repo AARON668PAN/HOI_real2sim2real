@@ -236,6 +236,10 @@ def solve_arm(
     smooth=1e-2,
     anchor=1e-2,
     max_iter=80,
+    finger_desired=None,
+    w_finger: float = 0.0,
+    step_max=None,
+    w_pos: float = 1.0,
 ):
     """Move one arm's 7 DoFs. Position is the primary term; palm / pen are extras."""
     adr, lo, hi, hid = spec.adr, spec.lo, spec.hi, spec.hid
@@ -243,15 +247,20 @@ def solve_arm(
     anc = q[adr].copy()
     x0 = np.clip(anc if prev is None else np.asarray(prev, dtype=float), lo, hi)
     n_des = None if palm_desired is None else np.asarray(palm_desired, dtype=float)
+    f_des = None if finger_desired is None else np.asarray(finger_desired, dtype=float)
+    FINGER_LOCAL = np.array([0.0, 0.0, -1.0])     # wrist frame: fingertips lie at the most negative z
 
     def err(x):
         q[adr] = x
         data.qpos[:] = q
         mujoco.mj_forward(model, data)
-        e = float(np.sum((data.xpos[hid] - target) ** 2))
+        e = w_pos * float(np.sum((data.xpos[hid] - target) ** 2))
         if n_des is not None and w_palm:
             n = data.xmat[hid].reshape(3, 3) @ spec.palm_axis
             e += w_palm * (1.0 - float(np.dot(n, n_des))) ** 2
+        if f_des is not None and w_finger:
+            f = data.xmat[hid].reshape(3, 3) @ FINGER_LOCAL
+            e += w_finger * (1.0 - float(np.dot(f, f_des))) ** 2
         if w_pen and spec.hand_gids:
             pen = _hand_penetration(model, data, spec.hand_gids, obj_gid, pen_margin)
             if pen > 0.0:
@@ -262,12 +271,16 @@ def solve_arm(
             e += anchor * float(np.sum((x - anc) ** 2))
         return e
 
+    blo, bhi = lo, hi
+    if step_max is not None:      # rate limit: |q - q_prev| <= step_max per frame (first frame: around the SQP pose)
+        blo = np.maximum(lo, x0 - step_max)
+        bhi = np.minimum(hi, x0 + step_max)
     r = minimize(
         err,
         x0,
         method="L-BFGS-B",
-        bounds=list(zip(lo, hi)),
+        bounds=list(zip(blo, bhi)),
         options={"maxiter": max_iter, "ftol": 1e-12},
     )
-    q[adr] = np.clip(r.x, lo, hi)
+    q[adr] = np.clip(r.x, blo, bhi)
     return q, q[adr].copy()

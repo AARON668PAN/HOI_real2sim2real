@@ -25,7 +25,7 @@ resolve. Robot wrist and solved object live in one consistent world.
          largebox: interior deviation p50 3.3 cm, run edges p50 11.6 cm -- an
          8 cm band admits settled carry and rejects the approach/release, and it
          bounds the in-clip grip drift by construction (the same quantity
-         draft_scripts/grip_drift_eval.py scores).
+         grip-drift metric in HOI/sample/traj_metrics.py scores).
       4. tilt gate (when `tilt` is set): the object axis that points up at
          the run's middle must stay within `tilt` degrees of vertical for the
          whole run -- pure yaw is free, pitch/roll flips kill the ENTIRE run.

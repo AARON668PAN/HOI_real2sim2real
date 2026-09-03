@@ -1,9 +1,14 @@
 # retargeting
 
-**Corpus status (2026-08-27):** OMOMO is the production corpus; BONES is
+**Corpus status (2026-08-31):** OMOMO is the production corpus; BONES is
 being brought up as the second lane (one-hand subset, robot-only solve via
 `run.py --bvh`, then the objectize stage attaches a box -- pilots rescued in
-`draft_scripts/bones_pilots/`). OMOMO details: it is the production corpus -- solves,
+`draft_scripts/bones_pilots/`). GRAIL is the third lane, scoped to
+`pickup_table` one-hand (all right-handed; ground pickups are kneeling and out):
+`select_grail` -> `solve_grail` (robot-only, same assembly as BONES) -> objectize
+with the MEASURED hold window/side from the recon. `loaders/grail.py` documents
+the two calibrations the recon needs (per-clip floor offset, mean-body stature).
+OMOMO details: it is the production corpus -- solves,
 tilt-certified carve, and the training pack are the `omomo` entries under
 `data/`. GRAB and ParaHome are shelved (hand placement inaccurate, clips too
 short, motion too fast); all their artifacts live in `data/pending/` (see its
@@ -13,14 +18,14 @@ Human joints + object → HU_D04 qpos. This is the HOID solve path; do not use `
 
 Change policy only through `RetargeterConfig`. Object height, tilt cap, foot ceiling, and stick are applied by `prepare_scene` — do not rebuild that recipe in the caller.
 
-See `draft_scripts/retarget_omomo_demo4.py`. cwd = `HOID/`, `MUJOCO_GL=disable`, env `hoi`.
+See `retargeting/scripts/solve_corpus.py` (the demo scripts it grew from were dropped 2026-09-04). cwd = `HOID/`, `MUJOCO_GL=disable`, env `hoi`.
 
 ## Layout
 
 ```
 retargeting/
 ├── loaders/                # one per source dataset; every dialect dies here
-│   ├── bones.py / omomo.py / grab.py / parahome.py
+│   ├── bones.py / grail.py / omomo.py
 ├── configs/                # policy (height, tilt, foot, IK switches)
 ├── pipeline.py             # library: load dispatcher + prepare_scene + solver kwargs
 ├── utils/                  # methods (SQP, hand IK, carve, mesh)
@@ -28,6 +33,10 @@ retargeting/
 ├── scripts/                # corpus execution (select / solve / carve / qa)
 │   ├── select_omomo.py     #   identity; carve does the real cut
 │   ├── select_bones.py     #   one-hand filter over the BONES manifest
+│   ├── select_grail.py     #   GRAIL pickup_table one-hand; floor-aligned pelvis_frac
+│   ├── grail_rot_scan.py / grail_twohand_scan.py   #   the rot<=45 / two-hand cuts -> *_rot45_clean manifest
+│   ├── grail_ik_run_one.sh #   v9 chain per clip: grail_ik_pilot (attach-hand SQP) -> grail_ik_v8 (lock layer) -> grail_ik_measure -> renders
+│   ├── solve_grail.py      #   manifest -> processed/v1/grail/ qpos (robot-only)
 │   ├── objectize_bones.py  #   weld a fake box to solved BONES clips
 │   ├── solve_corpus.py     #   manifest -> processed/v1/<corpus>/ qpos
 │   ├── carve_corpus.py     #   policy wrapper around utils.carve

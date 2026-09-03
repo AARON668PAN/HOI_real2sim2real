@@ -94,10 +94,14 @@ def mount_box(qpos, side="right", dims=(0.08, 0.08, 0.08)):
     return out
 
 
-def ensure_fakebox_assets(variant):
-    """Mesh + URDF + robot+object MJCF for a fake-box variant. Idempotent."""
+def ensure_fakebox_assets(variant, dims=None):
+    """Mesh + URDF + robot+object MJCF for a box. Idempotent.
+
+    `variant` names a VARIANTS entry, or -- with `dims` given -- any box (the
+    GRAIL per-clip proxy boxes sized from the contact cloud use this).
+    """
     import trimesh
-    dims = VARIANTS[variant]
+    dims = VARIANTS[variant] if dims is None else tuple(float(x) for x in dims)
     dest = os.path.join(MODELS, variant)
     mesh_path = os.path.join(dest, f"{variant}.obj")
     if not os.path.isfile(mesh_path):
