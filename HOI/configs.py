@@ -23,3 +23,13 @@ RECIPES = {
         weights=dict(w_fk=0.5, w_obj_pts=1.0, w_in_hand=0.5, inpaint=True),
     ),
 }
+# 2026-09-04, the user's ask: waypoints of random position and density (scattered
+# frames, dense runs with gaps, strides, every frame, none -- cond._random_keyframes),
+# and the END frame's object given with position AND rotation (a final attitude
+# requirement): end position with p 0.7, its rotation with p 0.5 on top. Same model
+# and weights as waypoint_pos.
+RECIPES["waypoint_rand"] = dict(
+    model=RECIPES["waypoint_pos"]["model"],
+    cond=dict(waypoint_random=True, waypoint_rot=False, end_obj_p=0.7, end_rot_p=0.5,
+              start_pose=True, start_pose_drop=0.2),
+    weights=dict(w_fk=0.5, w_obj_pts=1.0, w_in_hand=0.5, inpaint=True))

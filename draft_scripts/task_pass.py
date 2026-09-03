@@ -17,9 +17,15 @@ Environment (defaults = the adopted recipe):
   start pose    TASK_START_QPOS=<npz from level_start_pose.py>  TASK_HEAD_ZERO=1
   path          TASK_LIFT_S (0.7)  TASK_LEVEL (1: hold the box level)  TASK_GT=1 (the
                 clip's own object path instead of a designed one)
+  waypoints     TASK_ANCHORS="1,15,19,32,60-80" frames/ranges where the object POSITION is
+                given (default: 0, every 30th, last -- the waypoint_pos regime; the
+                waypoint_rand model takes any set)   TASK_END_ROT=1: the last frame's
+                ROTATION is given too   TASK_END_RPY="roll,pitch,yaw" (deg, world axes)
+                turns the end attitude away from level
   sampling      TASK_DDIM (ddim20)  TASK_GUIDE (1; 0 = plain sampling)
                 TASK_GUIDE_STEPS (20) TASK_GUIDE_ITERS (100) TASK_GUIDE_LR (0.05)
                 TASK_W_LOCK (5) TASK_W_FEET (1) TASK_W_SMOOTH (20) TASK_W_POSTURE (1)
+                TASK_W_SMOOTH_OBJ (0; object-path smoothness through the waypoints)
                 TASK_POSTURE_JOINTS (waist_roll,waist_pitch)
   output        TASK_OUT (directory): task_pass_<obj>.npz + .mp4
 """
@@ -44,7 +50,7 @@ sys.path.insert(0, os.path.join(HOID, "draft_scripts"))
 
 from dataset.loader import make_loader                    # noqa: E402
 from dataset import representation as R                   # noqa: E402
-from HOI.model.cond import build_cond_mask                # noqa: E402
+from HOI.model.cond import anchor_cond_mask               # noqa: E402
 from HOI.model.process import create_gaussian_diffusion   # noqa: E402
 from HOI.utils.fk import HAND_BODIES                      # noqa: E402
 from hoid_common import XML_DIR, build, stamp            # noqa: E402
@@ -178,16 +184,35 @@ if not GT_MODE:
         task[:, R.OBJ_ROT6D] = R._mat_to_6d(Rlvl[None])[0][None].expand(T, -1)
     else:
         task[:, R.OBJ_ROT6D] = rot0[None].expand(T, -1)
+    _rpy = env("TASK_END_RPY", "")
+    if _rpy:
+        # a demanded END attitude: roll/pitch/yaw (deg, world axes) on top of the level
+        # attitude, at the last frame only (the model turns the box on its own way there)
+        from scipy.spatial.transform import Rotation as _Rt
+        Rw_end = torch.as_tensor(_Rt.from_euler("xyz", [float(v) for v in _rpy.split(",")], degrees=True).as_matrix(),
+                                 dtype=torch.float32, device=dev) @ R._6d_to_mat(task[-1:, R.OBJ_ROT6D])[0] @ REF
+        task[-1, R.OBJ_ROT6D] = R._mat_to_6d((Rw_end @ REF.T)[None])[0]
 x_known = ((task - ds.mean.to(dev)) / ds.std.to(dev))[None]
 
 # ---- conditioning (as trained: position waypoints, rotation at frame 0, start pose)
 # and imposition (the same entries, re-imposed on every DDIM step)
-m = torch.ones(1, T, device=dev)
-cm = build_cond_mask(x_known, m, waypoint_every=30, start_pose=True, start_pose_drop=0.0, waypoint_rot=False)
-anchors = sorted(set([0] + list(range(29, T, 30)) + [T - 1]))
-rm = torch.ones_like(x_known)
-rm[:, 0, R.ROOT_POS.start:R.JOINT_COS.stop] = 0.0
-rm[:, anchors, R.OBJ_TRANS] = 0.0
+_anc = env("TASK_ANCHORS", "")
+if _anc:
+    anchors = set()
+    for tok in _anc.split(","):
+        a_, _, b_ = tok.partition("-")
+        anchors.update(range(int(a_), int(b_ or a_) + 1))
+    anchors = sorted(a for a in anchors | {0} if a < T)
+else:
+    anchors = sorted(set([0] + list(range(29, T, 30)) + [T - 1]))
+end_rot = env("TASK_END_ROT", "0") == "1"
+print(f"[task] position waypoints at {anchors}" + (";  end rotation given" if end_rot else ""))
+cm = anchor_cond_mask(x_known, anchors, start_pose=True, end_rot=end_rot)
+# Impose exactly what is given -- including the frame-0 object ROTATION. Under inpainting
+# training the model's prediction on given entries is untrained; leaving the frame-0
+# rotation to it (as until 2026-09-04) produced a ~18 deg tilted box at frame 0 and the
+# lock term then kept the whole carry rigid to that wrong grasp.
+rm = cm
 diffusion = create_gaussian_diffusion(respacing=env("TASK_DDIM", "ddim20"))
 torch.manual_seed(7)
 guide = None
@@ -195,6 +220,7 @@ if float(env("TASK_GUIDE", "1")) > 0:
     guide = dict(ds=ds, hand_side=hold_side,
                  w_lock=float(env("TASK_W_LOCK", "5")), w_feet=float(env("TASK_W_FEET", "1")),
                  w_smooth=float(env("TASK_W_SMOOTH", "20")), w_posture=float(env("TASK_W_POSTURE", "1")),
+                 w_smooth_obj=float(env("TASK_W_SMOOTH_OBJ", "0")),
                  posture_joints=tuple(env("TASK_POSTURE_JOINTS", "waist_roll,waist_pitch").split(",")))
 with torch.no_grad():
     out = diffusion.sample(net, x_known.shape, dev, x_known=x_known, cond_mask=cm, replace_mask=rm,
@@ -221,7 +247,8 @@ gt_q = R.decode(raw[:T], REF)["qpos"].cpu().numpy().astype(np.float64)   # the c
 outdir = env("TASK_OUT", os.path.join(HOID, "draft_scripts/blend_samples"))
 os.makedirs(outdir, exist_ok=True)
 np.savez(os.path.join(outdir, f"task_pass_{obj}.npz"), q=q, q_raw=q, gen_raw=gen.detach().cpu().numpy(),
-         gt_q0=gt_q[0], gt_q=gt_q, task_obj=task[:, R.OBJ_TRANS].cpu().numpy(), name=name, obj=obj,
+         gt_q0=gt_q[0], gt_q=gt_q, task_obj=task[:, R.OBJ_TRANS].cpu().numpy(),
+         task_rot_world=(R._6d_to_mat(task[:, R.OBJ_ROT6D]) @ REF).cpu().numpy(), end_rot=end_rot, name=name, obj=obj,
          hold="left" if hold_side == 0 else "right", anchors=np.array(anchors))
 xml = os.path.join(XML_DIR, f"hu_d04_31dof_w_{obj}.xml")
 mdl = mujoco.MjModel.from_xml_path(xml)

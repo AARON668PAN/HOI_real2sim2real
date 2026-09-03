@@ -33,7 +33,7 @@ SOLE_BELOW_ANKLE = 0.0650
 
 def guidance_loss(x0, ds, fk, w_floor=1.0, w_lock=0.0, hand_side=0, w_feet=0.0,
                   w_posture=0.0, posture_joints=("waist_roll", "waist_pitch"),
-                  w_smooth=0.0):
+                  w_smooth=0.0, w_smooth_obj=0.0):
     """Differentiable constraints on a predicted clean trajectory, for the in-loop
     optimisation at sampling time. Returns (total, parts), everything metric.
 
@@ -48,7 +48,11 @@ def guidance_loss(x0, ds, fk, w_floor=1.0, w_lock=0.0, hand_side=0, w_feet=0.0,
                adopted set is waist roll + pitch, yaw stays free) -- against the
                torso sway (2026-09-04, the user's ask).
       smooth   whole-body smoothness: squared velocity + acceleration of the joint
-               (sin, cos) channels and of the root position. Squared, not L1 -- L1
+               (sin, cos) channels and of the root position.
+      smooth_obj  the same on the OBJECT position (2026-09-04): with sparse imposed
+               waypoints the model's own path can miss them and the object then
+               jumps onto the waypoint for one frame (the "flash"); smoothing the
+               path through the fixed waypoints makes the lock drag the hand along. Squared, not L1 -- L1
                velocity is total variation, indifferent between a one-frame step
                and a ramp. On the (sin, cos) embedding, not on atan2 angles --
                pushing the pair toward zero norm flips the angle.
@@ -107,8 +111,17 @@ def guidance_loss(x0, ds, fk, w_floor=1.0, w_lock=0.0, hand_side=0, w_feet=0.0,
         aq, ar = vq[:, 1:] - vq[:, :-1], vr[:, 1:] - vr[:, :-1]
         parts["smooth"] = 50.0 * (vq.pow(2).mean() + vr.pow(2).mean() + aq.pow(2).mean() + ar.pow(2).mean())
 
+    if w_smooth_obj > 0:
+        # position AND rot6d channels: an imposed END attitude otherwise arrives as a
+        # one-frame twist of the box that the hand does not follow (measured 24 deg).
+        op = torch.cat([raw[..., R.OBJ_TRANS], raw[..., R.OBJ_ROT6D]], dim=-1)
+        vo = op[:, 1:] - op[:, :-1]
+        ao = vo[:, 1:] - vo[:, :-1]
+        parts["smooth_obj"] = 50.0 * (vo.pow(2).mean() + ao.pow(2).mean())
+
     total = w_floor * parts["floor"]
-    for name, wt in (("lock", w_lock), ("feet", w_feet), ("posture", w_posture), ("smooth", w_smooth)):
+    for name, wt in (("lock", w_lock), ("feet", w_feet), ("posture", w_posture), ("smooth", w_smooth),
+                     ("smooth_obj", w_smooth_obj)):
         if name in parts:
             total = total + wt * parts[name]
     return total, parts

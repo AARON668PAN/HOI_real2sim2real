@@ -29,6 +29,10 @@ for g in sys.argv[2:]:
     anchors = [int(a) for a in z["anchors"]]
     miss = np.linalg.norm(qn[anchors, 38:41] - z["task_obj"][anchors], axis=1) * 100
     Rb = Rt.from_quat(qn[:, [42, 43, 44, 41]]).as_matrix()
+    end_err = ""
+    if "task_rot_world" in z.files and bool(z["end_rot"]):
+        e = Rt.from_matrix(z["task_rot_world"][-1].T @ Rb[-1]).magnitude() * 57.3
+        end_err = f"end attitude err {e:4.1f} deg | "
     xl = np.einsum("tj,tjm->tm", qn[:, 38:41] - palm, wr); rrel = np.einsum("tji,tjk->tik", wr, Rb)
     dpos = np.linalg.norm(xl - xl[0], axis=1) * 100
     drot = Rt.from_matrix(np.einsum("ji,tjk->tik", rrel[0], rrel)).magnitude() * 57.3
@@ -37,7 +41,7 @@ for g in sys.argv[2:]:
     root = np.linalg.norm(qn[:, :2] - qn[0, :2], axis=1).max() * 100
     jv = np.abs(np.diff(qn[:, 7:38], axis=0)) * 30; ja = np.abs(np.diff(jv, axis=0)) * 30
     Rp = Rt.from_quat(qn[:, [4, 5, 6, 3]]); pv = (Rp[:-1].inv() * Rp[1:]).magnitude() * 30 * 57.3
-    print(f"{g:12s} waypoint miss max {miss.max():4.1f} cm | palm off-face p50 {np.median(d):4.1f} max {d.max():4.1f} cm | "
+    print(f"{g:12s} waypoint miss max {miss.max():4.1f} cm | {end_err}palm off-face p50 {np.median(d):4.1f} max {d.max():4.1f} cm | "
           f"box-in-palm drift pos {dpos.max():4.1f} cm rot {drot.max():4.1f} deg | box tilt p50 {np.median(tilt):3.0f} max {tilt.max():3.0f} deg | "
           f"waist y/r/p {w[0]:3.0f}/{w[1]:3.0f}/{w[2]:3.0f} deg | root drift {root:4.1f} cm | "
           f"joint vel max {jv.max(1).max():4.1f} mean {jv.max(1).mean():3.1f} | acc max {ja.max(1).max():4.0f} mean {ja.max(1).mean():3.0f} | "
