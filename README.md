@@ -12,6 +12,10 @@ Three stages, three folders:
 
 ## Quick start: play with the trained model
 
+What it looks like: [docs/demo_four_tasks.mp4](docs/demo_four_tasks.mp4) (2 MB; the four default
+tasks below, final trajectories after filter + IK palm-down finish; numbers in
+[docs/demo_four_tasks_metrics.txt](docs/demo_four_tasks_metrics.txt)).
+
 The adopted recipe is the sparse **position** waypoint model (`waypoint_pos`): you give the
 object position at frame 0, every 30th frame and the last frame, the model plans the object in
 between and invents the whole body, in-loop guidance keeps the box rigid in the palm and the
