@@ -10,6 +10,40 @@ Three stages, three folders:
 
 `data/` and `HOI/ckpts/` are not in git (74 GB / weights); only `data/manifests/` (the selection decisions) is tracked. Environment: `environment.yml` (conda env `hoi`, python 3.10); on the compute box the env is `hoi3090`. Run everything from this directory with `MUJOCO_GL=egl` (rendering) or `MUJOCO_GL=disable` (solves).
 
+## Quick start: play with the trained model
+
+The adopted recipe is the sparse **position** waypoint model (`waypoint_pos`): you give the
+object position at frame 0, every 30th frame and the last frame, the model plans the object in
+between and invents the whole body, in-loop guidance keeps the box rigid in the palm and the
+feet planted, a 4 Hz zero-phase filter takes out the residual jitter, and an arm-IK pass at the
+end turns the palm to whatever attitude you ask for.
+One command runs the chain on four designed tasks and writes a 2x2 video of the final
+trajectories:
+
+```bash
+conda env create -f environment.yml && conda activate hoi
+# checkpoint + training pack (not in git): on the compute box py_limx they are
+#   HOI/ckpts/waypoint_pos_cube40k/model-best.pt   (60 MB)
+#   data/trainsets/bones_grail_limx_cube/           (167 MB; the sampler needs its stats/geometry)
+bash HOI/sample/demo.sh HOI/ckpts/waypoint_pos_cube40k/model-best.pt data/trainsets/bones_grail_limx_cube
+#                       ^ckpt                                        ^pack   [end palm normal] [name]
+GPUS=0,1,2,3 bash HOI/sample/demo.sh <ckpt> <pack>                 # one task per GPU
+TASKS="up30 0 0 0.30|fwd40 0.40 0 0.20" bash HOI/sample/demo.sh <ckpt> <pack> none mine   # own tasks, no IK finish
+```
+
+Default tasks (object displacement over 4 s; x forward, y left, z up): fwd 20 right 25 up 25,
+right 40 up 25, left 30 up 25, fwd 30 up 40; the end palm attitude defaults to palm down.
+Output goes to `data/anchor_eval/demo/<name>/`: `demo.mp4` (2x2, final trajectories),
+per task `<task>/final.npz` (`q` = qpos `[T,45]`: root 7 | 31 joints | object 7, 30 fps) with the
+raw / filtered / IK stages beside it, and `metrics.txt` (waypoint miss, palm-to-face distance,
+box drift in the palm, box tilt, waist, root drift, joint velocity / acceleration). One task takes
+a few minutes on one GPU (20 DDIM steps x 100 in-loop Adam iterations on a batch of 256 candidates).
+
+Knobs, all environment variables of `HOI/sample/task_pass.py`: `TASK_ANCHORS="1,15,19,32,60-80"`
+(which frames get a waypoint), `TASK_W_LOCK/FEET/SMOOTH/POSTURE` (guidance weights),
+`TASK_START_QPOS` (another start pose, made with `level_start_pose.py`), `TASK_HAND=right`;
+`FILTER_HZ=0` skips the post-filter.
+
 ## 1. Raw data → `data/raw/<corpus>/`
 
 | corpus | source | put at | used for |
@@ -70,7 +104,7 @@ Recipes live in `HOI/configs.py`: `waypoint_pos` (adopted: object position at fr
 
 ```bash
 export MUJOCO_GL=egl TASK_OBJS=fakebox_cube TASK_HAND=left TASK_LEVEL=1 \
-       TASK_START_QPOS=data/start_pose/pick2_open0.15_qpos.npz TASK_OUT=data/anchor_eval/demo/f20r25
+       TASK_START_QPOS=HOI/sample/start_pose/pick2_open0.15_qpos.npz TASK_OUT=data/anchor_eval/demo/f20r25
 python HOI/sample/task_pass.py HOI/ckpts/<run>/model-best.pt data/trainsets/bones_grail_limx_cube 0.20 -0.25 0.25 4.0
 python HOI/sample/task_vis_waypoints.py $TASK_OUT/task_pass_fakebox_cube.npz $TASK_OUT/waypoints     # video
 python HOI/sample/traj_metrics.py data/anchor_eval/demo f20r25                                        # numbers

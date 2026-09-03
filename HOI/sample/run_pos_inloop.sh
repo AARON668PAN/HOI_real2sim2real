@@ -7,7 +7,7 @@
 cd ~/projects/HOID; export MUJOCO_GL=egl OMP_NUM_THREADS=8; PY=~/miniforge3/envs/hoi3090/bin/python
 CK=$1; PACK=$2; TAG=$3; export CUDA_VISIBLE_DEVICES=$4
 CFGS=${CFGS:-"f20r25 1 0.20 -0.25 0.25|r40 1 0 -0.40 0.25|lift10_r25 1 0 -0.25 0.10|lift25_f30 1 0.30 0 0.25|lift25_l30 1 0 0.30 0.25|lift40_f20 1 0.20 0 0.40"}
-export TASK_OBJS=fakebox_cube TASK_HAND=left TASK_OBJ_Z=0.85,1.10 TASK_BATCH=256 TASK_LIFT_S=0.7 TASK_LEVEL=1 TASK_START_QPOS=data/start_pose/pick2_open0.15_qpos.npz
+export TASK_OBJS=fakebox_cube TASK_HAND=left TASK_OBJ_Z=0.85,1.10 TASK_BATCH=256 TASK_LIFT_S=0.7 TASK_LEVEL=1 TASK_START_QPOS=HOI/sample/start_pose/pick2_open0.15_qpos.npz
 [ -n "$W_POSTURE" ] && export TASK_W_POSTURE=$W_POSTURE; [ -n "$W_LOCK" ] && export TASK_W_LOCK=$W_LOCK
 [ -n "$W_FEET" ] && export TASK_W_FEET=$W_FEET; [ -n "$W_SMOOTH" ] && export TASK_W_SMOOTH=$W_SMOOTH
 NAMES=""

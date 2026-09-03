@@ -4,7 +4,7 @@
 #   bash run_pos_irregular.sh <ckpt> <pack> <tag> <gpu>
 cd ~/projects/HOID; export MUJOCO_GL=egl OMP_NUM_THREADS=8; PY=~/miniforge3/envs/hoi3090/bin/python
 CK=$1; PACK=$2; TAG=$3; export CUDA_VISIBLE_DEVICES=$4
-export TASK_OBJS=fakebox_cube TASK_HAND=left TASK_OBJ_Z=0.85,1.10 TASK_BATCH=256 TASK_LIFT_S=0.7 TASK_LEVEL=1 TASK_START_QPOS=data/start_pose/pick2_open0.15_qpos.npz
+export TASK_OBJS=fakebox_cube TASK_HAND=left TASK_OBJ_Z=0.85,1.10 TASK_BATCH=256 TASK_LIFT_S=0.7 TASK_LEVEL=1 TASK_START_QPOS=HOI/sample/start_pose/pick2_open0.15_qpos.npz
 run() { # name anchors end_rot end_rpy dx dy dz
   OUT=data/anchor_eval/$TAG/$1; mkdir -p $OUT
   TASK_OUT=$OUT TASK_ANCHORS="$2" TASK_END_ROT=$3 TASK_END_RPY="$4" $PY HOI/sample/task_pass.py $CK $PACK $5 $6 $7 4.0 2>&1 | grep -v Warning > $OUT.log
