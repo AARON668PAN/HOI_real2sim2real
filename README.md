@@ -12,9 +12,10 @@ Three stages, three folders:
 
 ## Quick start: play with the trained model
 
-What it looks like: [docs/demo_four_tasks.mp4](docs/demo_four_tasks.mp4) (2 MB; the four default
-tasks below, final trajectories after filter + IK palm-down finish; numbers in
-[docs/demo_four_tasks_metrics.txt](docs/demo_four_tasks_metrics.txt)).
+![four designed tasks: fwd20 right25 up25 | right40 up25 | left30 up25 | fwd30 up40](docs/demo_four_tasks.gif)
+
+The four default tasks, final trajectories after filter + IK palm-down finish
+([mp4](docs/demo_four_tasks.mp4), [numbers](docs/demo_four_tasks_metrics.txt)).
 
 The adopted recipe is the sparse **position** waypoint model (`waypoint_pos`): you give the
 object position at frame 0, every 30th frame and the last frame, the model plans the object in
