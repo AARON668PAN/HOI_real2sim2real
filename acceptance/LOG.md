@@ -313,3 +313,10 @@ task_pass 加 TASK_HAND 过滤，起手取右手胸前 clip。结果（自有物
 - 加 smooth_obj=20 后（`rand_sobj_*`）：固定六轨迹 + scatter 1/15/19/32/119、dense_gap 40–70+119、dense_early 1–20、end_only 119 全部手锁（掌心离面 max ≤0.7 cm、盒子掌心系 rot ≤1.1°）；末帧 yaw +45° → 姿态误差 0.0°、离面 max 0.3 cm、掌心系 1.0 cm / 1.1°、root 漂 19.7 cm；pitch −30° → 0.0°、0.4 cm、1.0 cm / 0.7°、20.5；水平 → 0.0°、1.9 cm、4.7 cm / 0.9°、20.2。代价：root 漂 10–21 cm、腰 yaw 14–34°（稀疏固定模型 4–11 cm、5–11°）；盒子离水平 p50 20–43°（没给旋转时仍是模型自己的选择）。
 - 视频 `assets/rand_std_tasks.mp4`（固定六轨迹）、`assets/rand_irregular_waypoints.mp4`（乱给组）、`assets/rand_teleop_ref_vs_model.mp4`、`assets/rand_end_attitude.mp4`（末帧 yaw45 | pitch30 | 水平），资产 `assets/rand_sobj_endrot/`。
 - 待拍板：smooth_obj=20 是否设为默认（固定稀疏模型同样受影响，未重跑）。
+
+## 2026-09-04 12:10 — 末帧"手掌朝下"（用户要求，worker）
+- 起手左掌法向为世界 −y（盒子在左手内侧），掌朝下 = 末帧物体绕世界 x 转 +90°（`TASK_END_RPY=90,0,0`，smooth_obj 20）。`rand_sobj_palmdown/`：前 20 右 25 抬 25 → 末帧掌法向 (−0.02, 0.01, −1)、姿态误差 0°、离面 max 0.4 cm、掌心系 1.6 cm / 0.9°、腰 yaw 36°、root 漂 28.9 cm；右 40 抬 25 → (−0.01, 0.02, −1)、0°、2.1 cm、5.2 cm / 1.1°、腰 yaw 21°、root 漂 44 cm。翻掌 90° 的代价是 root 漂和腰 yaw 比 yaw45/pitch30 任务再大一截（20 → 29–44 cm）。视频 `assets/rand_end_palmdown.mp4`。
+
+## 2026-09-04 12:50 — 固定间隔模型 + 末段 IK 翻掌（用户："随机版有点呆，试试固定间隔版 + IK 微调让手掌朝下"）（worker）
+- 新 `draft_scripts/palm_ik_finish.py <in> <out> --normal 0,0,-1 --frames 40`：最后 40 帧 smoothstep 把腕旋转从模型自己的姿态插到"掌法向 = 目标"（最小旋转），掌心位置按"盒子中心留在模型物体路径上"反推；Adam 重解持物侧 7 个臂关节（位置 + 旋转 + MuJoCo 关节限位 + 平滑 + 对模型的小偏离），其余关节/root 不动；盒子按第 0 帧掌心系位姿刚性重焊。
+- 稀疏 cube 模型（默认配方）两条轨迹（抬 25）：前 20 右 25 → IK 前末帧掌法向离 −z 24°，IK 后 0.2°；右 40 → 52° → 0.1°。两条 IK 后离面 max −0.1（精确贴面）、掌心系漂 0、无关节触限、速度峰值不变（1.2–1.3），加速度峰值 17/18 → 23/31。代价：重焊后 waypoint miss max 3.9 / 3.8 cm（来自模型原输出掌心系漂移 3.9 / 3.8 cm，与 filter 同源）。root 漂 8.0 / 9.2 cm、腰 yaw 10 / 12°，远小于随机模型硬灌末帧姿态的 29–44 cm / 21–36°。视频 `assets/sparse_end_palmdown_ik.mp4`，资产 `assets/sparse_palmdown/`（`*_ik/` 为 IK 后）。
