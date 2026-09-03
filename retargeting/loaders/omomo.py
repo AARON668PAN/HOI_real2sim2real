@@ -13,7 +13,7 @@ import numpy as np
 _HOID = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(_HOID, "data/raw/omomo")
 HEIGHTS = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "demo_data/height_dict.pkl")
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "resources/omomo_subject_heights.pkl")
 
 
 def load(seq_id, robot_height, data_dir=DATA):

@@ -283,38 +283,6 @@ JOINTS_MAPPINGS = {
         "L_Wrist": "left_rubber_hand_link",
         "R_Wrist": "right_rubber_hand_link",
     },
-    # LimX HU_D04 from ParaHome. Identical to ("smplx", "hu_d04") -- kept as its own entry
-    # only so the foot rows can differ if they ever need to.
-    #
-    # They were made to differ once, and it was a mistake worth recording. ParaHome's
-    # L_Foot/R_Foot are Xsens `jBallFoot`, a metatarsal JOINT CENTRE sitting a median
-    # 3.3 cm off the floor even with the foot planted, while every `foot_contact_*` frame
-    # on this robot is a point ON the sole. Chasing the joint with the toe put the robot on
-    # tiptoe (+7 to +18 deg ankle pitch); chasing it with the sole centre tipped it onto its
-    # heels (-30 to -43 deg). Neither mapping is right because the two quantities are not
-    # the same kind of thing.
-    #
-    # The fix is not a better row here. It is to stop asking the foot to imitate a human
-    # foot at all and constrain the robot's own foot directly -- one-sided floor, optional
-    # z ceiling when the object is raised, XY stick on the tip -- which `FootConfig`
-    # expresses as hard constraints that outrank this soft shape match.
-    ("parahome", "hu_d04"): {
-        "Pelvis": "base_link",
-        "L_Hip": "left_hip_pitch_link",
-        "R_Hip": "right_hip_pitch_link",
-        "L_Knee": "left_knee_link",
-        "R_Knee": "right_knee_link",
-        "L_Shoulder": "left_shoulder_roll_link",
-        "R_Shoulder": "right_shoulder_roll_link",
-        "L_Elbow": "left_elbow_link",
-        "R_Elbow": "right_elbow_link",
-        "L_Ankle": "left_ankle_roll_link",
-        "R_Ankle": "right_ankle_roll_link",
-        "L_Foot": "left_foot_contact_tip",
-        "R_Foot": "right_foot_contact_tip",
-        "L_Wrist": "left_hand_contact",
-        "R_Wrist": "right_hand_contact",
-    },
     # Same robot frames as the ("smplh", "hu_d04") entry above -- the robot has not
     # changed -- but keyed by SMPLX_DEMO_JOINTS, which names the foot joints L_Foot/R_Foot
     # where SMPL-H says L_Toe/R_Toe. TOE_NAMES_BY_FORMAT already carries that difference,
@@ -379,7 +347,6 @@ TOE_NAMES_BY_FORMAT = {
     "smplh": ["L_Toe", "R_Toe"],
     "mocap": ["LeftToeBase", "RightToeBase"],
     "smplx": ["L_Foot", "R_Foot"],
-    "parahome": ["L_Foot", "R_Foot"],
 }
 
 
@@ -406,12 +373,6 @@ DEMO_JOINTS_REGISTRY: dict[str, list[str]] = {
     "smplh": SMPLH_DEMO_JOINTS,
     "mocap": MOCAP_DEMO_JOINTS,
     "smplx": SMPLX_DEMO_JOINTS,
-    # ParaHome. Its own skeleton is Xsens-named and 73 joints wide, but
-    # `scripts/retarget_tasks.py:load_parahome` reorders the 22 it needs into exactly this
-    # list, so the names downstream are identical to SMPL-X. It is a separate format only
-    # because its L_Foot/R_Foot are the metatarsal JOINT rather than the toe SURFACE, which
-    # `JOINTS_MAPPINGS[("parahome", "hu_d04")]` handles -- see the note there.
-    "parahome": SMPLX_DEMO_JOINTS,
 }
 
 # Type alias for data formats - use str to allow dynamic data formats via DEMO_JOINTS_REGISTRY

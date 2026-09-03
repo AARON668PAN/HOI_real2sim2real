@@ -17,7 +17,6 @@ see a dataset name.
     grail     GRAIL recon pkl (SMPL-X params -> 22 joints, obj R/t, contact window)
     omomo     InterMimic .pt (52-joint smplh layout, height table)
 
-grab / parahome are shelved (2026-08-27) in retargeting/pending/loaders/.
 """
 from . import grail, omomo
 from .bones import bvh_to_j22, calibrate, load, stance_windows

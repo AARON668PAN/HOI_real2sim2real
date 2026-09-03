@@ -1,8 +1,8 @@
 """Manifest-driven corpus solver: select_* windows -> robot qpos in processed/v1/.
 
-    python -m retargeting.scripts.solve_corpus --dataset grab
-    python -m retargeting.scripts.solve_corpus --dataset grab --execute
-    python -m retargeting.scripts.solve_corpus --dataset grab --execute --limit 1
+    python -m retargeting.scripts.solve_corpus --dataset omomo
+    python -m retargeting.scripts.solve_corpus --dataset omomo --execute
+    python -m retargeting.scripts.solve_corpus --dataset omomo --execute --limit 1
     python -m retargeting.scripts.solve_corpus --dataset all --execute --jobs 64
 
 Without --execute this only prints the plan. With it, each window is loaded,
@@ -30,14 +30,10 @@ sys.path.insert(0, _HOID)
 MANIFEST_DIR = os.path.join(_HOID, "data/manifests")
 OUT_ROOT = os.path.join(_HOID, "data/processed/v1")
 
-# grab/parahome are shelved (2026-08-27): their manifests moved to
-# data/pending/manifests and their loaders to retargeting/pending -- solving
-# them still works, against the pending tree.
-PENDING_MANIFEST_DIR = os.path.join(os.path.dirname(MANIFEST_DIR),
-                                    "pending", "manifests")
+# OMOMO is the only corpus solved here; BONES and GRAIL have their own solvers
+# (solve_bones_windows, solve_grail). GRAB/ParaHome were dropped 2026-09-04
+# (shelved 08-27: hand placement, clip length, speed) -- code in git history.
 CORPUS_MANIFEST = {
-    "grab": os.path.join(PENDING_MANIFEST_DIR, "grab_carry.json"),
-    "parahome": os.path.join(PENDING_MANIFEST_DIR, "parahome_carry.json"),
     "omomo": os.path.join(MANIFEST_DIR, "omomo_carry.json"),
 }
 
@@ -47,22 +43,11 @@ def _infer_corpus(path, entries):
     for name in CORPUS_MANIFEST:
         if name in base:
             return name
-    if entries and "text" in entries[0]:
-        return "parahome"
-    if entries and "/" in str(entries[0].get("seq", "")):
-        return "grab"
     return "omomo"
 
 
 def _load_entry(corpus, entry, robot_height):
     from retargeting.loaders import omomo
-    if corpus in ("grab", "parahome"):
-        from retargeting.pending.loaders import grab, parahome
-    win = entry.get("window")
-    if corpus == "grab":
-        return grab.load(entry["seq"], robot_height, window=win)
-    if corpus == "parahome":
-        return parahome.load(entry["seq"], entry["obj"], robot_height, window=tuple(win))
     return omomo.load(entry["seq"], robot_height)
 
 
@@ -198,7 +183,7 @@ def _merge_worker_logs(dest_dir, n_workers, log_path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", default=None)
-    ap.add_argument("--dataset", choices=("grab", "parahome", "omomo", "all"), default=None)
+    ap.add_argument("--dataset", choices=("omomo", "all"), default=None)
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--jobs", type=int, default=1,

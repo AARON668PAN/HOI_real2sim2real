@@ -12,8 +12,6 @@ import os
 _PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _HOID = os.path.dirname(_PKG)
 MODELS = os.path.join(_PKG, "models")
-PARAHOME_SCAN = os.path.join(_HOID, "data/raw/parahome/scan")
-GRAB_MESH = os.path.join(_HOID, "data/raw/grab/GRAB/tools/object_meshes/contact_meshes")
 WIN_MESH = os.path.join(_HOID, "data/processed/windows/_meshes")
 HOLO = os.path.join(
     os.path.dirname(_HOID),
@@ -44,45 +42,23 @@ OMOMO_REST_SCALE = {
 
 
 def asset_name(corpus, obj):
-    """MuJoCo/URDF folder name. ParaHome is prefixed: grab and parahome both
-    have a bowl/cup/knife, and they are not the same mesh."""
-    if corpus == "parahome":
-        return f"ph_{obj}"
+    """MuJoCo/URDF folder name (the object name; one corpus, no prefixing)."""
     return obj
 
 
 def clip_id(corpus, entry):
-    a, b = entry.get("window") or (None, None)
-    if corpus == "grab":
-        sbj, name = entry["seq"].split("/")
-        return f"{sbj}__{name}__{a:05d}_{b:05d}"
-    if corpus == "parahome":
-        return f"{entry['seq']}__{entry['obj']}__{a:05d}_{b:05d}"
     return entry["seq"]
 
 
 def source_mesh(corpus, obj):
     """Capture mesh that matches the object pose, in preference order."""
-    if corpus == "parahome":
-        cands = (
-            os.path.join(WIN_MESH, f"parahome_{obj}.obj"),
-            os.path.join(PARAHOME_SCAN, obj, "simplified", "base.obj"),
-        )
-    elif corpus == "grab":
-        cands = (
-            os.path.join(WIN_MESH, f"grab_{obj}.obj"),
-            os.path.join(GRAB_MESH, f"{obj}.ply"),
-            os.path.join(GRAB_MESH, f"{obj}.obj"),
-            os.path.join(HOLO, obj, f"{obj}.obj"),
-        )
-    else:
-        # OMOMO: capture meshes live next to the .pt files, not under holosoma.
-        cands = (
-            os.path.join(_HOID, "data/raw/omomo/captured_objects",
-                         f"{obj}_cleaned_simplified.obj"),
-            os.path.join(MODELS, obj, f"{obj}.obj"),
-            os.path.join(HOLO, obj, f"{obj}.obj"),
-        )
+    # OMOMO: capture meshes live next to the .pt files, not under holosoma.
+    cands = (
+        os.path.join(_HOID, "data/raw/omomo/captured_objects",
+                     f"{obj}_cleaned_simplified.obj"),
+        os.path.join(MODELS, obj, f"{obj}.obj"),
+        os.path.join(HOLO, obj, f"{obj}.obj"),
+    )
     for p in cands:
         if os.path.isfile(p):
             return p

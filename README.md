@@ -20,7 +20,7 @@ Three stages, three folders:
 | SMPL-X models | https://smpl-x.is.tue.mpg.de | `data/raw/smplx_models/smplx/` | GRAIL loader (SMPL-X parameters → joints) |
 | LIMX bags | internal Fixed-Feet-Mani teleop recordings (rosbag); extracted with `retargeting/scripts/limx_bag_extract.py` on the data server | `data/raw/limx_bag/<object>/` | real-robot one-hand clips |
 
-GRAB and ParaHome are shelved (see `retargeting/README.md`).
+GRAB and ParaHome were tried and dropped; their code is in git history (tag `sparse_pos_v1` and earlier).
 
 ## 2. Build the training pack
 

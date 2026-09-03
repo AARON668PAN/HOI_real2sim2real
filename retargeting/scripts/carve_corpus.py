@@ -11,9 +11,6 @@ carry clips to `data/processed/carry/<corpus>/<object>/`.
 Params are policy, measured per dataset:
   omomo     reach 0.12 / band 0.08: calibrated on largebox (interior grip dev
             p50 3.3 cm, run edges p50 11.6 cm; GT drift 22.9 -> 6.2 cm).
-  parahome, grab: SHELVED (2026-08-27) -- see data/pending/README.md. Their
-            calibrated params live in SHELVED below; the calibration notes
-            (hold-dist, band derivation) are in git history of this file.
   tilt=35: any run where the object pitches/rolls more than 35 deg off its
   run-middle attitude is dropped whole (omomo: 33% of runs). Yaw is free.
 """
@@ -38,17 +35,6 @@ POLICY = {
     "omomo": dict(reach=0.12, band=0.08, tilt=35, merge_gap=3, min_run=30,
                   min_frames=30),
 }
-
-# Shelved 2026-08-27, artifacts in data/pending/ (see its README): hand
-# placement inaccurate, clips too short, motion too fast. Params preserved so
-# resuming is a dict move, not a re-calibration.
-SHELVED = {
-    "parahome": dict(reach=0.15, band=0.06, tilt=35, merge_gap=3, min_run=30,
-                     min_frames=30),
-    "grab": dict(reach=0.17, band=0.03, tilt=35, merge_gap=3, min_run=30,
-                 min_frames=30),
-}
-
 
 def summarize(out_dir):
     tot_in = tot_kept = 0
@@ -78,7 +64,7 @@ def _files_by_object(corpus, src):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="omomo",
-                    choices=sorted(POLICY) + ["grab", "parahome"])
+                    choices=sorted(POLICY))
     ap.add_argument("--objects", nargs="*", default=None)
     ap.add_argument("--src", default=None)
     ap.add_argument("--out", default=None)
@@ -88,10 +74,6 @@ def main():
     out = args.out or os.path.join(CARRY_ROOT, args.dataset)
     if args.summarize:
         summarize(out); return
-    if args.dataset in SHELVED:
-        raise SystemExit(f"{args.dataset}: shelved 2026-08-27 (hand placement / "
-                         f"clip length / speed) -- artifacts in data/pending/, "
-                         f"params kept in SHELVED; move both back to resume")
     if args.dataset not in POLICY:
         raise SystemExit(f"{args.dataset}: no carve policy yet -- see this file's "
                          f"docstring for what has to exist first")
