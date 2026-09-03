@@ -21,7 +21,7 @@ Geometry, both constants review-driven (2026-08-27):
 The anchor frame (where the box orientation is frozen relative to the hand) is
 the most-forward-reach frame of the clip. VARIANTS is the boxify_v10 taxonomy
 minus `bigbox` (dropped as oversized). The v3 grasp refinement -- canonical
-grasp frame + arm-IK re-solve (draft_scripts/bones_pilots/onehand_grasp.py) --
+grasp frame + arm-IK re-solve (onehand_grasp.py, in git history before 2026-09-04) --
 is the known upgrade path when rigid mounting is not enough.
 """
 import os

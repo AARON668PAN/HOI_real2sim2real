@@ -8,7 +8,7 @@ object_clips_manifest.csv; selection is a straight filter, no motion analysis:
 
 Mirrors are kept (they have their own BVH files) and flagged. BONES has no
 object poses -- the object slot is filled later by the objectize stage
-(draft_scripts/bones_pilots/ until that formalises), so this manifest feeds
+(objectize_bones), so this manifest feeds
 the robot-only solve (retargeting.run --bvh) first.
 
     python -m retargeting.scripts.select_bones

@@ -2,8 +2,8 @@
 
 **Corpus status (2026-08-31):** OMOMO is the production corpus; BONES is
 being brought up as the second lane (one-hand subset, robot-only solve via
-`run.py --bvh`, then the objectize stage attaches a box -- pilots rescued in
-`draft_scripts/bones_pilots/`). GRAIL is the third lane, scoped to
+`run.py --bvh`, then the objectize stage attaches a box; the pilot code it grew
+from is in git history before 2026-09-04). GRAIL is the third lane, scoped to
 `pickup_table` one-hand (all right-handed; ground pickups are kneeling and out):
 `select_grail` -> `solve_grail` (robot-only, same assembly as BONES) -> objectize
 with the MEASURED hold window/side from the recon. `loaders/grail.py` documents
