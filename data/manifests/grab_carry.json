@@ -1,0 +1,8538 @@
+[
+ {
+  "seq": "s1/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   60,
+   113
+  ]
+ },
+ {
+  "seq": "s1/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   131,
+   191
+  ]
+ },
+ {
+  "seq": "s1/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   263,
+   336
+  ]
+ },
+ {
+  "seq": "s1/airplane_offhand_1",
+  "obj": "airplane",
+  "window": [
+   67,
+   239
+  ]
+ },
+ {
+  "seq": "s1/airplane_pass_1",
+  "obj": "airplane",
+  "window": [
+   47,
+   166
+  ]
+ },
+ {
+  "seq": "s1/alarmclock_lift",
+  "obj": "alarmclock",
+  "window": [
+   102,
+   155
+  ]
+ },
+ {
+  "seq": "s1/alarmclock_lift",
+  "obj": "alarmclock",
+  "window": [
+   172,
+   263
+  ]
+ },
+ {
+  "seq": "s1/alarmclock_lift",
+  "obj": "alarmclock",
+  "window": [
+   274,
+   333
+  ]
+ },
+ {
+  "seq": "s1/alarmclock_lift",
+  "obj": "alarmclock",
+  "window": [
+   340,
+   398
+  ]
+ },
+ {
+  "seq": "s1/alarmclock_lift",
+  "obj": "alarmclock",
+  "window": [
+   405,
+   478
+  ]
+ },
+ {
+  "seq": "s1/alarmclock_offhand_1",
+  "obj": "alarmclock",
+  "window": [
+   53,
+   216
+  ]
+ },
+ {
+  "seq": "s1/alarmclock_pass_1",
+  "obj": "alarmclock",
+  "window": [
+   36,
+   161
+  ]
+ },
+ {
+  "seq": "s1/apple_lift",
+  "obj": "apple",
+  "window": [
+   114,
+   171
+  ]
+ },
+ {
+  "seq": "s1/apple_lift",
+  "obj": "apple",
+  "window": [
+   191,
+   269
+  ]
+ },
+ {
+  "seq": "s1/apple_lift",
+  "obj": "apple",
+  "window": [
+   278,
+   337
+  ]
+ },
+ {
+  "seq": "s1/apple_lift",
+  "obj": "apple",
+  "window": [
+   350,
+   497
+  ]
+ },
+ {
+  "seq": "s1/apple_lift",
+  "obj": "apple",
+  "window": [
+   518,
+   596
+  ]
+ },
+ {
+  "seq": "s1/apple_offhand_1",
+  "obj": "apple",
+  "window": [
+   50,
+   324
+  ]
+ },
+ {
+  "seq": "s1/apple_pass_1",
+  "obj": "apple",
+  "window": [
+   42,
+   140
+  ]
+ },
+ {
+  "seq": "s1/banana_lift",
+  "obj": "banana",
+  "window": [
+   402,
+   463
+  ]
+ },
+ {
+  "seq": "s1/banana_offhand_1",
+  "obj": "banana",
+  "window": [
+   148,
+   286
+  ]
+ },
+ {
+  "seq": "s1/banana_pass_1",
+  "obj": "banana",
+  "window": [
+   49,
+   187
+  ]
+ },
+ {
+  "seq": "s1/binoculars_lift",
+  "obj": "binoculars",
+  "window": [
+   175,
+   397
+  ]
+ },
+ {
+  "seq": "s1/binoculars_lift",
+  "obj": "binoculars",
+  "window": [
+   412,
+   465
+  ]
+ },
+ {
+  "seq": "s1/binoculars_lift",
+  "obj": "binoculars",
+  "window": [
+   479,
+   537
+  ]
+ },
+ {
+  "seq": "s1/binoculars_lift",
+  "obj": "binoculars",
+  "window": [
+   553,
+   656
+  ]
+ },
+ {
+  "seq": "s1/binoculars_offhand_1",
+  "obj": "binoculars",
+  "window": [
+   39,
+   98
+  ]
+ },
+ {
+  "seq": "s1/binoculars_offhand_1",
+  "obj": "binoculars",
+  "window": [
+   118,
+   349
+  ]
+ },
+ {
+  "seq": "s1/binoculars_pass_1",
+  "obj": "binoculars",
+  "window": [
+   54,
+   237
+  ]
+ },
+ {
+  "seq": "s1/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   174,
+   228
+  ]
+ },
+ {
+  "seq": "s1/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   305,
+   367
+  ]
+ },
+ {
+  "seq": "s1/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   381,
+   446
+  ]
+ },
+ {
+  "seq": "s1/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   460,
+   525
+  ]
+ },
+ {
+  "seq": "s1/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   541,
+   607
+  ]
+ },
+ {
+  "seq": "s1/bowl_pass_1",
+  "obj": "bowl",
+  "window": [
+   28,
+   117
+  ]
+ },
+ {
+  "seq": "s1/camera_lift",
+  "obj": "camera",
+  "window": [
+   474,
+   530
+  ]
+ },
+ {
+  "seq": "s1/camera_offhand_1",
+  "obj": "camera",
+  "window": [
+   52,
+   108
+  ]
+ },
+ {
+  "seq": "s1/camera_offhand_1",
+  "obj": "camera",
+  "window": [
+   120,
+   210
+  ]
+ },
+ {
+  "seq": "s1/camera_pass_1",
+  "obj": "camera",
+  "window": [
+   50,
+   152
+  ]
+ },
+ {
+  "seq": "s1/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   176,
+   251
+  ]
+ },
+ {
+  "seq": "s1/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   553,
+   611
+  ]
+ },
+ {
+  "seq": "s1/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   685,
+   747
+  ]
+ },
+ {
+  "seq": "s1/cubelarge_offhand_1",
+  "obj": "cubelarge",
+  "window": [
+   46,
+   101
+  ]
+ },
+ {
+  "seq": "s1/cubelarge_offhand_1",
+  "obj": "cubelarge",
+  "window": [
+   102,
+   206
+  ]
+ },
+ {
+  "seq": "s1/cubelarge_offhand_1",
+  "obj": "cubelarge",
+  "window": [
+   207,
+   321
+  ]
+ },
+ {
+  "seq": "s1/cubelarge_pass_1",
+  "obj": "cubelarge",
+  "window": [
+   44,
+   164
+  ]
+ },
+ {
+  "seq": "s1/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   200,
+   272
+  ]
+ },
+ {
+  "seq": "s1/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   289,
+   365
+  ]
+ },
+ {
+  "seq": "s1/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   487,
+   555
+  ]
+ },
+ {
+  "seq": "s1/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   571,
+   672
+  ]
+ },
+ {
+  "seq": "s1/cubemedium_offhand_1",
+  "obj": "cubemedium",
+  "window": [
+   63,
+   242
+  ]
+ },
+ {
+  "seq": "s1/cubemedium_pass_1",
+  "obj": "cubemedium",
+  "window": [
+   71,
+   198
+  ]
+ },
+ {
+  "seq": "s1/cubesmall_lift",
+  "obj": "cubesmall",
+  "window": [
+   112,
+   185
+  ]
+ },
+ {
+  "seq": "s1/cubesmall_lift",
+  "obj": "cubesmall",
+  "window": [
+   265,
+   329
+  ]
+ },
+ {
+  "seq": "s1/cubesmall_lift",
+  "obj": "cubesmall",
+  "window": [
+   382,
+   444
+  ]
+ },
+ {
+  "seq": "s1/cubesmall_lift",
+  "obj": "cubesmall",
+  "window": [
+   570,
+   625
+  ]
+ },
+ {
+  "seq": "s1/cubesmall_offhand_1",
+  "obj": "cubesmall",
+  "window": [
+   61,
+   130
+  ]
+ },
+ {
+  "seq": "s1/cubesmall_offhand_1",
+  "obj": "cubesmall",
+  "window": [
+   169,
+   275
+  ]
+ },
+ {
+  "seq": "s1/cubesmall_pass_1",
+  "obj": "cubesmall",
+  "window": [
+   55,
+   153
+  ]
+ },
+ {
+  "seq": "s1/cup_lift",
+  "obj": "cup",
+  "window": [
+   75,
+   439
+  ]
+ },
+ {
+  "seq": "s1/cup_lift",
+  "obj": "cup",
+  "window": [
+   456,
+   510
+  ]
+ },
+ {
+  "seq": "s1/cup_lift",
+  "obj": "cup",
+  "window": [
+   571,
+   827
+  ]
+ },
+ {
+  "seq": "s1/cup_pass_1",
+  "obj": "cup",
+  "window": [
+   52,
+   176
+  ]
+ },
+ {
+  "seq": "s1/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   108,
+   507
+  ]
+ },
+ {
+  "seq": "s1/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   519,
+   618
+  ]
+ },
+ {
+  "seq": "s1/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   627,
+   691
+  ]
+ },
+ {
+  "seq": "s1/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   711,
+   805
+  ]
+ },
+ {
+  "seq": "s1/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   824,
+   901
+  ]
+ },
+ {
+  "seq": "s1/cylinderlarge_offhand_1",
+  "obj": "cylinderlarge",
+  "window": [
+   62,
+   133
+  ]
+ },
+ {
+  "seq": "s1/cylinderlarge_offhand_1",
+  "obj": "cylinderlarge",
+  "window": [
+   134,
+   218
+  ]
+ },
+ {
+  "seq": "s1/cylinderlarge_pass_1",
+  "obj": "cylinderlarge",
+  "window": [
+   41,
+   196
+  ]
+ },
+ {
+  "seq": "s1/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   103,
+   208
+  ]
+ },
+ {
+  "seq": "s1/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   217,
+   270
+  ]
+ },
+ {
+  "seq": "s1/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   294,
+   348
+  ]
+ },
+ {
+  "seq": "s1/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   361,
+   441
+  ]
+ },
+ {
+  "seq": "s1/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   458,
+   586
+  ]
+ },
+ {
+  "seq": "s1/cylindermedium_offhand_1",
+  "obj": "cylindermedium",
+  "window": [
+   77,
+   132
+  ]
+ },
+ {
+  "seq": "s1/cylindermedium_offhand_1",
+  "obj": "cylindermedium",
+  "window": [
+   133,
+   218
+  ]
+ },
+ {
+  "seq": "s1/cylindermedium_offhand_1",
+  "obj": "cylindermedium",
+  "window": [
+   219,
+   284
+  ]
+ },
+ {
+  "seq": "s1/cylindermedium_pass_1",
+  "obj": "cylindermedium",
+  "window": [
+   41,
+   160
+  ]
+ },
+ {
+  "seq": "s1/cylindersmall_lift",
+  "obj": "cylindersmall",
+  "window": [
+   69,
+   170
+  ]
+ },
+ {
+  "seq": "s1/cylindersmall_lift",
+  "obj": "cylindersmall",
+  "window": [
+   218,
+   324
+  ]
+ },
+ {
+  "seq": "s1/cylindersmall_lift",
+  "obj": "cylindersmall",
+  "window": [
+   344,
+   444
+  ]
+ },
+ {
+  "seq": "s1/cylindersmall_offhand_1",
+  "obj": "cylindersmall",
+  "window": [
+   54,
+   198
+  ]
+ },
+ {
+  "seq": "s1/cylindersmall_pass_1",
+  "obj": "cylindersmall",
+  "window": [
+   31,
+   117
+  ]
+ },
+ {
+  "seq": "s1/duck_lift",
+  "obj": "duck",
+  "window": [
+   41,
+   184
+  ]
+ },
+ {
+  "seq": "s1/duck_lift",
+  "obj": "duck",
+  "window": [
+   202,
+   304
+  ]
+ },
+ {
+  "seq": "s1/duck_lift",
+  "obj": "duck",
+  "window": [
+   381,
+   468
+  ]
+ },
+ {
+  "seq": "s1/duck_offhand_1",
+  "obj": "duck",
+  "window": [
+   53,
+   199
+  ]
+ },
+ {
+  "seq": "s1/duck_offhand_2",
+  "obj": "duck",
+  "window": [
+   46,
+   233
+  ]
+ },
+ {
+  "seq": "s1/duck_pass_1",
+  "obj": "duck",
+  "window": [
+   49,
+   177
+  ]
+ },
+ {
+  "seq": "s1/elephant_lift",
+  "obj": "elephant",
+  "window": [
+   228,
+   289
+  ]
+ },
+ {
+  "seq": "s1/elephant_lift",
+  "obj": "elephant",
+  "window": [
+   412,
+   486
+  ]
+ },
+ {
+  "seq": "s1/elephant_offhand_1",
+  "obj": "elephant",
+  "window": [
+   52,
+   204
+  ]
+ },
+ {
+  "seq": "s1/elephant_pass_1",
+  "obj": "elephant",
+  "window": [
+   45,
+   150
+  ]
+ },
+ {
+  "seq": "s1/eyeglasses_lift",
+  "obj": "eyeglasses",
+  "window": [
+   250,
+   319
+  ]
+ },
+ {
+  "seq": "s1/eyeglasses_offhand_1",
+  "obj": "eyeglasses",
+  "window": [
+   59,
+   134
+  ]
+ },
+ {
+  "seq": "s1/eyeglasses_offhand_1",
+  "obj": "eyeglasses",
+  "window": [
+   148,
+   227
+  ]
+ },
+ {
+  "seq": "s1/eyeglasses_offhand_1",
+  "obj": "eyeglasses",
+  "window": [
+   293,
+   358
+  ]
+ },
+ {
+  "seq": "s1/eyeglasses_pass_1",
+  "obj": "eyeglasses",
+  "window": [
+   49,
+   187
+  ]
+ },
+ {
+  "seq": "s1/flashlight_lift",
+  "obj": "flashlight",
+  "window": [
+   325,
+   379
+  ]
+ },
+ {
+  "seq": "s1/flashlight_offhand_1",
+  "obj": "flashlight",
+  "window": [
+   48,
+   213
+  ]
+ },
+ {
+  "seq": "s1/flashlight_pass_1",
+  "obj": "flashlight",
+  "window": [
+   53,
+   173
+  ]
+ },
+ {
+  "seq": "s1/flute_offhand_1",
+  "obj": "flute",
+  "window": [
+   122,
+   234
+  ]
+ },
+ {
+  "seq": "s1/flute_pass_1",
+  "obj": "flute",
+  "window": [
+   38,
+   133
+  ]
+ },
+ {
+  "seq": "s1/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   47,
+   103
+  ]
+ },
+ {
+  "seq": "s1/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   178,
+   270
+  ]
+ },
+ {
+  "seq": "s1/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   300,
+   355
+  ]
+ },
+ {
+  "seq": "s1/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   376,
+   434
+  ]
+ },
+ {
+  "seq": "s1/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   635,
+   691
+  ]
+ },
+ {
+  "seq": "s1/gamecontroller_offhand_1",
+  "obj": "gamecontroller",
+  "window": [
+   45,
+   99
+  ]
+ },
+ {
+  "seq": "s1/gamecontroller_offhand_1",
+  "obj": "gamecontroller",
+  "window": [
+   112,
+   246
+  ]
+ },
+ {
+  "seq": "s1/hammer_pass_1",
+  "obj": "hammer",
+  "window": [
+   40,
+   161
+  ]
+ },
+ {
+  "seq": "s1/hand_offhand_1",
+  "obj": "hand",
+  "window": [
+   49,
+   106
+  ]
+ },
+ {
+  "seq": "s1/hand_offhand_1",
+  "obj": "hand",
+  "window": [
+   107,
+   180
+  ]
+ },
+ {
+  "seq": "s1/hand_pass_1",
+  "obj": "hand",
+  "window": [
+   34,
+   137
+  ]
+ },
+ {
+  "seq": "s1/headphones_offhand_1",
+  "obj": "headphones",
+  "window": [
+   54,
+   115
+  ]
+ },
+ {
+  "seq": "s1/headphones_offhand_1",
+  "obj": "headphones",
+  "window": [
+   133,
+   233
+  ]
+ },
+ {
+  "seq": "s1/headphones_pass_1",
+  "obj": "headphones",
+  "window": [
+   60,
+   177
+  ]
+ },
+ {
+  "seq": "s1/knife_lift",
+  "obj": "knife",
+  "window": [
+   37,
+   221
+  ]
+ },
+ {
+  "seq": "s1/knife_lift",
+  "obj": "knife",
+  "window": [
+   232,
+   293
+  ]
+ },
+ {
+  "seq": "s1/knife_lift",
+  "obj": "knife",
+  "window": [
+   306,
+   383
+  ]
+ },
+ {
+  "seq": "s1/knife_lift",
+  "obj": "knife",
+  "window": [
+   392,
+   461
+  ]
+ },
+ {
+  "seq": "s1/knife_lift",
+  "obj": "knife",
+  "window": [
+   468,
+   756
+  ]
+ },
+ {
+  "seq": "s1/knife_lift",
+  "obj": "knife",
+  "window": [
+   772,
+   864
+  ]
+ },
+ {
+  "seq": "s1/lightbulb_pass_1",
+  "obj": "lightbulb",
+  "window": [
+   48,
+   197
+  ]
+ },
+ {
+  "seq": "s1/mouse_lift",
+  "obj": "mouse",
+  "window": [
+   49,
+   206
+  ]
+ },
+ {
+  "seq": "s1/mouse_offhand_1",
+  "obj": "mouse",
+  "window": [
+   46,
+   160
+  ]
+ },
+ {
+  "seq": "s1/mouse_pass_1",
+  "obj": "mouse",
+  "window": [
+   38,
+   141
+  ]
+ },
+ {
+  "seq": "s1/mug_lift",
+  "obj": "mug",
+  "window": [
+   46,
+   181
+  ]
+ },
+ {
+  "seq": "s1/mug_lift",
+  "obj": "mug",
+  "window": [
+   191,
+   256
+  ]
+ },
+ {
+  "seq": "s1/mug_lift",
+  "obj": "mug",
+  "window": [
+   324,
+   379
+  ]
+ },
+ {
+  "seq": "s1/mug_lift",
+  "obj": "mug",
+  "window": [
+   392,
+   450
+  ]
+ },
+ {
+  "seq": "s1/mug_lift",
+  "obj": "mug",
+  "window": [
+   457,
+   553
+  ]
+ },
+ {
+  "seq": "s1/mug_lift",
+  "obj": "mug",
+  "window": [
+   616,
+   682
+  ]
+ },
+ {
+  "seq": "s1/mug_lift",
+  "obj": "mug",
+  "window": [
+   698,
+   768
+  ]
+ },
+ {
+  "seq": "s1/mug_lift",
+  "obj": "mug",
+  "window": [
+   777,
+   871
+  ]
+ },
+ {
+  "seq": "s1/mug_lift",
+  "obj": "mug",
+  "window": [
+   882,
+   1004
+  ]
+ },
+ {
+  "seq": "s1/mug_offhand_1",
+  "obj": "mug",
+  "window": [
+   163,
+   222
+  ]
+ },
+ {
+  "seq": "s1/mug_pass_1",
+  "obj": "mug",
+  "window": [
+   48,
+   183
+  ]
+ },
+ {
+  "seq": "s1/phone_lift",
+  "obj": "phone",
+  "window": [
+   451,
+   564
+  ]
+ },
+ {
+  "seq": "s1/phone_offhand_1",
+  "obj": "phone",
+  "window": [
+   53,
+   265
+  ]
+ },
+ {
+  "seq": "s1/phone_pass_1",
+  "obj": "phone",
+  "window": [
+   47,
+   178
+  ]
+ },
+ {
+  "seq": "s1/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   44,
+   103
+  ]
+ },
+ {
+  "seq": "s1/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   121,
+   177
+  ]
+ },
+ {
+  "seq": "s1/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   189,
+   258
+  ]
+ },
+ {
+  "seq": "s1/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   271,
+   341
+  ]
+ },
+ {
+  "seq": "s1/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   355,
+   427
+  ]
+ },
+ {
+  "seq": "s1/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   444,
+   502
+  ]
+ },
+ {
+  "seq": "s1/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   513,
+   585
+  ]
+ },
+ {
+  "seq": "s1/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   601,
+   686
+  ]
+ },
+ {
+  "seq": "s1/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   698,
+   862
+  ]
+ },
+ {
+  "seq": "s1/piggybank_offhand_1",
+  "obj": "piggybank",
+  "window": [
+   64,
+   264
+  ]
+ },
+ {
+  "seq": "s1/piggybank_pass_1",
+  "obj": "piggybank",
+  "window": [
+   47,
+   236
+  ]
+ },
+ {
+  "seq": "s1/pyramidlarge_lift",
+  "obj": "pyramidlarge",
+  "window": [
+   277,
+   341
+  ]
+ },
+ {
+  "seq": "s1/pyramidlarge_lift",
+  "obj": "pyramidlarge",
+  "window": [
+   359,
+   447
+  ]
+ },
+ {
+  "seq": "s1/pyramidlarge_lift",
+  "obj": "pyramidlarge",
+  "window": [
+   472,
+   530
+  ]
+ },
+ {
+  "seq": "s1/pyramidlarge_lift",
+  "obj": "pyramidlarge",
+  "window": [
+   546,
+   643
+  ]
+ },
+ {
+  "seq": "s1/pyramidlarge_lift",
+  "obj": "pyramidlarge",
+  "window": [
+   653,
+   719
+  ]
+ },
+ {
+  "seq": "s1/pyramidlarge_offhand_1",
+  "obj": "pyramidlarge",
+  "window": [
+   53,
+   117
+  ]
+ },
+ {
+  "seq": "s1/pyramidlarge_offhand_1",
+  "obj": "pyramidlarge",
+  "window": [
+   118,
+   202
+  ]
+ },
+ {
+  "seq": "s1/pyramidlarge_offhand_1",
+  "obj": "pyramidlarge",
+  "window": [
+   203,
+   263
+  ]
+ },
+ {
+  "seq": "s1/pyramidlarge_pass_1",
+  "obj": "pyramidlarge",
+  "window": [
+   45,
+   158
+  ]
+ },
+ {
+  "seq": "s1/pyramidmedium_lift",
+  "obj": "pyramidmedium",
+  "window": [
+   157,
+   214
+  ]
+ },
+ {
+  "seq": "s1/pyramidmedium_lift",
+  "obj": "pyramidmedium",
+  "window": [
+   287,
+   348
+  ]
+ },
+ {
+  "seq": "s1/pyramidmedium_lift",
+  "obj": "pyramidmedium",
+  "window": [
+   357,
+   547
+  ]
+ },
+ {
+  "seq": "s1/pyramidmedium_pass_1",
+  "obj": "pyramidmedium",
+  "window": [
+   45,
+   194
+  ]
+ },
+ {
+  "seq": "s1/pyramidsmall_pass_1",
+  "obj": "pyramidsmall",
+  "window": [
+   44,
+   189
+  ]
+ },
+ {
+  "seq": "s1/scissors_offhand_1",
+  "obj": "scissors",
+  "window": [
+   93,
+   248
+  ]
+ },
+ {
+  "seq": "s1/scissors_pass_1",
+  "obj": "scissors",
+  "window": [
+   49,
+   232
+  ]
+ },
+ {
+  "seq": "s1/spherelarge_lift",
+  "obj": "spherelarge",
+  "window": [
+   49,
+   115
+  ]
+ },
+ {
+  "seq": "s1/spherelarge_lift",
+  "obj": "spherelarge",
+  "window": [
+   236,
+   303
+  ]
+ },
+ {
+  "seq": "s1/spherelarge_lift",
+  "obj": "spherelarge",
+  "window": [
+   378,
+   443
+  ]
+ },
+ {
+  "seq": "s1/spherelarge_lift",
+  "obj": "spherelarge",
+  "window": [
+   454,
+   584
+  ]
+ },
+ {
+  "seq": "s1/spherelarge_offhand_1",
+  "obj": "spherelarge",
+  "window": [
+   38,
+   128
+  ]
+ },
+ {
+  "seq": "s1/spherelarge_offhand_1",
+  "obj": "spherelarge",
+  "window": [
+   129,
+   191
+  ]
+ },
+ {
+  "seq": "s1/spherelarge_offhand_1",
+  "obj": "spherelarge",
+  "window": [
+   192,
+   259
+  ]
+ },
+ {
+  "seq": "s1/spherelarge_pass_1",
+  "obj": "spherelarge",
+  "window": [
+   44,
+   188
+  ]
+ },
+ {
+  "seq": "s1/spheremedium_lift",
+  "obj": "spheremedium",
+  "window": [
+   157,
+   211
+  ]
+ },
+ {
+  "seq": "s1/spheremedium_lift",
+  "obj": "spheremedium",
+  "window": [
+   285,
+   374
+  ]
+ },
+ {
+  "seq": "s1/spheremedium_lift",
+  "obj": "spheremedium",
+  "window": [
+   489,
+   570
+  ]
+ },
+ {
+  "seq": "s1/spheremedium_offhand_1",
+  "obj": "spheremedium",
+  "window": [
+   58,
+   233
+  ]
+ },
+ {
+  "seq": "s1/spheremedium_pass_1",
+  "obj": "spheremedium",
+  "window": [
+   45,
+   191
+  ]
+ },
+ {
+  "seq": "s1/spheresmall_lift",
+  "obj": "spheresmall",
+  "window": [
+   44,
+   130
+  ]
+ },
+ {
+  "seq": "s1/spheresmall_lift",
+  "obj": "spheresmall",
+  "window": [
+   144,
+   237
+  ]
+ },
+ {
+  "seq": "s1/spheresmall_offhand_1",
+  "obj": "spheresmall",
+  "window": [
+   116,
+   187
+  ]
+ },
+ {
+  "seq": "s1/spheresmall_pass_1",
+  "obj": "spheresmall",
+  "window": [
+   49,
+   161
+  ]
+ },
+ {
+  "seq": "s1/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   44,
+   144
+  ]
+ },
+ {
+  "seq": "s1/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   286,
+   354
+  ]
+ },
+ {
+  "seq": "s1/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   373,
+   441
+  ]
+ },
+ {
+  "seq": "s1/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   452,
+   510
+  ]
+ },
+ {
+  "seq": "s1/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   597,
+   672
+  ]
+ },
+ {
+  "seq": "s1/stamp_offhand_1",
+  "obj": "stamp",
+  "window": [
+   41,
+   266
+  ]
+ },
+ {
+  "seq": "s1/stamp_pass_1",
+  "obj": "stamp",
+  "window": [
+   50,
+   213
+  ]
+ },
+ {
+  "seq": "s1/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   47,
+   112
+  ]
+ },
+ {
+  "seq": "s1/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   180,
+   235
+  ]
+ },
+ {
+  "seq": "s1/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   244,
+   315
+  ]
+ },
+ {
+  "seq": "s1/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   336,
+   404
+  ]
+ },
+ {
+  "seq": "s1/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   414,
+   475
+  ]
+ },
+ {
+  "seq": "s1/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   509,
+   571
+  ]
+ },
+ {
+  "seq": "s1/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   612,
+   703
+  ]
+ },
+ {
+  "seq": "s1/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   725,
+   799
+  ]
+ },
+ {
+  "seq": "s1/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   813,
+   868
+  ]
+ },
+ {
+  "seq": "s1/stanfordbunny_offhand_1",
+  "obj": "stanfordbunny",
+  "window": [
+   45,
+   194
+  ]
+ },
+ {
+  "seq": "s1/stanfordbunny_pass_1",
+  "obj": "stanfordbunny",
+  "window": [
+   40,
+   179
+  ]
+ },
+ {
+  "seq": "s1/stapler_lift",
+  "obj": "stapler",
+  "window": [
+   156,
+   236
+  ]
+ },
+ {
+  "seq": "s1/stapler_lift",
+  "obj": "stapler",
+  "window": [
+   244,
+   328
+  ]
+ },
+ {
+  "seq": "s1/stapler_lift",
+  "obj": "stapler",
+  "window": [
+   343,
+   463
+  ]
+ },
+ {
+  "seq": "s1/stapler_offhand_1",
+  "obj": "stapler",
+  "window": [
+   54,
+   254
+  ]
+ },
+ {
+  "seq": "s1/stapler_pass_1",
+  "obj": "stapler",
+  "window": [
+   37,
+   164
+  ]
+ },
+ {
+  "seq": "s1/teapot_pass_1",
+  "obj": "teapot",
+  "window": [
+   129,
+   269
+  ]
+ },
+ {
+  "seq": "s1/toothbrush_lift",
+  "obj": "toothbrush",
+  "window": [
+   37,
+   96
+  ]
+ },
+ {
+  "seq": "s1/toothbrush_lift",
+  "obj": "toothbrush",
+  "window": [
+   109,
+   162
+  ]
+ },
+ {
+  "seq": "s1/toothbrush_lift",
+  "obj": "toothbrush",
+  "window": [
+   242,
+   306
+  ]
+ },
+ {
+  "seq": "s1/toothbrush_lift",
+  "obj": "toothbrush",
+  "window": [
+   313,
+   380
+  ]
+ },
+ {
+  "seq": "s1/toothbrush_lift",
+  "obj": "toothbrush",
+  "window": [
+   387,
+   454
+  ]
+ },
+ {
+  "seq": "s1/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   47,
+   101
+  ]
+ },
+ {
+  "seq": "s1/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   237,
+   300
+  ]
+ },
+ {
+  "seq": "s1/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   313,
+   370
+  ]
+ },
+ {
+  "seq": "s1/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   381,
+   453
+  ]
+ },
+ {
+  "seq": "s1/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   469,
+   607
+  ]
+ },
+ {
+  "seq": "s1/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   618,
+   709
+  ]
+ },
+ {
+  "seq": "s1/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   723,
+   815
+  ]
+ },
+ {
+  "seq": "s1/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   827,
+   902
+  ]
+ },
+ {
+  "seq": "s1/toothpaste_pass_1",
+  "obj": "toothpaste",
+  "window": [
+   42,
+   180
+  ]
+ },
+ {
+  "seq": "s1/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   42,
+   97
+  ]
+ },
+ {
+  "seq": "s1/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   365,
+   436
+  ]
+ },
+ {
+  "seq": "s1/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   514,
+   646
+  ]
+ },
+ {
+  "seq": "s1/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   725,
+   787
+  ]
+ },
+ {
+  "seq": "s1/toruslarge_pass_1",
+  "obj": "toruslarge",
+  "window": [
+   51,
+   194
+  ]
+ },
+ {
+  "seq": "s1/torusmedium_lift",
+  "obj": "torusmedium",
+  "window": [
+   393,
+   458
+  ]
+ },
+ {
+  "seq": "s1/torusmedium_offhand_1",
+  "obj": "torusmedium",
+  "window": [
+   47,
+   123
+  ]
+ },
+ {
+  "seq": "s1/torusmedium_pass_1",
+  "obj": "torusmedium",
+  "window": [
+   51,
+   181
+  ]
+ },
+ {
+  "seq": "s1/torussmall_lift",
+  "obj": "torussmall",
+  "window": [
+   99,
+   152
+  ]
+ },
+ {
+  "seq": "s1/torussmall_lift",
+  "obj": "torussmall",
+  "window": [
+   166,
+   230
+  ]
+ },
+ {
+  "seq": "s1/torussmall_lift",
+  "obj": "torussmall",
+  "window": [
+   248,
+   307
+  ]
+ },
+ {
+  "seq": "s1/torussmall_lift",
+  "obj": "torussmall",
+  "window": [
+   325,
+   405
+  ]
+ },
+ {
+  "seq": "s1/torussmall_offhand_1",
+  "obj": "torussmall",
+  "window": [
+   47,
+   105
+  ]
+ },
+ {
+  "seq": "s1/torussmall_pass_1",
+  "obj": "torussmall",
+  "window": [
+   59,
+   183
+  ]
+ },
+ {
+  "seq": "s1/train_offhand_1",
+  "obj": "train",
+  "window": [
+   51,
+   288
+  ]
+ },
+ {
+  "seq": "s1/watch_lift",
+  "obj": "watch",
+  "window": [
+   51,
+   105
+  ]
+ },
+ {
+  "seq": "s1/watch_lift",
+  "obj": "watch",
+  "window": [
+   122,
+   203
+  ]
+ },
+ {
+  "seq": "s1/watch_lift",
+  "obj": "watch",
+  "window": [
+   221,
+   304
+  ]
+ },
+ {
+  "seq": "s1/watch_lift",
+  "obj": "watch",
+  "window": [
+   316,
+   394
+  ]
+ },
+ {
+  "seq": "s1/watch_lift",
+  "obj": "watch",
+  "window": [
+   404,
+   482
+  ]
+ },
+ {
+  "seq": "s1/watch_lift",
+  "obj": "watch",
+  "window": [
+   489,
+   576
+  ]
+ },
+ {
+  "seq": "s1/watch_lift",
+  "obj": "watch",
+  "window": [
+   601,
+   694
+  ]
+ },
+ {
+  "seq": "s1/watch_offhand_1",
+  "obj": "watch",
+  "window": [
+   50,
+   108
+  ]
+ },
+ {
+  "seq": "s1/watch_offhand_1",
+  "obj": "watch",
+  "window": [
+   127,
+   203
+  ]
+ },
+ {
+  "seq": "s1/watch_pass_1",
+  "obj": "watch",
+  "window": [
+   58,
+   234
+  ]
+ },
+ {
+  "seq": "s1/waterbottle_lift",
+  "obj": "waterbottle",
+  "window": [
+   42,
+   191
+  ]
+ },
+ {
+  "seq": "s1/waterbottle_lift",
+  "obj": "waterbottle",
+  "window": [
+   319,
+   434
+  ]
+ },
+ {
+  "seq": "s1/waterbottle_offhand_1",
+  "obj": "waterbottle",
+  "window": [
+   28,
+   81
+  ]
+ },
+ {
+  "seq": "s1/waterbottle_offhand_1",
+  "obj": "waterbottle",
+  "window": [
+   94,
+   244
+  ]
+ },
+ {
+  "seq": "s1/waterbottle_pass_1",
+  "obj": "waterbottle",
+  "window": [
+   41,
+   170
+  ]
+ },
+ {
+  "seq": "s1/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   47,
+   159
+  ]
+ },
+ {
+  "seq": "s1/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   169,
+   222
+  ]
+ },
+ {
+  "seq": "s1/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   229,
+   294
+  ]
+ },
+ {
+  "seq": "s1/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   305,
+   401
+  ]
+ },
+ {
+  "seq": "s1/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   421,
+   481
+  ]
+ },
+ {
+  "seq": "s1/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   504,
+   694
+  ]
+ },
+ {
+  "seq": "s1/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   702,
+   786
+  ]
+ },
+ {
+  "seq": "s1/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   795,
+   871
+  ]
+ },
+ {
+  "seq": "s1/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   887,
+   954
+  ]
+ },
+ {
+  "seq": "s1/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   968,
+   1023
+  ]
+ },
+ {
+  "seq": "s1/wineglass_offhand_1",
+  "obj": "wineglass",
+  "window": [
+   42,
+   114
+  ]
+ },
+ {
+  "seq": "s1/wineglass_offhand_1",
+  "obj": "wineglass",
+  "window": [
+   115,
+   250
+  ]
+ },
+ {
+  "seq": "s1/wineglass_pass_1",
+  "obj": "wineglass",
+  "window": [
+   36,
+   160
+  ]
+ },
+ {
+  "seq": "s10/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   227,
+   281
+  ]
+ },
+ {
+  "seq": "s10/airplane_pass_1",
+  "obj": "airplane",
+  "window": [
+   43,
+   112
+  ]
+ },
+ {
+  "seq": "s10/alarmclock_pass_1",
+  "obj": "alarmclock",
+  "window": [
+   43,
+   101
+  ]
+ },
+ {
+  "seq": "s10/apple_pass_1",
+  "obj": "apple",
+  "window": [
+   41,
+   112
+  ]
+ },
+ {
+  "seq": "s10/banana_lift",
+  "obj": "banana",
+  "window": [
+   212,
+   278
+  ]
+ },
+ {
+  "seq": "s10/banana_pass_1",
+  "obj": "banana",
+  "window": [
+   41,
+   116
+  ]
+ },
+ {
+  "seq": "s10/binoculars_lift",
+  "obj": "binoculars",
+  "window": [
+   164,
+   232
+  ]
+ },
+ {
+  "seq": "s10/binoculars_lift",
+  "obj": "binoculars",
+  "window": [
+   253,
+   308
+  ]
+ },
+ {
+  "seq": "s10/binoculars_lift",
+  "obj": "binoculars",
+  "window": [
+   321,
+   394
+  ]
+ },
+ {
+  "seq": "s10/binoculars_pass_1",
+  "obj": "binoculars",
+  "window": [
+   42,
+   132
+  ]
+ },
+ {
+  "seq": "s10/bowl_pass_1",
+  "obj": "bowl",
+  "window": [
+   48,
+   125
+  ]
+ },
+ {
+  "seq": "s10/camera_pass_1",
+  "obj": "camera",
+  "window": [
+   40,
+   131
+  ]
+ },
+ {
+  "seq": "s10/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   190,
+   245
+  ]
+ },
+ {
+  "seq": "s10/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   307,
+   379
+  ]
+ },
+ {
+  "seq": "s10/cubelarge_pass_1",
+  "obj": "cubelarge",
+  "window": [
+   38,
+   133
+  ]
+ },
+ {
+  "seq": "s10/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   143,
+   217
+  ]
+ },
+ {
+  "seq": "s10/cubemedium_pass_1",
+  "obj": "cubemedium",
+  "window": [
+   35,
+   119
+  ]
+ },
+ {
+  "seq": "s10/cubesmall_pass_1",
+  "obj": "cubesmall",
+  "window": [
+   39,
+   131
+  ]
+ },
+ {
+  "seq": "s10/cup_pass_1",
+  "obj": "cup",
+  "window": [
+   43,
+   146
+  ]
+ },
+ {
+  "seq": "s10/cylinderlarge_pass_1",
+  "obj": "cylinderlarge",
+  "window": [
+   36,
+   149
+  ]
+ },
+ {
+  "seq": "s10/cylindermedium_pass_1",
+  "obj": "cylindermedium",
+  "window": [
+   41,
+   147
+  ]
+ },
+ {
+  "seq": "s10/cylindersmall_pass_1",
+  "obj": "cylindersmall",
+  "window": [
+   39,
+   123
+  ]
+ },
+ {
+  "seq": "s10/duck_pass_1",
+  "obj": "duck",
+  "window": [
+   30,
+   110
+  ]
+ },
+ {
+  "seq": "s10/elephant_pass_1",
+  "obj": "elephant",
+  "window": [
+   38,
+   122
+  ]
+ },
+ {
+  "seq": "s10/flute_pass_1",
+  "obj": "flute",
+  "window": [
+   45,
+   134
+  ]
+ },
+ {
+  "seq": "s10/gamecontroller_pass_1",
+  "obj": "gamecontroller",
+  "window": [
+   39,
+   121
+  ]
+ },
+ {
+  "seq": "s10/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   38,
+   116
+  ]
+ },
+ {
+  "seq": "s10/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   217,
+   356
+  ]
+ },
+ {
+  "seq": "s10/hammer_pass_1",
+  "obj": "hammer",
+  "window": [
+   37,
+   120
+  ]
+ },
+ {
+  "seq": "s10/hand_lift",
+  "obj": "hand",
+  "window": [
+   42,
+   226
+  ]
+ },
+ {
+  "seq": "s10/hand_pass_1",
+  "obj": "hand",
+  "window": [
+   39,
+   141
+  ]
+ },
+ {
+  "seq": "s10/headphones_lift",
+  "obj": "headphones",
+  "window": [
+   80,
+   170
+  ]
+ },
+ {
+  "seq": "s10/headphones_pass_1",
+  "obj": "headphones",
+  "window": [
+   40,
+   109
+  ]
+ },
+ {
+  "seq": "s10/knife_pass_1",
+  "obj": "knife",
+  "window": [
+   45,
+   158
+  ]
+ },
+ {
+  "seq": "s10/lightbulb_pass_1",
+  "obj": "lightbulb",
+  "window": [
+   35,
+   131
+  ]
+ },
+ {
+  "seq": "s10/mouse_pass_1",
+  "obj": "mouse",
+  "window": [
+   39,
+   116
+  ]
+ },
+ {
+  "seq": "s10/mug_lift",
+  "obj": "mug",
+  "window": [
+   47,
+   119
+  ]
+ },
+ {
+  "seq": "s10/mug_lift",
+  "obj": "mug",
+  "window": [
+   416,
+   483
+  ]
+ },
+ {
+  "seq": "s10/mug_pass_1",
+  "obj": "mug",
+  "window": [
+   46,
+   153
+  ]
+ },
+ {
+  "seq": "s10/phone_lift",
+  "obj": "phone",
+  "window": [
+   39,
+   184
+  ]
+ },
+ {
+  "seq": "s10/phone_lift",
+  "obj": "phone",
+  "window": [
+   337,
+   396
+  ]
+ },
+ {
+  "seq": "s10/phone_pass_1",
+  "obj": "phone",
+  "window": [
+   48,
+   122
+  ]
+ },
+ {
+  "seq": "s10/piggybank_pass_1",
+  "obj": "piggybank",
+  "window": [
+   42,
+   133
+  ]
+ },
+ {
+  "seq": "s10/pyramidlarge_pass_1",
+  "obj": "pyramidlarge",
+  "window": [
+   35,
+   152
+  ]
+ },
+ {
+  "seq": "s10/pyramidmedium_lift",
+  "obj": "pyramidmedium",
+  "window": [
+   32,
+   122
+  ]
+ },
+ {
+  "seq": "s10/pyramidmedium_pass_1",
+  "obj": "pyramidmedium",
+  "window": [
+   46,
+   141
+  ]
+ },
+ {
+  "seq": "s10/scissors_pass_1",
+  "obj": "scissors",
+  "window": [
+   39,
+   123
+  ]
+ },
+ {
+  "seq": "s10/spherelarge_pass_1",
+  "obj": "spherelarge",
+  "window": [
+   24,
+   104
+  ]
+ },
+ {
+  "seq": "s10/spheremedium_pass_1",
+  "obj": "spheremedium",
+  "window": [
+   33,
+   99
+  ]
+ },
+ {
+  "seq": "s10/spheresmall_pass_1",
+  "obj": "spheresmall",
+  "window": [
+   37,
+   122
+  ]
+ },
+ {
+  "seq": "s10/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   97,
+   157
+  ]
+ },
+ {
+  "seq": "s10/stamp_pass_1",
+  "obj": "stamp",
+  "window": [
+   30,
+   131
+  ]
+ },
+ {
+  "seq": "s10/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   30,
+   91
+  ]
+ },
+ {
+  "seq": "s10/stanfordbunny_pass_1",
+  "obj": "stanfordbunny",
+  "window": [
+   34,
+   106
+  ]
+ },
+ {
+  "seq": "s10/stapler_lift",
+  "obj": "stapler",
+  "window": [
+   38,
+   126
+  ]
+ },
+ {
+  "seq": "s10/teapot_pass_1",
+  "obj": "teapot",
+  "window": [
+   40,
+   125
+  ]
+ },
+ {
+  "seq": "s10/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   32,
+   145
+  ]
+ },
+ {
+  "seq": "s10/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   224,
+   283
+  ]
+ },
+ {
+  "seq": "s10/toothpaste_pass_1",
+  "obj": "toothpaste",
+  "window": [
+   28,
+   96
+  ]
+ },
+ {
+  "seq": "s10/toruslarge_pass_1",
+  "obj": "toruslarge",
+  "window": [
+   32,
+   109
+  ]
+ },
+ {
+  "seq": "s10/torusmedium_pass_1",
+  "obj": "torusmedium",
+  "window": [
+   41,
+   119
+  ]
+ },
+ {
+  "seq": "s10/torussmall_pass_1",
+  "obj": "torussmall",
+  "window": [
+   28,
+   107
+  ]
+ },
+ {
+  "seq": "s10/train_lift",
+  "obj": "train",
+  "window": [
+   38,
+   119
+  ]
+ },
+ {
+  "seq": "s10/train_pass_1",
+  "obj": "train",
+  "window": [
+   40,
+   107
+  ]
+ },
+ {
+  "seq": "s10/watch_pass_1",
+  "obj": "watch",
+  "window": [
+   28,
+   86
+  ]
+ },
+ {
+  "seq": "s10/waterbottle_pass_1",
+  "obj": "waterbottle",
+  "window": [
+   29,
+   83
+  ]
+ },
+ {
+  "seq": "s10/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   42,
+   121
+  ]
+ },
+ {
+  "seq": "s10/wineglass_pass_1",
+  "obj": "wineglass",
+  "window": [
+   44,
+   137
+  ]
+ },
+ {
+  "seq": "s2/apple_lift",
+  "obj": "apple",
+  "window": [
+   151,
+   212
+  ]
+ },
+ {
+  "seq": "s2/apple_pass_1",
+  "obj": "apple",
+  "window": [
+   53,
+   137
+  ]
+ },
+ {
+  "seq": "s2/banana_pass_1",
+  "obj": "banana",
+  "window": [
+   93,
+   188
+  ]
+ },
+ {
+  "seq": "s2/camera_lift",
+  "obj": "camera",
+  "window": [
+   123,
+   176
+  ]
+ },
+ {
+  "seq": "s2/camera_lift",
+  "obj": "camera",
+  "window": [
+   184,
+   238
+  ]
+ },
+ {
+  "seq": "s2/camera_lift",
+  "obj": "camera",
+  "window": [
+   528,
+   582
+  ]
+ },
+ {
+  "seq": "s2/camera_pass_1",
+  "obj": "camera",
+  "window": [
+   51,
+   156
+  ]
+ },
+ {
+  "seq": "s2/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   224,
+   281
+  ]
+ },
+ {
+  "seq": "s2/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   360,
+   415
+  ]
+ },
+ {
+  "seq": "s2/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   556,
+   618
+  ]
+ },
+ {
+  "seq": "s2/cubelarge_pass_1",
+  "obj": "cubelarge",
+  "window": [
+   45,
+   203
+  ]
+ },
+ {
+  "seq": "s2/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   369,
+   423
+  ]
+ },
+ {
+  "seq": "s2/cubesmall_pass_1",
+  "obj": "cubesmall",
+  "window": [
+   59,
+   169
+  ]
+ },
+ {
+  "seq": "s2/cup_pass_1",
+  "obj": "cup",
+  "window": [
+   52,
+   158
+  ]
+ },
+ {
+  "seq": "s2/cylinderlarge_pass_1",
+  "obj": "cylinderlarge",
+  "window": [
+   66,
+   162
+  ]
+ },
+ {
+  "seq": "s2/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   390,
+   474
+  ]
+ },
+ {
+  "seq": "s2/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   720,
+   775
+  ]
+ },
+ {
+  "seq": "s2/cylindermedium_pass_1",
+  "obj": "cylindermedium",
+  "window": [
+   64,
+   189
+  ]
+ },
+ {
+  "seq": "s2/elephant_pass_1",
+  "obj": "elephant",
+  "window": [
+   72,
+   173
+  ]
+ },
+ {
+  "seq": "s2/eyeglasses_pass_1",
+  "obj": "eyeglasses",
+  "window": [
+   60,
+   173
+  ]
+ },
+ {
+  "seq": "s2/fryingpan_pass_1",
+  "obj": "fryingpan",
+  "window": [
+   42,
+   190
+  ]
+ },
+ {
+  "seq": "s2/gamecontroller_pass_1",
+  "obj": "gamecontroller",
+  "window": [
+   79,
+   210
+  ]
+ },
+ {
+  "seq": "s2/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   71,
+   125
+  ]
+ },
+ {
+  "seq": "s2/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   359,
+   414
+  ]
+ },
+ {
+  "seq": "s2/hand_lift",
+  "obj": "hand",
+  "window": [
+   74,
+   135
+  ]
+ },
+ {
+  "seq": "s2/hand_lift",
+  "obj": "hand",
+  "window": [
+   159,
+   228
+  ]
+ },
+ {
+  "seq": "s2/hand_lift",
+  "obj": "hand",
+  "window": [
+   247,
+   303
+  ]
+ },
+ {
+  "seq": "s2/hand_lift",
+  "obj": "hand",
+  "window": [
+   321,
+   400
+  ]
+ },
+ {
+  "seq": "s2/hand_lift",
+  "obj": "hand",
+  "window": [
+   455,
+   527
+  ]
+ },
+ {
+  "seq": "s2/hand_lift",
+  "obj": "hand",
+  "window": [
+   554,
+   626
+  ]
+ },
+ {
+  "seq": "s2/headphones_pass_1",
+  "obj": "headphones",
+  "window": [
+   88,
+   144
+  ]
+ },
+ {
+  "seq": "s2/mouse_pass_1",
+  "obj": "mouse",
+  "window": [
+   57,
+   151
+  ]
+ },
+ {
+  "seq": "s2/mug_lift",
+  "obj": "mug",
+  "window": [
+   59,
+   158
+  ]
+ },
+ {
+  "seq": "s2/mug_lift",
+  "obj": "mug",
+  "window": [
+   410,
+   465
+  ]
+ },
+ {
+  "seq": "s2/mug_pass_1",
+  "obj": "mug",
+  "window": [
+   85,
+   158
+  ]
+ },
+ {
+  "seq": "s2/phone_pass_1",
+  "obj": "phone",
+  "window": [
+   62,
+   164
+  ]
+ },
+ {
+  "seq": "s2/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   74,
+   129
+  ]
+ },
+ {
+  "seq": "s2/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   267,
+   395
+  ]
+ },
+ {
+  "seq": "s2/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   536,
+   609
+  ]
+ },
+ {
+  "seq": "s2/piggybank_pass_1_Retake",
+  "obj": "piggybank",
+  "window": [
+   86,
+   153
+  ]
+ },
+ {
+  "seq": "s2/pyramidlarge_lift",
+  "obj": "pyramidlarge",
+  "window": [
+   321,
+   392
+  ]
+ },
+ {
+  "seq": "s2/pyramidlarge_lift",
+  "obj": "pyramidlarge",
+  "window": [
+   426,
+   497
+  ]
+ },
+ {
+  "seq": "s2/pyramidlarge_pass_1_Retake",
+  "obj": "pyramidlarge",
+  "window": [
+   72,
+   205
+  ]
+ },
+ {
+  "seq": "s2/pyramidmedium_pass_1",
+  "obj": "pyramidmedium",
+  "window": [
+   57,
+   223
+  ]
+ },
+ {
+  "seq": "s2/spherelarge_lift",
+  "obj": "spherelarge",
+  "window": [
+   377,
+   431
+  ]
+ },
+ {
+  "seq": "s2/spherelarge_pass_1",
+  "obj": "spherelarge",
+  "window": [
+   72,
+   191
+  ]
+ },
+ {
+  "seq": "s2/spheremedium_pass_1",
+  "obj": "spheremedium",
+  "window": [
+   64,
+   214
+  ]
+ },
+ {
+  "seq": "s2/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   169,
+   224
+  ]
+ },
+ {
+  "seq": "s2/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   245,
+   299
+  ]
+ },
+ {
+  "seq": "s2/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   321,
+   381
+  ]
+ },
+ {
+  "seq": "s2/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   406,
+   465
+  ]
+ },
+ {
+  "seq": "s2/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   481,
+   539
+  ]
+ },
+ {
+  "seq": "s2/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   550,
+   615
+  ]
+ },
+ {
+  "seq": "s2/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   640,
+   719
+  ]
+ },
+ {
+  "seq": "s2/stanfordbunny_pass_1",
+  "obj": "stanfordbunny",
+  "window": [
+   44,
+   197
+  ]
+ },
+ {
+  "seq": "s2/stapler_pass_1",
+  "obj": "stapler",
+  "window": [
+   56,
+   150
+  ]
+ },
+ {
+  "seq": "s2/teapot_lift",
+  "obj": "teapot",
+  "window": [
+   322,
+   387
+  ]
+ },
+ {
+  "seq": "s2/teapot_pass_1",
+  "obj": "teapot",
+  "window": [
+   125,
+   199
+  ]
+ },
+ {
+  "seq": "s2/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   272,
+   325
+  ]
+ },
+ {
+  "seq": "s2/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   341,
+   400
+  ]
+ },
+ {
+  "seq": "s2/toruslarge_pass_1",
+  "obj": "toruslarge",
+  "window": [
+   60,
+   223
+  ]
+ },
+ {
+  "seq": "s2/torussmall_lift",
+  "obj": "torussmall",
+  "window": [
+   313,
+   368
+  ]
+ },
+ {
+  "seq": "s2/train_lift",
+  "obj": "train",
+  "window": [
+   84,
+   181
+  ]
+ },
+ {
+  "seq": "s2/train_lift",
+  "obj": "train",
+  "window": [
+   198,
+   252
+  ]
+ },
+ {
+  "seq": "s2/train_lift",
+  "obj": "train",
+  "window": [
+   269,
+   326
+  ]
+ },
+ {
+  "seq": "s2/train_pass_1",
+  "obj": "train",
+  "window": [
+   82,
+   245
+  ]
+ },
+ {
+  "seq": "s3/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   50,
+   108
+  ]
+ },
+ {
+  "seq": "s3/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   176,
+   234
+  ]
+ },
+ {
+  "seq": "s3/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   249,
+   308
+  ]
+ },
+ {
+  "seq": "s3/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   315,
+   372
+  ]
+ },
+ {
+  "seq": "s3/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   443,
+   496
+  ]
+ },
+ {
+  "seq": "s3/airplane_offhand_1",
+  "obj": "airplane",
+  "window": [
+   86,
+   146
+  ]
+ },
+ {
+  "seq": "s3/airplane_offhand_1",
+  "obj": "airplane",
+  "window": [
+   147,
+   201
+  ]
+ },
+ {
+  "seq": "s3/airplane_pass_1",
+  "obj": "airplane",
+  "window": [
+   40,
+   130
+  ]
+ },
+ {
+  "seq": "s3/alarmclock_lift",
+  "obj": "alarmclock",
+  "window": [
+   205,
+   272
+  ]
+ },
+ {
+  "seq": "s3/alarmclock_pass_1",
+  "obj": "alarmclock",
+  "window": [
+   42,
+   116
+  ]
+ },
+ {
+  "seq": "s3/apple_lift",
+  "obj": "apple",
+  "window": [
+   59,
+   154
+  ]
+ },
+ {
+  "seq": "s3/apple_offhand_1",
+  "obj": "apple",
+  "window": [
+   38,
+   142
+  ]
+ },
+ {
+  "seq": "s3/apple_pass_1",
+  "obj": "apple",
+  "window": [
+   36,
+   100
+  ]
+ },
+ {
+  "seq": "s3/binoculars_lift",
+  "obj": "binoculars",
+  "window": [
+   38,
+   121
+  ]
+ },
+ {
+  "seq": "s3/binoculars_lift",
+  "obj": "binoculars",
+  "window": [
+   131,
+   194
+  ]
+ },
+ {
+  "seq": "s3/binoculars_offhand_1",
+  "obj": "binoculars",
+  "window": [
+   26,
+   177
+  ]
+ },
+ {
+  "seq": "s3/camera_offhand_1",
+  "obj": "camera",
+  "window": [
+   56,
+   212
+  ]
+ },
+ {
+  "seq": "s3/camera_pass_1",
+  "obj": "camera",
+  "window": [
+   69,
+   140
+  ]
+ },
+ {
+  "seq": "s3/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   54,
+   155
+  ]
+ },
+ {
+  "seq": "s3/cubelarge_offhand_1",
+  "obj": "cubelarge",
+  "window": [
+   52,
+   235
+  ]
+ },
+ {
+  "seq": "s3/cubelarge_pass_1",
+  "obj": "cubelarge",
+  "window": [
+   52,
+   166
+  ]
+ },
+ {
+  "seq": "s3/cup_lift",
+  "obj": "cup",
+  "window": [
+   102,
+   171
+  ]
+ },
+ {
+  "seq": "s3/cup_lift",
+  "obj": "cup",
+  "window": [
+   172,
+   248
+  ]
+ },
+ {
+  "seq": "s3/cup_offhand_1",
+  "obj": "cup",
+  "window": [
+   31,
+   132
+  ]
+ },
+ {
+  "seq": "s3/cup_pass_1",
+  "obj": "cup",
+  "window": [
+   55,
+   145
+  ]
+ },
+ {
+  "seq": "s3/cylinderlarge_lift_Retake",
+  "obj": "cylinderlarge",
+  "window": [
+   52,
+   205
+  ]
+ },
+ {
+  "seq": "s3/cylinderlarge_lift_Retake",
+  "obj": "cylinderlarge",
+  "window": [
+   217,
+   296
+  ]
+ },
+ {
+  "seq": "s3/cylinderlarge_lift_Retake",
+  "obj": "cylinderlarge",
+  "window": [
+   367,
+   453
+  ]
+ },
+ {
+  "seq": "s3/cylinderlarge_pass_1",
+  "obj": "cylinderlarge",
+  "window": [
+   50,
+   118
+  ]
+ },
+ {
+  "seq": "s3/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   45,
+   121
+  ]
+ },
+ {
+  "seq": "s3/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   324,
+   392
+  ]
+ },
+ {
+  "seq": "s3/cylindermedium_pass_1",
+  "obj": "cylindermedium",
+  "window": [
+   56,
+   145
+  ]
+ },
+ {
+  "seq": "s3/cylindersmall_pass_1",
+  "obj": "cylindersmall",
+  "window": [
+   46,
+   129
+  ]
+ },
+ {
+  "seq": "s3/elephant_lift",
+  "obj": "elephant",
+  "window": [
+   49,
+   259
+  ]
+ },
+ {
+  "seq": "s3/elephant_lift",
+  "obj": "elephant",
+  "window": [
+   268,
+   347
+  ]
+ },
+ {
+  "seq": "s3/elephant_lift",
+  "obj": "elephant",
+  "window": [
+   358,
+   440
+  ]
+ },
+ {
+  "seq": "s3/elephant_offhand_1",
+  "obj": "elephant",
+  "window": [
+   51,
+   259
+  ]
+ },
+ {
+  "seq": "s3/elephant_pass_1",
+  "obj": "elephant",
+  "window": [
+   46,
+   108
+  ]
+ },
+ {
+  "seq": "s3/eyeglasses_offhand_1",
+  "obj": "eyeglasses",
+  "window": [
+   50,
+   144
+  ]
+ },
+ {
+  "seq": "s3/eyeglasses_offhand_1",
+  "obj": "eyeglasses",
+  "window": [
+   185,
+   238
+  ]
+ },
+ {
+  "seq": "s3/eyeglasses_pass_1",
+  "obj": "eyeglasses",
+  "window": [
+   54,
+   140
+  ]
+ },
+ {
+  "seq": "s3/flashlight_pass_1",
+  "obj": "flashlight",
+  "window": [
+   47,
+   130
+  ]
+ },
+ {
+  "seq": "s3/flute_offhand_1",
+  "obj": "flute",
+  "window": [
+   87,
+   192
+  ]
+ },
+ {
+  "seq": "s3/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   171,
+   298
+  ]
+ },
+ {
+  "seq": "s3/gamecontroller_pass_1",
+  "obj": "gamecontroller",
+  "window": [
+   56,
+   151
+  ]
+ },
+ {
+  "seq": "s3/hammer_pass_1",
+  "obj": "hammer",
+  "window": [
+   36,
+   104
+  ]
+ },
+ {
+  "seq": "s3/hand_pass_1",
+  "obj": "hand",
+  "window": [
+   46,
+   145
+  ]
+ },
+ {
+  "seq": "s3/knife_lift",
+  "obj": "knife",
+  "window": [
+   42,
+   124
+  ]
+ },
+ {
+  "seq": "s3/knife_lift",
+  "obj": "knife",
+  "window": [
+   235,
+   288
+  ]
+ },
+ {
+  "seq": "s3/mouse_lift",
+  "obj": "mouse",
+  "window": [
+   48,
+   270
+  ]
+ },
+ {
+  "seq": "s3/mouse_offhand_1",
+  "obj": "mouse",
+  "window": [
+   62,
+   165
+  ]
+ },
+ {
+  "seq": "s3/mouse_pass_1",
+  "obj": "mouse",
+  "window": [
+   70,
+   135
+  ]
+ },
+ {
+  "seq": "s3/mug_offhand_1",
+  "obj": "mug",
+  "window": [
+   57,
+   172
+  ]
+ },
+ {
+  "seq": "s3/mug_pass_1",
+  "obj": "mug",
+  "window": [
+   58,
+   156
+  ]
+ },
+ {
+  "seq": "s3/phone_pass_1",
+  "obj": "phone",
+  "window": [
+   38,
+   104
+  ]
+ },
+ {
+  "seq": "s3/piggybank_pass_1",
+  "obj": "piggybank",
+  "window": [
+   40,
+   103
+  ]
+ },
+ {
+  "seq": "s3/pyramidlarge_offhand_1",
+  "obj": "pyramidlarge",
+  "window": [
+   48,
+   218
+  ]
+ },
+ {
+  "seq": "s3/pyramidlarge_pass_1",
+  "obj": "pyramidlarge",
+  "window": [
+   53,
+   159
+  ]
+ },
+ {
+  "seq": "s3/pyramidmedium_pass_1",
+  "obj": "pyramidmedium",
+  "window": [
+   51,
+   149
+  ]
+ },
+ {
+  "seq": "s3/pyramidsmall_pass_1",
+  "obj": "pyramidsmall",
+  "window": [
+   47,
+   107
+  ]
+ },
+ {
+  "seq": "s3/scissors_pass_1",
+  "obj": "scissors",
+  "window": [
+   38,
+   118
+  ]
+ },
+ {
+  "seq": "s3/spherelarge_pass_1",
+  "obj": "spherelarge",
+  "window": [
+   23,
+   94
+  ]
+ },
+ {
+  "seq": "s3/spheresmall_pass_1",
+  "obj": "spheresmall",
+  "window": [
+   39,
+   113
+  ]
+ },
+ {
+  "seq": "s3/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   69,
+   152
+  ]
+ },
+ {
+  "seq": "s3/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   162,
+   238
+  ]
+ },
+ {
+  "seq": "s3/stamp_pass_1",
+  "obj": "stamp",
+  "window": [
+   49,
+   131
+  ]
+ },
+ {
+  "seq": "s3/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   47,
+   109
+  ]
+ },
+ {
+  "seq": "s3/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   174,
+   278
+  ]
+ },
+ {
+  "seq": "s3/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   286,
+   381
+  ]
+ },
+ {
+  "seq": "s3/stanfordbunny_pass_1",
+  "obj": "stanfordbunny",
+  "window": [
+   38,
+   122
+  ]
+ },
+ {
+  "seq": "s3/stapler_lift",
+  "obj": "stapler",
+  "window": [
+   46,
+   101
+  ]
+ },
+ {
+  "seq": "s3/stapler_pass_1",
+  "obj": "stapler",
+  "window": [
+   34,
+   92
+  ]
+ },
+ {
+  "seq": "s3/toothbrush_pass_1",
+  "obj": "toothbrush",
+  "window": [
+   40,
+   133
+  ]
+ },
+ {
+  "seq": "s3/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   203,
+   311
+  ]
+ },
+ {
+  "seq": "s3/toothpaste_pass_1",
+  "obj": "toothpaste",
+  "window": [
+   38,
+   98
+  ]
+ },
+ {
+  "seq": "s3/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   124,
+   196
+  ]
+ },
+ {
+  "seq": "s3/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   203,
+   300
+  ]
+ },
+ {
+  "seq": "s3/toruslarge_pass_1",
+  "obj": "toruslarge",
+  "window": [
+   51,
+   141
+  ]
+ },
+ {
+  "seq": "s3/torusmedium_pass_1",
+  "obj": "torusmedium",
+  "window": [
+   40,
+   102
+  ]
+ },
+ {
+  "seq": "s3/train_lift",
+  "obj": "train",
+  "window": [
+   43,
+   141
+  ]
+ },
+ {
+  "seq": "s3/train_pass_1",
+  "obj": "train",
+  "window": [
+   47,
+   125
+  ]
+ },
+ {
+  "seq": "s3/watch_pass_1",
+  "obj": "watch",
+  "window": [
+   63,
+   143
+  ]
+ },
+ {
+  "seq": "s3/waterbottle_lift",
+  "obj": "waterbottle",
+  "window": [
+   36,
+   103
+  ]
+ },
+ {
+  "seq": "s3/waterbottle_lift",
+  "obj": "waterbottle",
+  "window": [
+   381,
+   483
+  ]
+ },
+ {
+  "seq": "s3/waterbottle_pass_1",
+  "obj": "waterbottle",
+  "window": [
+   48,
+   122
+  ]
+ },
+ {
+  "seq": "s3/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   52,
+   120
+  ]
+ },
+ {
+  "seq": "s3/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   268,
+   404
+  ]
+ },
+ {
+  "seq": "s3/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   414,
+   514
+  ]
+ },
+ {
+  "seq": "s3/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   598,
+   658
+  ]
+ },
+ {
+  "seq": "s3/wineglass_pass_1",
+  "obj": "wineglass",
+  "window": [
+   32,
+   118
+  ]
+ },
+ {
+  "seq": "s4/airplane_pass_1",
+  "obj": "airplane",
+  "window": [
+   62,
+   126
+  ]
+ },
+ {
+  "seq": "s4/alarmclock_pass_1",
+  "obj": "alarmclock",
+  "window": [
+   51,
+   128
+  ]
+ },
+ {
+  "seq": "s4/apple_lift",
+  "obj": "apple",
+  "window": [
+   281,
+   339
+  ]
+ },
+ {
+  "seq": "s4/apple_pass_1",
+  "obj": "apple",
+  "window": [
+   44,
+   113
+  ]
+ },
+ {
+  "seq": "s4/banana_pass_1",
+  "obj": "banana",
+  "window": [
+   71,
+   152
+  ]
+ },
+ {
+  "seq": "s4/binoculars_lift",
+  "obj": "binoculars",
+  "window": [
+   89,
+   167
+  ]
+ },
+ {
+  "seq": "s4/camera_lift",
+  "obj": "camera",
+  "window": [
+   93,
+   157
+  ]
+ },
+ {
+  "seq": "s4/camera_lift",
+  "obj": "camera",
+  "window": [
+   284,
+   345
+  ]
+ },
+ {
+  "seq": "s4/camera_pass_1",
+  "obj": "camera",
+  "window": [
+   51,
+   129
+  ]
+ },
+ {
+  "seq": "s4/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   314,
+   377
+  ]
+ },
+ {
+  "seq": "s4/cubelarge_pass_1",
+  "obj": "cubelarge",
+  "window": [
+   46,
+   134
+  ]
+ },
+ {
+  "seq": "s4/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   75,
+   148
+  ]
+ },
+ {
+  "seq": "s4/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   279,
+   351
+  ]
+ },
+ {
+  "seq": "s4/cubemedium_pass_1",
+  "obj": "cubemedium",
+  "window": [
+   35,
+   110
+  ]
+ },
+ {
+  "seq": "s4/cubesmall_pass_1",
+  "obj": "cubesmall",
+  "window": [
+   31,
+   107
+  ]
+ },
+ {
+  "seq": "s4/cup_lift",
+  "obj": "cup",
+  "window": [
+   42,
+   151
+  ]
+ },
+ {
+  "seq": "s4/cup_lift",
+  "obj": "cup",
+  "window": [
+   205,
+   270
+  ]
+ },
+ {
+  "seq": "s4/cup_pass_1",
+  "obj": "cup",
+  "window": [
+   28,
+   95
+  ]
+ },
+ {
+  "seq": "s4/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   37,
+   108
+  ]
+ },
+ {
+  "seq": "s4/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   217,
+   293
+  ]
+ },
+ {
+  "seq": "s4/cylinderlarge_pass_1",
+  "obj": "cylinderlarge",
+  "window": [
+   31,
+   114
+  ]
+ },
+ {
+  "seq": "s4/cylindersmall_lift",
+  "obj": "cylindersmall",
+  "window": [
+   36,
+   116
+  ]
+ },
+ {
+  "seq": "s4/cylindersmall_lift",
+  "obj": "cylindersmall",
+  "window": [
+   264,
+   333
+  ]
+ },
+ {
+  "seq": "s4/cylindersmall_pass_1",
+  "obj": "cylindersmall",
+  "window": [
+   33,
+   108
+  ]
+ },
+ {
+  "seq": "s4/doorknob_lift",
+  "obj": "doorknob",
+  "window": [
+   58,
+   124
+  ]
+ },
+ {
+  "seq": "s4/doorknob_lift",
+  "obj": "doorknob",
+  "window": [
+   163,
+   297
+  ]
+ },
+ {
+  "seq": "s4/doorknob_lift",
+  "obj": "doorknob",
+  "window": [
+   332,
+   451
+  ]
+ },
+ {
+  "seq": "s4/duck_pass_1",
+  "obj": "duck",
+  "window": [
+   36,
+   109
+  ]
+ },
+ {
+  "seq": "s4/elephant_pass_1",
+  "obj": "elephant",
+  "window": [
+   38,
+   121
+  ]
+ },
+ {
+  "seq": "s4/flashlight_pass_1",
+  "obj": "flashlight",
+  "window": [
+   30,
+   101
+  ]
+ },
+ {
+  "seq": "s4/fryingpan_pass_1",
+  "obj": "fryingpan",
+  "window": [
+   33,
+   119
+  ]
+ },
+ {
+  "seq": "s4/gamecontroller_pass_1",
+  "obj": "gamecontroller",
+  "window": [
+   33,
+   142
+  ]
+ },
+ {
+  "seq": "s4/hand_lift",
+  "obj": "hand",
+  "window": [
+   43,
+   110
+  ]
+ },
+ {
+  "seq": "s4/hand_lift",
+  "obj": "hand",
+  "window": [
+   260,
+   323
+  ]
+ },
+ {
+  "seq": "s4/hand_pass_1",
+  "obj": "hand",
+  "window": [
+   32,
+   121
+  ]
+ },
+ {
+  "seq": "s4/headphones_pass_1",
+  "obj": "headphones",
+  "window": [
+   31,
+   127
+  ]
+ },
+ {
+  "seq": "s4/mouse_pass_1",
+  "obj": "mouse",
+  "window": [
+   22,
+   85
+  ]
+ },
+ {
+  "seq": "s4/mug_pass_1",
+  "obj": "mug",
+  "window": [
+   26,
+   110
+  ]
+ },
+ {
+  "seq": "s4/phone_lift",
+  "obj": "phone",
+  "window": [
+   39,
+   220
+  ]
+ },
+ {
+  "seq": "s4/phone_lift",
+  "obj": "phone",
+  "window": [
+   270,
+   440
+  ]
+ },
+ {
+  "seq": "s4/phone_pass_1",
+  "obj": "phone",
+  "window": [
+   49,
+   119
+  ]
+ },
+ {
+  "seq": "s4/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   28,
+   116
+  ]
+ },
+ {
+  "seq": "s4/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   309,
+   413
+  ]
+ },
+ {
+  "seq": "s4/piggybank_pass_1",
+  "obj": "piggybank",
+  "window": [
+   31,
+   122
+  ]
+ },
+ {
+  "seq": "s4/pyramidlarge_pass_1",
+  "obj": "pyramidlarge",
+  "window": [
+   33,
+   155
+  ]
+ },
+ {
+  "seq": "s4/pyramidmedium_pass_1",
+  "obj": "pyramidmedium",
+  "window": [
+   25,
+   133
+  ]
+ },
+ {
+  "seq": "s4/scissors_pass_1",
+  "obj": "scissors",
+  "window": [
+   32,
+   109
+  ]
+ },
+ {
+  "seq": "s4/spherelarge_lift",
+  "obj": "spherelarge",
+  "window": [
+   30,
+   227
+  ]
+ },
+ {
+  "seq": "s4/spherelarge_lift",
+  "obj": "spherelarge",
+  "window": [
+   342,
+   417
+  ]
+ },
+ {
+  "seq": "s4/spherelarge_pass_1",
+  "obj": "spherelarge",
+  "window": [
+   25,
+   126
+  ]
+ },
+ {
+  "seq": "s4/spheremedium_lift",
+  "obj": "spheremedium",
+  "window": [
+   29,
+   89
+  ]
+ },
+ {
+  "seq": "s4/spheremedium_lift",
+  "obj": "spheremedium",
+  "window": [
+   96,
+   228
+  ]
+ },
+ {
+  "seq": "s4/spheremedium_pass_1",
+  "obj": "spheremedium",
+  "window": [
+   28,
+   113
+  ]
+ },
+ {
+  "seq": "s4/spheresmall_lift",
+  "obj": "spheresmall",
+  "window": [
+   27,
+   116
+  ]
+ },
+ {
+  "seq": "s4/spheresmall_lift",
+  "obj": "spheresmall",
+  "window": [
+   398,
+   463
+  ]
+ },
+ {
+  "seq": "s4/spheresmall_pass_1",
+  "obj": "spheresmall",
+  "window": [
+   29,
+   121
+  ]
+ },
+ {
+  "seq": "s4/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   31,
+   133
+  ]
+ },
+ {
+  "seq": "s4/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   141,
+   214
+  ]
+ },
+ {
+  "seq": "s4/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   222,
+   293
+  ]
+ },
+ {
+  "seq": "s4/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   387,
+   444
+  ]
+ },
+ {
+  "seq": "s4/stamp_pass_1",
+  "obj": "stamp",
+  "window": [
+   23,
+   103
+  ]
+ },
+ {
+  "seq": "s4/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   32,
+   160
+  ]
+ },
+ {
+  "seq": "s4/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   262,
+   349
+  ]
+ },
+ {
+  "seq": "s4/stanfordbunny_pass_1",
+  "obj": "stanfordbunny",
+  "window": [
+   35,
+   122
+  ]
+ },
+ {
+  "seq": "s4/stapler_lift",
+  "obj": "stapler",
+  "window": [
+   35,
+   222
+  ]
+ },
+ {
+  "seq": "s4/stapler_pass_1",
+  "obj": "stapler",
+  "window": [
+   24,
+   109
+  ]
+ },
+ {
+  "seq": "s4/toothbrush_pass_1",
+  "obj": "toothbrush",
+  "window": [
+   35,
+   106
+  ]
+ },
+ {
+  "seq": "s4/toothpaste_pass_1",
+  "obj": "toothpaste",
+  "window": [
+   24,
+   103
+  ]
+ },
+ {
+  "seq": "s4/toruslarge_pass_1",
+  "obj": "toruslarge",
+  "window": [
+   39,
+   137
+  ]
+ },
+ {
+  "seq": "s4/torusmedium_lift",
+  "obj": "torusmedium",
+  "window": [
+   71,
+   324
+  ]
+ },
+ {
+  "seq": "s4/torusmedium_lift",
+  "obj": "torusmedium",
+  "window": [
+   334,
+   402
+  ]
+ },
+ {
+  "seq": "s4/torussmall_lift",
+  "obj": "torussmall",
+  "window": [
+   77,
+   180
+  ]
+ },
+ {
+  "seq": "s4/torussmall_pass_1",
+  "obj": "torussmall",
+  "window": [
+   28,
+   112
+  ]
+ },
+ {
+  "seq": "s4/train_lift",
+  "obj": "train",
+  "window": [
+   33,
+   105
+  ]
+ },
+ {
+  "seq": "s4/train_lift",
+  "obj": "train",
+  "window": [
+   317,
+   392
+  ]
+ },
+ {
+  "seq": "s4/train_lift",
+  "obj": "train",
+  "window": [
+   402,
+   498
+  ]
+ },
+ {
+  "seq": "s4/train_pass_1",
+  "obj": "train",
+  "window": [
+   43,
+   131
+  ]
+ },
+ {
+  "seq": "s4/watch_lift",
+  "obj": "watch",
+  "window": [
+   375,
+   442
+  ]
+ },
+ {
+  "seq": "s4/watch_pass_1",
+  "obj": "watch",
+  "window": [
+   38,
+   117
+  ]
+ },
+ {
+  "seq": "s4/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   33,
+   257
+  ]
+ },
+ {
+  "seq": "s4/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   265,
+   340
+  ]
+ },
+ {
+  "seq": "s4/wineglass_pass_1",
+  "obj": "wineglass",
+  "window": [
+   32,
+   123
+  ]
+ },
+ {
+  "seq": "s5/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   125,
+   190
+  ]
+ },
+ {
+  "seq": "s5/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   212,
+   274
+  ]
+ },
+ {
+  "seq": "s5/airplane_pass_1",
+  "obj": "airplane",
+  "window": [
+   61,
+   139
+  ]
+ },
+ {
+  "seq": "s5/alarmclock_pass_1",
+  "obj": "alarmclock",
+  "window": [
+   57,
+   139
+  ]
+ },
+ {
+  "seq": "s5/apple_pass_1",
+  "obj": "apple",
+  "window": [
+   54,
+   118
+  ]
+ },
+ {
+  "seq": "s5/banana_pass_1",
+  "obj": "banana",
+  "window": [
+   53,
+   118
+  ]
+ },
+ {
+  "seq": "s5/binoculars_pass_1",
+  "obj": "binoculars",
+  "window": [
+   53,
+   132
+  ]
+ },
+ {
+  "seq": "s5/bowl_pass_1",
+  "obj": "bowl",
+  "window": [
+   58,
+   143
+  ]
+ },
+ {
+  "seq": "s5/camera_pass_1",
+  "obj": "camera",
+  "window": [
+   57,
+   112
+  ]
+ },
+ {
+  "seq": "s5/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   54,
+   134
+  ]
+ },
+ {
+  "seq": "s5/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   143,
+   239
+  ]
+ },
+ {
+  "seq": "s5/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   517,
+   576
+  ]
+ },
+ {
+  "seq": "s5/cubelarge_pass_1",
+  "obj": "cubelarge",
+  "window": [
+   53,
+   145
+  ]
+ },
+ {
+  "seq": "s5/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   96,
+   198
+  ]
+ },
+ {
+  "seq": "s5/cubemedium_pass_1",
+  "obj": "cubemedium",
+  "window": [
+   61,
+   139
+  ]
+ },
+ {
+  "seq": "s5/cubesmall_pass_1",
+  "obj": "cubesmall",
+  "window": [
+   59,
+   120
+  ]
+ },
+ {
+  "seq": "s5/cup_lift",
+  "obj": "cup",
+  "window": [
+   61,
+   146
+  ]
+ },
+ {
+  "seq": "s5/cup_lift",
+  "obj": "cup",
+  "window": [
+   154,
+   288
+  ]
+ },
+ {
+  "seq": "s5/cup_lift",
+  "obj": "cup",
+  "window": [
+   504,
+   593
+  ]
+ },
+ {
+  "seq": "s5/cup_pass_1",
+  "obj": "cup",
+  "window": [
+   62,
+   142
+  ]
+ },
+ {
+  "seq": "s5/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   55,
+   282
+  ]
+ },
+ {
+  "seq": "s5/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   395,
+   489
+  ]
+ },
+ {
+  "seq": "s5/cylinderlarge_pass_1",
+  "obj": "cylinderlarge",
+  "window": [
+   49,
+   127
+  ]
+ },
+ {
+  "seq": "s5/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   315,
+   395
+  ]
+ },
+ {
+  "seq": "s5/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   406,
+   481
+  ]
+ },
+ {
+  "seq": "s5/cylindermedium_pass_1",
+  "obj": "cylindermedium",
+  "window": [
+   55,
+   123
+  ]
+ },
+ {
+  "seq": "s5/cylindersmall_pass_1",
+  "obj": "cylindersmall",
+  "window": [
+   55,
+   123
+  ]
+ },
+ {
+  "seq": "s5/doorknob_lift",
+  "obj": "doorknob",
+  "window": [
+   82,
+   226
+  ]
+ },
+ {
+  "seq": "s5/doorknob_lift",
+  "obj": "doorknob",
+  "window": [
+   237,
+   323
+  ]
+ },
+ {
+  "seq": "s5/doorknob_lift",
+  "obj": "doorknob",
+  "window": [
+   338,
+   424
+  ]
+ },
+ {
+  "seq": "s5/duck_lift",
+  "obj": "duck",
+  "window": [
+   56,
+   139
+  ]
+ },
+ {
+  "seq": "s5/duck_lift",
+  "obj": "duck",
+  "window": [
+   146,
+   230
+  ]
+ },
+ {
+  "seq": "s5/duck_lift",
+  "obj": "duck",
+  "window": [
+   289,
+   415
+  ]
+ },
+ {
+  "seq": "s5/duck_pass_1",
+  "obj": "duck",
+  "window": [
+   55,
+   132
+  ]
+ },
+ {
+  "seq": "s5/elephant_lift",
+  "obj": "elephant",
+  "window": [
+   103,
+   170
+  ]
+ },
+ {
+  "seq": "s5/elephant_lift",
+  "obj": "elephant",
+  "window": [
+   178,
+   307
+  ]
+ },
+ {
+  "seq": "s5/elephant_pass_1",
+  "obj": "elephant",
+  "window": [
+   45,
+   124
+  ]
+ },
+ {
+  "seq": "s5/flute_pass_1",
+  "obj": "flute",
+  "window": [
+   50,
+   109
+  ]
+ },
+ {
+  "seq": "s5/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   43,
+   112
+  ]
+ },
+ {
+  "seq": "s5/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   298,
+   368
+  ]
+ },
+ {
+  "seq": "s5/gamecontroller_pass_1",
+  "obj": "gamecontroller",
+  "window": [
+   51,
+   133
+  ]
+ },
+ {
+  "seq": "s5/hammer_pass_1",
+  "obj": "hammer",
+  "window": [
+   55,
+   139
+  ]
+ },
+ {
+  "seq": "s5/hand_pass_1",
+  "obj": "hand",
+  "window": [
+   47,
+   125
+  ]
+ },
+ {
+  "seq": "s5/mouse_lift",
+  "obj": "mouse",
+  "window": [
+   52,
+   161
+  ]
+ },
+ {
+  "seq": "s5/mouse_pass_1",
+  "obj": "mouse",
+  "window": [
+   56,
+   116
+  ]
+ },
+ {
+  "seq": "s5/mug_pass_1",
+  "obj": "mug",
+  "window": [
+   59,
+   141
+  ]
+ },
+ {
+  "seq": "s5/phone_pass_1",
+  "obj": "phone",
+  "window": [
+   50,
+   133
+  ]
+ },
+ {
+  "seq": "s5/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   55,
+   133
+  ]
+ },
+ {
+  "seq": "s5/piggybank_pass_1",
+  "obj": "piggybank",
+  "window": [
+   57,
+   141
+  ]
+ },
+ {
+  "seq": "s5/pyramidlarge_pass_1",
+  "obj": "pyramidlarge",
+  "window": [
+   54,
+   154
+  ]
+ },
+ {
+  "seq": "s5/pyramidmedium_pass_1",
+  "obj": "pyramidmedium",
+  "window": [
+   52,
+   189
+  ]
+ },
+ {
+  "seq": "s5/scissors_pass_1",
+  "obj": "scissors",
+  "window": [
+   58,
+   150
+  ]
+ },
+ {
+  "seq": "s5/spherelarge_lift",
+  "obj": "spherelarge",
+  "window": [
+   129,
+   211
+  ]
+ },
+ {
+  "seq": "s5/spherelarge_lift",
+  "obj": "spherelarge",
+  "window": [
+   231,
+   285
+  ]
+ },
+ {
+  "seq": "s5/spherelarge_pass_1",
+  "obj": "spherelarge",
+  "window": [
+   50,
+   130
+  ]
+ },
+ {
+  "seq": "s5/spheremedium_lift",
+  "obj": "spheremedium",
+  "window": [
+   55,
+   206
+  ]
+ },
+ {
+  "seq": "s5/spheremedium_lift",
+  "obj": "spheremedium",
+  "window": [
+   257,
+   327
+  ]
+ },
+ {
+  "seq": "s5/spheremedium_pass_1",
+  "obj": "spheremedium",
+  "window": [
+   59,
+   127
+  ]
+ },
+ {
+  "seq": "s5/stamp_pass_1",
+  "obj": "stamp",
+  "window": [
+   49,
+   118
+  ]
+ },
+ {
+  "seq": "s5/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   54,
+   124
+  ]
+ },
+ {
+  "seq": "s5/stanfordbunny_pass_1",
+  "obj": "stanfordbunny",
+  "window": [
+   51,
+   121
+  ]
+ },
+ {
+  "seq": "s5/stapler_pass_1",
+  "obj": "stapler",
+  "window": [
+   61,
+   119
+  ]
+ },
+ {
+  "seq": "s5/teapot_pass_1",
+  "obj": "teapot",
+  "window": [
+   85,
+   146
+  ]
+ },
+ {
+  "seq": "s5/toothpaste_pass_1",
+  "obj": "toothpaste",
+  "window": [
+   35,
+   94
+  ]
+ },
+ {
+  "seq": "s5/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   92,
+   160
+  ]
+ },
+ {
+  "seq": "s5/toruslarge_pass_1",
+  "obj": "toruslarge",
+  "window": [
+   42,
+   107
+  ]
+ },
+ {
+  "seq": "s5/torusmedium_pass_1",
+  "obj": "torusmedium",
+  "window": [
+   38,
+   98
+  ]
+ },
+ {
+  "seq": "s5/train_lift",
+  "obj": "train",
+  "window": [
+   121,
+   222
+  ]
+ },
+ {
+  "seq": "s5/train_lift",
+  "obj": "train",
+  "window": [
+   230,
+   300
+  ]
+ },
+ {
+  "seq": "s5/train_lift",
+  "obj": "train",
+  "window": [
+   446,
+   507
+  ]
+ },
+ {
+  "seq": "s5/train_pass_1",
+  "obj": "train",
+  "window": [
+   52,
+   131
+  ]
+ },
+ {
+  "seq": "s5/watch_pass_1",
+  "obj": "watch",
+  "window": [
+   57,
+   128
+  ]
+ },
+ {
+  "seq": "s5/waterbottle_lift",
+  "obj": "waterbottle",
+  "window": [
+   110,
+   168
+  ]
+ },
+ {
+  "seq": "s5/waterbottle_lift",
+  "obj": "waterbottle",
+  "window": [
+   181,
+   303
+  ]
+ },
+ {
+  "seq": "s5/waterbottle_lift",
+  "obj": "waterbottle",
+  "window": [
+   316,
+   380
+  ]
+ },
+ {
+  "seq": "s5/waterbottle_pass_1",
+  "obj": "waterbottle",
+  "window": [
+   39,
+   108
+  ]
+ },
+ {
+  "seq": "s5/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   286,
+   362
+  ]
+ },
+ {
+  "seq": "s5/wineglass_pass_1",
+  "obj": "wineglass",
+  "window": [
+   47,
+   121
+  ]
+ },
+ {
+  "seq": "s6/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   291,
+   346
+  ]
+ },
+ {
+  "seq": "s6/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   378,
+   440
+  ]
+ },
+ {
+  "seq": "s6/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   490,
+   562
+  ]
+ },
+ {
+  "seq": "s6/airplane_pass_1",
+  "obj": "airplane",
+  "window": [
+   64,
+   142
+  ]
+ },
+ {
+  "seq": "s6/alarmclock_lift",
+  "obj": "alarmclock",
+  "window": [
+   288,
+   351
+  ]
+ },
+ {
+  "seq": "s6/alarmclock_lift",
+  "obj": "alarmclock",
+  "window": [
+   364,
+   431
+  ]
+ },
+ {
+  "seq": "s6/alarmclock_lift",
+  "obj": "alarmclock",
+  "window": [
+   488,
+   569
+  ]
+ },
+ {
+  "seq": "s6/alarmclock_pass_1",
+  "obj": "alarmclock",
+  "window": [
+   64,
+   152
+  ]
+ },
+ {
+  "seq": "s6/apple_offhand_1_Retake",
+  "obj": "apple",
+  "window": [
+   62,
+   150
+  ]
+ },
+ {
+  "seq": "s6/apple_pass_1",
+  "obj": "apple",
+  "window": [
+   52,
+   118
+  ]
+ },
+ {
+  "seq": "s6/banana_pass_1",
+  "obj": "banana",
+  "window": [
+   65,
+   121
+  ]
+ },
+ {
+  "seq": "s6/binoculars_pass_1",
+  "obj": "binoculars",
+  "window": [
+   66,
+   155
+  ]
+ },
+ {
+  "seq": "s6/bowl_pass_1",
+  "obj": "bowl",
+  "window": [
+   64,
+   146
+  ]
+ },
+ {
+  "seq": "s6/camera_pass_1",
+  "obj": "camera",
+  "window": [
+   55,
+   115
+  ]
+ },
+ {
+  "seq": "s6/cubelarge_pass_1",
+  "obj": "cubelarge",
+  "window": [
+   64,
+   167
+  ]
+ },
+ {
+  "seq": "s6/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   62,
+   134
+  ]
+ },
+ {
+  "seq": "s6/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   181,
+   261
+  ]
+ },
+ {
+  "seq": "s6/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   326,
+   383
+  ]
+ },
+ {
+  "seq": "s6/cubemedium_pass_1",
+  "obj": "cubemedium",
+  "window": [
+   78,
+   213
+  ]
+ },
+ {
+  "seq": "s6/cubesmall_lift",
+  "obj": "cubesmall",
+  "window": [
+   192,
+   278
+  ]
+ },
+ {
+  "seq": "s6/cubesmall_lift",
+  "obj": "cubesmall",
+  "window": [
+   291,
+   375
+  ]
+ },
+ {
+  "seq": "s6/cubesmall_offhand_1",
+  "obj": "cubesmall",
+  "window": [
+   65,
+   172
+  ]
+ },
+ {
+  "seq": "s6/cubesmall_pass_1",
+  "obj": "cubesmall",
+  "window": [
+   61,
+   132
+  ]
+ },
+ {
+  "seq": "s6/cup_lift",
+  "obj": "cup",
+  "window": [
+   70,
+   134
+  ]
+ },
+ {
+  "seq": "s6/cup_lift",
+  "obj": "cup",
+  "window": [
+   323,
+   380
+  ]
+ },
+ {
+  "seq": "s6/cup_pass_1",
+  "obj": "cup",
+  "window": [
+   60,
+   133
+  ]
+ },
+ {
+  "seq": "s6/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   62,
+   176
+  ]
+ },
+ {
+  "seq": "s6/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   186,
+   266
+  ]
+ },
+ {
+  "seq": "s6/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   381,
+   453
+  ]
+ },
+ {
+  "seq": "s6/cylinderlarge_pass_1",
+  "obj": "cylinderlarge",
+  "window": [
+   64,
+   165
+  ]
+ },
+ {
+  "seq": "s6/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   265,
+   371
+  ]
+ },
+ {
+  "seq": "s6/cylindermedium_pass_1",
+  "obj": "cylindermedium",
+  "window": [
+   60,
+   128
+  ]
+ },
+ {
+  "seq": "s6/cylindersmall_pass_1",
+  "obj": "cylindersmall",
+  "window": [
+   57,
+   128
+  ]
+ },
+ {
+  "seq": "s6/doorknob_lift",
+  "obj": "doorknob",
+  "window": [
+   95,
+   236
+  ]
+ },
+ {
+  "seq": "s6/duck_lift",
+  "obj": "duck",
+  "window": [
+   53,
+   110
+  ]
+ },
+ {
+  "seq": "s6/duck_pass_1",
+  "obj": "duck",
+  "window": [
+   60,
+   134
+  ]
+ },
+ {
+  "seq": "s6/eyeglasses_lift",
+  "obj": "eyeglasses",
+  "window": [
+   315,
+   383
+  ]
+ },
+ {
+  "seq": "s6/eyeglasses_lift",
+  "obj": "eyeglasses",
+  "window": [
+   405,
+   462
+  ]
+ },
+ {
+  "seq": "s6/eyeglasses_pass_1",
+  "obj": "eyeglasses",
+  "window": [
+   65,
+   190
+  ]
+ },
+ {
+  "seq": "s6/flashlight_pass_1",
+  "obj": "flashlight",
+  "window": [
+   62,
+   132
+  ]
+ },
+ {
+  "seq": "s6/flute_lift",
+  "obj": "flute",
+  "window": [
+   63,
+   129
+  ]
+ },
+ {
+  "seq": "s6/flute_lift",
+  "obj": "flute",
+  "window": [
+   374,
+   431
+  ]
+ },
+ {
+  "seq": "s6/flute_pass_1",
+  "obj": "flute",
+  "window": [
+   65,
+   163
+  ]
+ },
+ {
+  "seq": "s6/fryingpan_pass_1",
+  "obj": "fryingpan",
+  "window": [
+   63,
+   156
+  ]
+ },
+ {
+  "seq": "s6/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   56,
+   170
+  ]
+ },
+ {
+  "seq": "s6/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   184,
+   246
+  ]
+ },
+ {
+  "seq": "s6/gamecontroller_pass_1",
+  "obj": "gamecontroller",
+  "window": [
+   58,
+   125
+  ]
+ },
+ {
+  "seq": "s6/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   64,
+   126
+  ]
+ },
+ {
+  "seq": "s6/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   395,
+   463
+  ]
+ },
+ {
+  "seq": "s6/hammer_pass_1",
+  "obj": "hammer",
+  "window": [
+   62,
+   123
+  ]
+ },
+ {
+  "seq": "s6/hand_lift",
+  "obj": "hand",
+  "window": [
+   77,
+   130
+  ]
+ },
+ {
+  "seq": "s6/hand_lift",
+  "obj": "hand",
+  "window": [
+   138,
+   225
+  ]
+ },
+ {
+  "seq": "s6/hand_lift",
+  "obj": "hand",
+  "window": [
+   363,
+   475
+  ]
+ },
+ {
+  "seq": "s6/hand_pass_1",
+  "obj": "hand",
+  "window": [
+   57,
+   147
+  ]
+ },
+ {
+  "seq": "s6/headphones_pass_1",
+  "obj": "headphones",
+  "window": [
+   54,
+   138
+  ]
+ },
+ {
+  "seq": "s6/knife_lift",
+  "obj": "knife",
+  "window": [
+   60,
+   119
+  ]
+ },
+ {
+  "seq": "s6/knife_lift",
+  "obj": "knife",
+  "window": [
+   239,
+   294
+  ]
+ },
+ {
+  "seq": "s6/mouse_lift",
+  "obj": "mouse",
+  "window": [
+   71,
+   134
+  ]
+ },
+ {
+  "seq": "s6/mouse_lift",
+  "obj": "mouse",
+  "window": [
+   292,
+   376
+  ]
+ },
+ {
+  "seq": "s6/mouse_pass_1",
+  "obj": "mouse",
+  "window": [
+   69,
+   146
+  ]
+ },
+ {
+  "seq": "s6/mug_lift",
+  "obj": "mug",
+  "window": [
+   121,
+   180
+  ]
+ },
+ {
+  "seq": "s6/mug_lift",
+  "obj": "mug",
+  "window": [
+   260,
+   354
+  ]
+ },
+ {
+  "seq": "s6/mug_pass_1",
+  "obj": "mug",
+  "window": [
+   67,
+   203
+  ]
+ },
+ {
+  "seq": "s6/phone_lift",
+  "obj": "phone",
+  "window": [
+   210,
+   273
+  ]
+ },
+ {
+  "seq": "s6/phone_pass_1",
+  "obj": "phone",
+  "window": [
+   63,
+   139
+  ]
+ },
+ {
+  "seq": "s6/piggybank_lift_Retake",
+  "obj": "piggybank",
+  "window": [
+   70,
+   158
+  ]
+ },
+ {
+  "seq": "s6/piggybank_pass_1",
+  "obj": "piggybank",
+  "window": [
+   62,
+   193
+  ]
+ },
+ {
+  "seq": "s6/pyramidlarge_lift",
+  "obj": "pyramidlarge",
+  "window": [
+   75,
+   206
+  ]
+ },
+ {
+  "seq": "s6/pyramidlarge_lift",
+  "obj": "pyramidlarge",
+  "window": [
+   368,
+   436
+  ]
+ },
+ {
+  "seq": "s6/pyramidlarge_pass_1",
+  "obj": "pyramidlarge",
+  "window": [
+   68,
+   193
+  ]
+ },
+ {
+  "seq": "s6/pyramidmedium_pass_1",
+  "obj": "pyramidmedium",
+  "window": [
+   63,
+   166
+  ]
+ },
+ {
+  "seq": "s6/spherelarge_lift",
+  "obj": "spherelarge",
+  "window": [
+   50,
+   118
+  ]
+ },
+ {
+  "seq": "s6/spherelarge_pass_1",
+  "obj": "spherelarge",
+  "window": [
+   52,
+   164
+  ]
+ },
+ {
+  "seq": "s6/spheremedium_pass_1",
+  "obj": "spheremedium",
+  "window": [
+   64,
+   181
+  ]
+ },
+ {
+  "seq": "s6/spheresmall_pass_1",
+  "obj": "spheresmall",
+  "window": [
+   61,
+   168
+  ]
+ },
+ {
+  "seq": "s6/stamp_pass_1",
+  "obj": "stamp",
+  "window": [
+   56,
+   157
+  ]
+ },
+ {
+  "seq": "s6/stanfordbunny_pass_1",
+  "obj": "stanfordbunny",
+  "window": [
+   56,
+   184
+  ]
+ },
+ {
+  "seq": "s6/stapler_lift",
+  "obj": "stapler",
+  "window": [
+   60,
+   187
+  ]
+ },
+ {
+  "seq": "s6/stapler_offhand_1_Retake",
+  "obj": "stapler",
+  "window": [
+   102,
+   206
+  ]
+ },
+ {
+  "seq": "s6/stapler_pass_1",
+  "obj": "stapler",
+  "window": [
+   55,
+   130
+  ]
+ },
+ {
+  "seq": "s6/teapot_pass_1",
+  "obj": "teapot",
+  "window": [
+   60,
+   200
+  ]
+ },
+ {
+  "seq": "s6/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   203,
+   268
+  ]
+ },
+ {
+  "seq": "s6/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   315,
+   390
+  ]
+ },
+ {
+  "seq": "s6/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   451,
+   506
+  ]
+ },
+ {
+  "seq": "s6/toothpaste_pass_1",
+  "obj": "toothpaste",
+  "window": [
+   61,
+   148
+  ]
+ },
+ {
+  "seq": "s6/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   157,
+   221
+  ]
+ },
+ {
+  "seq": "s6/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   233,
+   296
+  ]
+ },
+ {
+  "seq": "s6/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   310,
+   365
+  ]
+ },
+ {
+  "seq": "s6/toruslarge_pass_1",
+  "obj": "toruslarge",
+  "window": [
+   66,
+   188
+  ]
+ },
+ {
+  "seq": "s6/torusmedium_pass_1",
+  "obj": "torusmedium",
+  "window": [
+   75,
+   169
+  ]
+ },
+ {
+  "seq": "s6/torussmall_pass_1",
+  "obj": "torussmall",
+  "window": [
+   77,
+   172
+  ]
+ },
+ {
+  "seq": "s6/train_pass_1",
+  "obj": "train",
+  "window": [
+   70,
+   173
+  ]
+ },
+ {
+  "seq": "s6/watch_pass_1",
+  "obj": "watch",
+  "window": [
+   85,
+   203
+  ]
+ },
+ {
+  "seq": "s6/waterbottle_pass_1",
+  "obj": "waterbottle",
+  "window": [
+   72,
+   173
+  ]
+ },
+ {
+  "seq": "s6/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   58,
+   127
+  ]
+ },
+ {
+  "seq": "s6/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   262,
+   347
+  ]
+ },
+ {
+  "seq": "s6/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   356,
+   446
+  ]
+ },
+ {
+  "seq": "s6/wineglass_pass_1",
+  "obj": "wineglass",
+  "window": [
+   61,
+   163
+  ]
+ },
+ {
+  "seq": "s7/airplane_lift_Retake",
+  "obj": "airplane",
+  "window": [
+   204,
+   264
+  ]
+ },
+ {
+  "seq": "s7/airplane_lift_Retake",
+  "obj": "airplane",
+  "window": [
+   388,
+   446
+  ]
+ },
+ {
+  "seq": "s7/airplane_pass_1",
+  "obj": "airplane",
+  "window": [
+   53,
+   149
+  ]
+ },
+ {
+  "seq": "s7/alarmclock_lift",
+  "obj": "alarmclock",
+  "window": [
+   90,
+   199
+  ]
+ },
+ {
+  "seq": "s7/apple_lift",
+  "obj": "apple",
+  "window": [
+   53,
+   106
+  ]
+ },
+ {
+  "seq": "s7/apple_lift",
+  "obj": "apple",
+  "window": [
+   114,
+   205
+  ]
+ },
+ {
+  "seq": "s7/apple_lift",
+  "obj": "apple",
+  "window": [
+   311,
+   404
+  ]
+ },
+ {
+  "seq": "s7/apple_pass_1",
+  "obj": "apple",
+  "window": [
+   43,
+   136
+  ]
+ },
+ {
+  "seq": "s7/banana_lift",
+  "obj": "banana",
+  "window": [
+   103,
+   229
+  ]
+ },
+ {
+  "seq": "s7/banana_lift",
+  "obj": "banana",
+  "window": [
+   492,
+   551
+  ]
+ },
+ {
+  "seq": "s7/banana_pass_1",
+  "obj": "banana",
+  "window": [
+   59,
+   176
+  ]
+ },
+ {
+  "seq": "s7/binoculars_lift",
+  "obj": "binoculars",
+  "window": [
+   110,
+   166
+  ]
+ },
+ {
+  "seq": "s7/binoculars_lift",
+  "obj": "binoculars",
+  "window": [
+   299,
+   359
+  ]
+ },
+ {
+  "seq": "s7/binoculars_lift",
+  "obj": "binoculars",
+  "window": [
+   368,
+   518
+  ]
+ },
+ {
+  "seq": "s7/binoculars_pass_1",
+  "obj": "binoculars",
+  "window": [
+   56,
+   162
+  ]
+ },
+ {
+  "seq": "s7/bowl_pass_1",
+  "obj": "bowl",
+  "window": [
+   42,
+   155
+  ]
+ },
+ {
+  "seq": "s7/camera_pass_1",
+  "obj": "camera",
+  "window": [
+   60,
+   157
+  ]
+ },
+ {
+  "seq": "s7/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   57,
+   184
+  ]
+ },
+ {
+  "seq": "s7/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   191,
+   246
+  ]
+ },
+ {
+  "seq": "s7/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   316,
+   378
+  ]
+ },
+ {
+  "seq": "s7/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   389,
+   457
+  ]
+ },
+ {
+  "seq": "s7/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   527,
+   594
+  ]
+ },
+ {
+  "seq": "s7/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   609,
+   680
+  ]
+ },
+ {
+  "seq": "s7/cubelarge_pass_1",
+  "obj": "cubelarge",
+  "window": [
+   62,
+   211
+  ]
+ },
+ {
+  "seq": "s7/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   52,
+   139
+  ]
+ },
+ {
+  "seq": "s7/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   149,
+   305
+  ]
+ },
+ {
+  "seq": "s7/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   536,
+   593
+  ]
+ },
+ {
+  "seq": "s7/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   602,
+   660
+  ]
+ },
+ {
+  "seq": "s7/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   729,
+   787
+  ]
+ },
+ {
+  "seq": "s7/cubemedium_pass_1",
+  "obj": "cubemedium",
+  "window": [
+   32,
+   141
+  ]
+ },
+ {
+  "seq": "s7/cubesmall_pass_1",
+  "obj": "cubesmall",
+  "window": [
+   37,
+   136
+  ]
+ },
+ {
+  "seq": "s7/cup_pass_1",
+  "obj": "cup",
+  "window": [
+   55,
+   152
+  ]
+ },
+ {
+  "seq": "s7/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   96,
+   235
+  ]
+ },
+ {
+  "seq": "s7/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   409,
+   468
+  ]
+ },
+ {
+  "seq": "s7/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   593,
+   652
+  ]
+ },
+ {
+  "seq": "s7/cylindermedium_pass_1",
+  "obj": "cylindermedium",
+  "window": [
+   61,
+   145
+  ]
+ },
+ {
+  "seq": "s7/cylindersmall_pass_1",
+  "obj": "cylindersmall",
+  "window": [
+   50,
+   116
+  ]
+ },
+ {
+  "seq": "s7/doorknob_lift",
+  "obj": "doorknob",
+  "window": [
+   162,
+   330
+  ]
+ },
+ {
+  "seq": "s7/duck_pass_1",
+  "obj": "duck",
+  "window": [
+   41,
+   132
+  ]
+ },
+ {
+  "seq": "s7/elephant_pass_1",
+  "obj": "elephant",
+  "window": [
+   36,
+   132
+  ]
+ },
+ {
+  "seq": "s7/eyeglasses_lift",
+  "obj": "eyeglasses",
+  "window": [
+   107,
+   162
+  ]
+ },
+ {
+  "seq": "s7/eyeglasses_lift",
+  "obj": "eyeglasses",
+  "window": [
+   242,
+   299
+  ]
+ },
+ {
+  "seq": "s7/eyeglasses_lift",
+  "obj": "eyeglasses",
+  "window": [
+   440,
+   496
+  ]
+ },
+ {
+  "seq": "s7/eyeglasses_lift",
+  "obj": "eyeglasses",
+  "window": [
+   509,
+   578
+  ]
+ },
+ {
+  "seq": "s7/eyeglasses_pass_1",
+  "obj": "eyeglasses",
+  "window": [
+   34,
+   156
+  ]
+ },
+ {
+  "seq": "s7/flashlight_lift",
+  "obj": "flashlight",
+  "window": [
+   57,
+   142
+  ]
+ },
+ {
+  "seq": "s7/flashlight_lift",
+  "obj": "flashlight",
+  "window": [
+   150,
+   317
+  ]
+ },
+ {
+  "seq": "s7/flashlight_lift",
+  "obj": "flashlight",
+  "window": [
+   324,
+   378
+  ]
+ },
+ {
+  "seq": "s7/flashlight_lift",
+  "obj": "flashlight",
+  "window": [
+   385,
+   438
+  ]
+ },
+ {
+  "seq": "s7/flashlight_pass_1",
+  "obj": "flashlight",
+  "window": [
+   41,
+   120
+  ]
+ },
+ {
+  "seq": "s7/flute_pass_1",
+  "obj": "flute",
+  "window": [
+   38,
+   122
+  ]
+ },
+ {
+  "seq": "s7/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   133,
+   226
+  ]
+ },
+ {
+  "seq": "s7/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   234,
+   393
+  ]
+ },
+ {
+  "seq": "s7/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   466,
+   527
+  ]
+ },
+ {
+  "seq": "s7/gamecontroller_pass_1",
+  "obj": "gamecontroller",
+  "window": [
+   31,
+   125
+  ]
+ },
+ {
+  "seq": "s7/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   41,
+   162
+  ]
+ },
+ {
+  "seq": "s7/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   273,
+   327
+  ]
+ },
+ {
+  "seq": "s7/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   341,
+   519
+  ]
+ },
+ {
+  "seq": "s7/hammer_pass_1",
+  "obj": "hammer",
+  "window": [
+   39,
+   108
+  ]
+ },
+ {
+  "seq": "s7/hand_pass_1",
+  "obj": "hand",
+  "window": [
+   49,
+   124
+  ]
+ },
+ {
+  "seq": "s7/headphones_lift",
+  "obj": "headphones",
+  "window": [
+   89,
+   200
+  ]
+ },
+ {
+  "seq": "s7/headphones_pass_1",
+  "obj": "headphones",
+  "window": [
+   31,
+   93
+  ]
+ },
+ {
+  "seq": "s7/lightbulb_pass_1",
+  "obj": "lightbulb",
+  "window": [
+   32,
+   91
+  ]
+ },
+ {
+  "seq": "s7/mouse_pass_1",
+  "obj": "mouse",
+  "window": [
+   41,
+   94
+  ]
+ },
+ {
+  "seq": "s7/mug_lift",
+  "obj": "mug",
+  "window": [
+   158,
+   281
+  ]
+ },
+ {
+  "seq": "s7/mug_lift",
+  "obj": "mug",
+  "window": [
+   292,
+   347
+  ]
+ },
+ {
+  "seq": "s7/mug_lift",
+  "obj": "mug",
+  "window": [
+   357,
+   437
+  ]
+ },
+ {
+  "seq": "s7/mug_lift",
+  "obj": "mug",
+  "window": [
+   555,
+   608
+  ]
+ },
+ {
+  "seq": "s7/phone_pass_1",
+  "obj": "phone",
+  "window": [
+   37,
+   98
+  ]
+ },
+ {
+  "seq": "s7/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   38,
+   151
+  ]
+ },
+ {
+  "seq": "s7/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   159,
+   214
+  ]
+ },
+ {
+  "seq": "s7/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   221,
+   351
+  ]
+ },
+ {
+  "seq": "s7/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   482,
+   559
+  ]
+ },
+ {
+  "seq": "s7/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   637,
+   717
+  ]
+ },
+ {
+  "seq": "s7/pyramidlarge_lift",
+  "obj": "pyramidlarge",
+  "window": [
+   33,
+   101
+  ]
+ },
+ {
+  "seq": "s7/pyramidlarge_lift",
+  "obj": "pyramidlarge",
+  "window": [
+   160,
+   254
+  ]
+ },
+ {
+  "seq": "s7/pyramidlarge_pass_1",
+  "obj": "pyramidlarge",
+  "window": [
+   29,
+   90
+  ]
+ },
+ {
+  "seq": "s7/pyramidmedium_pass_1",
+  "obj": "pyramidmedium",
+  "window": [
+   33,
+   101
+  ]
+ },
+ {
+  "seq": "s7/pyramidsmall_pass_1",
+  "obj": "pyramidsmall",
+  "window": [
+   35,
+   90
+  ]
+ },
+ {
+  "seq": "s7/spherelarge_lift",
+  "obj": "spherelarge",
+  "window": [
+   209,
+   293
+  ]
+ },
+ {
+  "seq": "s7/spherelarge_lift",
+  "obj": "spherelarge",
+  "window": [
+   294,
+   348
+  ]
+ },
+ {
+  "seq": "s7/spherelarge_pass_1",
+  "obj": "spherelarge",
+  "window": [
+   40,
+   104
+  ]
+ },
+ {
+  "seq": "s7/spheremedium_pass_1",
+  "obj": "spheremedium",
+  "window": [
+   40,
+   97
+  ]
+ },
+ {
+  "seq": "s7/spheresmall_pass_1",
+  "obj": "spheresmall",
+  "window": [
+   48,
+   114
+  ]
+ },
+ {
+  "seq": "s7/stamp_pass_1",
+  "obj": "stamp",
+  "window": [
+   30,
+   119
+  ]
+ },
+ {
+  "seq": "s7/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   33,
+   173
+  ]
+ },
+ {
+  "seq": "s7/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   185,
+   387
+  ]
+ },
+ {
+  "seq": "s7/stanfordbunny_pass_1",
+  "obj": "stanfordbunny",
+  "window": [
+   36,
+   109
+  ]
+ },
+ {
+  "seq": "s7/stapler_pass_1",
+  "obj": "stapler",
+  "window": [
+   31,
+   98
+  ]
+ },
+ {
+  "seq": "s7/teapot_pass_1",
+  "obj": "teapot",
+  "window": [
+   48,
+   157
+  ]
+ },
+ {
+  "seq": "s7/toothbrush_pass_1",
+  "obj": "toothbrush",
+  "window": [
+   50,
+   116
+  ]
+ },
+ {
+  "seq": "s7/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   195,
+   249
+  ]
+ },
+ {
+  "seq": "s7/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   265,
+   363
+  ]
+ },
+ {
+  "seq": "s7/torussmall_pass_1",
+  "obj": "torussmall",
+  "window": [
+   58,
+   133
+  ]
+ },
+ {
+  "seq": "s7/train_lift",
+  "obj": "train",
+  "window": [
+   59,
+   159
+  ]
+ },
+ {
+  "seq": "s7/train_lift",
+  "obj": "train",
+  "window": [
+   166,
+   255
+  ]
+ },
+ {
+  "seq": "s7/train_lift",
+  "obj": "train",
+  "window": [
+   267,
+   363
+  ]
+ },
+ {
+  "seq": "s7/train_lift",
+  "obj": "train",
+  "window": [
+   441,
+   498
+  ]
+ },
+ {
+  "seq": "s7/train_lift",
+  "obj": "train",
+  "window": [
+   516,
+   570
+  ]
+ },
+ {
+  "seq": "s7/train_pass_1",
+  "obj": "train",
+  "window": [
+   50,
+   128
+  ]
+ },
+ {
+  "seq": "s7/watch_pass_1",
+  "obj": "watch",
+  "window": [
+   49,
+   116
+  ]
+ },
+ {
+  "seq": "s7/waterbottle_pass_1",
+  "obj": "waterbottle",
+  "window": [
+   52,
+   121
+  ]
+ },
+ {
+  "seq": "s7/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   54,
+   155
+  ]
+ },
+ {
+  "seq": "s7/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   163,
+   320
+  ]
+ },
+ {
+  "seq": "s7/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   389,
+   448
+  ]
+ },
+ {
+  "seq": "s7/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   467,
+   534
+  ]
+ },
+ {
+  "seq": "s7/wineglass_pass_1",
+  "obj": "wineglass",
+  "window": [
+   50,
+   159
+  ]
+ },
+ {
+  "seq": "s8/airplane_pass_1",
+  "obj": "airplane",
+  "window": [
+   49,
+   134
+  ]
+ },
+ {
+  "seq": "s8/alarmclock_pass_1",
+  "obj": "alarmclock",
+  "window": [
+   59,
+   139
+  ]
+ },
+ {
+  "seq": "s8/apple_lift",
+  "obj": "apple",
+  "window": [
+   88,
+   165
+  ]
+ },
+ {
+  "seq": "s8/apple_lift",
+  "obj": "apple",
+  "window": [
+   174,
+   251
+  ]
+ },
+ {
+  "seq": "s8/apple_lift",
+  "obj": "apple",
+  "window": [
+   265,
+   353
+  ]
+ },
+ {
+  "seq": "s8/apple_pass_1",
+  "obj": "apple",
+  "window": [
+   48,
+   116
+  ]
+ },
+ {
+  "seq": "s8/banana_lift",
+  "obj": "banana",
+  "window": [
+   146,
+   231
+  ]
+ },
+ {
+  "seq": "s8/banana_pass_1",
+  "obj": "banana",
+  "window": [
+   43,
+   126
+  ]
+ },
+ {
+  "seq": "s8/binoculars_pass_1",
+  "obj": "binoculars",
+  "window": [
+   42,
+   129
+  ]
+ },
+ {
+  "seq": "s8/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   383,
+   450
+  ]
+ },
+ {
+  "seq": "s8/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   462,
+   515
+  ]
+ },
+ {
+  "seq": "s8/bowl_offhand_1",
+  "obj": "bowl",
+  "window": [
+   39,
+   174
+  ]
+ },
+ {
+  "seq": "s8/bowl_pass_1",
+  "obj": "bowl",
+  "window": [
+   40,
+   117
+  ]
+ },
+ {
+  "seq": "s8/camera_offhand_1",
+  "obj": "camera",
+  "window": [
+   110,
+   225
+  ]
+ },
+ {
+  "seq": "s8/camera_pass_1",
+  "obj": "camera",
+  "window": [
+   50,
+   119
+  ]
+ },
+ {
+  "seq": "s8/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   315,
+   375
+  ]
+ },
+ {
+  "seq": "s8/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   392,
+   445
+  ]
+ },
+ {
+  "seq": "s8/cubelarge_lift",
+  "obj": "cubelarge",
+  "window": [
+   459,
+   515
+  ]
+ },
+ {
+  "seq": "s8/cubelarge_offhand_1",
+  "obj": "cubelarge",
+  "window": [
+   48,
+   208
+  ]
+ },
+ {
+  "seq": "s8/cubelarge_pass_1",
+  "obj": "cubelarge",
+  "window": [
+   63,
+   172
+  ]
+ },
+ {
+  "seq": "s8/cubemedium_offhand_1",
+  "obj": "cubemedium",
+  "window": [
+   52,
+   187
+  ]
+ },
+ {
+  "seq": "s8/cubemedium_pass_1",
+  "obj": "cubemedium",
+  "window": [
+   40,
+   121
+  ]
+ },
+ {
+  "seq": "s8/cubesmall_lift",
+  "obj": "cubesmall",
+  "window": [
+   64,
+   135
+  ]
+ },
+ {
+  "seq": "s8/cubesmall_lift",
+  "obj": "cubesmall",
+  "window": [
+   148,
+   227
+  ]
+ },
+ {
+  "seq": "s8/cubesmall_offhand_1",
+  "obj": "cubesmall",
+  "window": [
+   68,
+   212
+  ]
+ },
+ {
+  "seq": "s8/cubesmall_pass_1",
+  "obj": "cubesmall",
+  "window": [
+   47,
+   132
+  ]
+ },
+ {
+  "seq": "s8/cup_offhand_1",
+  "obj": "cup",
+  "window": [
+   42,
+   198
+  ]
+ },
+ {
+  "seq": "s8/cup_pass_1",
+  "obj": "cup",
+  "window": [
+   35,
+   121
+  ]
+ },
+ {
+  "seq": "s8/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   103,
+   336
+  ]
+ },
+ {
+  "seq": "s8/cylinderlarge_lift",
+  "obj": "cylinderlarge",
+  "window": [
+   465,
+   520
+  ]
+ },
+ {
+  "seq": "s8/cylinderlarge_offhand_1",
+  "obj": "cylinderlarge",
+  "window": [
+   57,
+   191
+  ]
+ },
+ {
+  "seq": "s8/cylinderlarge_pass_1",
+  "obj": "cylinderlarge",
+  "window": [
+   44,
+   113
+  ]
+ },
+ {
+  "seq": "s8/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   47,
+   315
+  ]
+ },
+ {
+  "seq": "s8/cylindermedium_pass_1",
+  "obj": "cylindermedium",
+  "window": [
+   48,
+   136
+  ]
+ },
+ {
+  "seq": "s8/cylindersmall_lift",
+  "obj": "cylindersmall",
+  "window": [
+   61,
+   158
+  ]
+ },
+ {
+  "seq": "s8/cylindersmall_lift",
+  "obj": "cylindersmall",
+  "window": [
+   229,
+   284
+  ]
+ },
+ {
+  "seq": "s8/cylindersmall_lift",
+  "obj": "cylindersmall",
+  "window": [
+   293,
+   395
+  ]
+ },
+ {
+  "seq": "s8/doorknob_lift",
+  "obj": "doorknob",
+  "window": [
+   90,
+   339
+  ]
+ },
+ {
+  "seq": "s8/duck_lift",
+  "obj": "duck",
+  "window": [
+   48,
+   298
+  ]
+ },
+ {
+  "seq": "s8/duck_lift",
+  "obj": "duck",
+  "window": [
+   315,
+   422
+  ]
+ },
+ {
+  "seq": "s8/duck_pass_1",
+  "obj": "duck",
+  "window": [
+   63,
+   148
+  ]
+ },
+ {
+  "seq": "s8/elephant_lift",
+  "obj": "elephant",
+  "window": [
+   50,
+   328
+  ]
+ },
+ {
+  "seq": "s8/elephant_lift",
+  "obj": "elephant",
+  "window": [
+   341,
+   464
+  ]
+ },
+ {
+  "seq": "s8/elephant_lift",
+  "obj": "elephant",
+  "window": [
+   483,
+   538
+  ]
+ },
+ {
+  "seq": "s8/elephant_pass_1",
+  "obj": "elephant",
+  "window": [
+   66,
+   149
+  ]
+ },
+ {
+  "seq": "s8/eyeglasses_pass_1",
+  "obj": "eyeglasses",
+  "window": [
+   58,
+   166
+  ]
+ },
+ {
+  "seq": "s8/flashlight_offhand_1",
+  "obj": "flashlight",
+  "window": [
+   65,
+   240
+  ]
+ },
+ {
+  "seq": "s8/flashlight_pass_1",
+  "obj": "flashlight",
+  "window": [
+   49,
+   120
+  ]
+ },
+ {
+  "seq": "s8/flute_pass_1",
+  "obj": "flute",
+  "window": [
+   52,
+   188
+  ]
+ },
+ {
+  "seq": "s8/fryingpan_lift",
+  "obj": "fryingpan",
+  "window": [
+   59,
+   161
+  ]
+ },
+ {
+  "seq": "s8/fryingpan_lift",
+  "obj": "fryingpan",
+  "window": [
+   235,
+   292
+  ]
+ },
+ {
+  "seq": "s8/fryingpan_lift",
+  "obj": "fryingpan",
+  "window": [
+   302,
+   360
+  ]
+ },
+ {
+  "seq": "s8/fryingpan_lift",
+  "obj": "fryingpan",
+  "window": [
+   484,
+   540
+  ]
+ },
+ {
+  "seq": "s8/fryingpan_offhand_1",
+  "obj": "fryingpan",
+  "window": [
+   49,
+   240
+  ]
+ },
+ {
+  "seq": "s8/fryingpan_pass_1",
+  "obj": "fryingpan",
+  "window": [
+   50,
+   169
+  ]
+ },
+ {
+  "seq": "s8/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   55,
+   139
+  ]
+ },
+ {
+  "seq": "s8/gamecontroller_lift",
+  "obj": "gamecontroller",
+  "window": [
+   148,
+   234
+  ]
+ },
+ {
+  "seq": "s8/gamecontroller_pass_1",
+  "obj": "gamecontroller",
+  "window": [
+   53,
+   144
+  ]
+ },
+ {
+  "seq": "s8/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   198,
+   256
+  ]
+ },
+ {
+  "seq": "s8/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   270,
+   325
+  ]
+ },
+ {
+  "seq": "s8/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   342,
+   407
+  ]
+ },
+ {
+  "seq": "s8/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   438,
+   499
+  ]
+ },
+ {
+  "seq": "s8/hammer_lift",
+  "obj": "hammer",
+  "window": [
+   536,
+   623
+  ]
+ },
+ {
+  "seq": "s8/hammer_pass_1",
+  "obj": "hammer",
+  "window": [
+   55,
+   135
+  ]
+ },
+ {
+  "seq": "s8/hand_lift",
+  "obj": "hand",
+  "window": [
+   155,
+   275
+  ]
+ },
+ {
+  "seq": "s8/hand_lift",
+  "obj": "hand",
+  "window": [
+   370,
+   432
+  ]
+ },
+ {
+  "seq": "s8/hand_pass_1",
+  "obj": "hand",
+  "window": [
+   47,
+   186
+  ]
+ },
+ {
+  "seq": "s8/headphones_lift",
+  "obj": "headphones",
+  "window": [
+   48,
+   142
+  ]
+ },
+ {
+  "seq": "s8/headphones_lift",
+  "obj": "headphones",
+  "window": [
+   152,
+   207
+  ]
+ },
+ {
+  "seq": "s8/headphones_lift",
+  "obj": "headphones",
+  "window": [
+   214,
+   271
+  ]
+ },
+ {
+  "seq": "s8/headphones_lift",
+  "obj": "headphones",
+  "window": [
+   285,
+   386
+  ]
+ },
+ {
+  "seq": "s8/headphones_lift",
+  "obj": "headphones",
+  "window": [
+   458,
+   588
+  ]
+ },
+ {
+  "seq": "s8/headphones_pass_1",
+  "obj": "headphones",
+  "window": [
+   41,
+   124
+  ]
+ },
+ {
+  "seq": "s8/knife_pass_1",
+  "obj": "knife",
+  "window": [
+   58,
+   116
+  ]
+ },
+ {
+  "seq": "s8/lightbulb_pass_1",
+  "obj": "lightbulb",
+  "window": [
+   40,
+   126
+  ]
+ },
+ {
+  "seq": "s8/mouse_lift",
+  "obj": "mouse",
+  "window": [
+   80,
+   141
+  ]
+ },
+ {
+  "seq": "s8/mouse_lift",
+  "obj": "mouse",
+  "window": [
+   197,
+   314
+  ]
+ },
+ {
+  "seq": "s8/mouse_pass_1",
+  "obj": "mouse",
+  "window": [
+   41,
+   100
+  ]
+ },
+ {
+  "seq": "s8/mug_lift",
+  "obj": "mug",
+  "window": [
+   51,
+   344
+  ]
+ },
+ {
+  "seq": "s8/mug_offhand_1",
+  "obj": "mug",
+  "window": [
+   48,
+   190
+  ]
+ },
+ {
+  "seq": "s8/mug_pass_1",
+  "obj": "mug",
+  "window": [
+   47,
+   150
+  ]
+ },
+ {
+  "seq": "s8/phone_lift",
+  "obj": "phone",
+  "window": [
+   48,
+   295
+  ]
+ },
+ {
+  "seq": "s8/phone_offhand_1",
+  "obj": "phone",
+  "window": [
+   46,
+   258
+  ]
+ },
+ {
+  "seq": "s8/phone_pass_1",
+  "obj": "phone",
+  "window": [
+   41,
+   107
+  ]
+ },
+ {
+  "seq": "s8/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   50,
+   228
+  ]
+ },
+ {
+  "seq": "s8/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   237,
+   335
+  ]
+ },
+ {
+  "seq": "s8/piggybank_lift",
+  "obj": "piggybank",
+  "window": [
+   348,
+   442
+  ]
+ },
+ {
+  "seq": "s8/piggybank_pass_1",
+  "obj": "piggybank",
+  "window": [
+   39,
+   127
+  ]
+ },
+ {
+  "seq": "s8/pyramidlarge_pass_1",
+  "obj": "pyramidlarge",
+  "window": [
+   41,
+   138
+  ]
+ },
+ {
+  "seq": "s8/pyramidmedium_pass_1",
+  "obj": "pyramidmedium",
+  "window": [
+   53,
+   157
+  ]
+ },
+ {
+  "seq": "s8/scissors_pass_1",
+  "obj": "scissors",
+  "window": [
+   39,
+   117
+  ]
+ },
+ {
+  "seq": "s8/spherelarge_lift",
+  "obj": "spherelarge",
+  "window": [
+   275,
+   357
+  ]
+ },
+ {
+  "seq": "s8/spherelarge_pass_1",
+  "obj": "spherelarge",
+  "window": [
+   41,
+   116
+  ]
+ },
+ {
+  "seq": "s8/spheremedium_lift",
+  "obj": "spheremedium",
+  "window": [
+   78,
+   280
+  ]
+ },
+ {
+  "seq": "s8/spheremedium_pass_1",
+  "obj": "spheremedium",
+  "window": [
+   53,
+   147
+  ]
+ },
+ {
+  "seq": "s8/spheresmall_lift",
+  "obj": "spheresmall",
+  "window": [
+   62,
+   177
+  ]
+ },
+ {
+  "seq": "s8/spheresmall_lift",
+  "obj": "spheresmall",
+  "window": [
+   185,
+   264
+  ]
+ },
+ {
+  "seq": "s8/spheresmall_lift",
+  "obj": "spheresmall",
+  "window": [
+   317,
+   372
+  ]
+ },
+ {
+  "seq": "s8/spheresmall_pass_1",
+  "obj": "spheresmall",
+  "window": [
+   58,
+   145
+  ]
+ },
+ {
+  "seq": "s8/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   47,
+   291
+  ]
+ },
+ {
+  "seq": "s8/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   301,
+   395
+  ]
+ },
+ {
+  "seq": "s8/stamp_pass_1",
+  "obj": "stamp",
+  "window": [
+   38,
+   139
+  ]
+ },
+ {
+  "seq": "s8/stanfordbunny_lift",
+  "obj": "stanfordbunny",
+  "window": [
+   48,
+   172
+  ]
+ },
+ {
+  "seq": "s8/stanfordbunny_pass_1",
+  "obj": "stanfordbunny",
+  "window": [
+   43,
+   146
+  ]
+ },
+ {
+  "seq": "s8/stapler_lift",
+  "obj": "stapler",
+  "window": [
+   91,
+   502
+  ]
+ },
+ {
+  "seq": "s8/stapler_pass_1",
+  "obj": "stapler",
+  "window": [
+   45,
+   129
+  ]
+ },
+ {
+  "seq": "s8/teapot_lift",
+  "obj": "teapot",
+  "window": [
+   40,
+   132
+  ]
+ },
+ {
+  "seq": "s8/teapot_pass_1",
+  "obj": "teapot",
+  "window": [
+   36,
+   170
+  ]
+ },
+ {
+  "seq": "s8/toothbrush_pass_1",
+  "obj": "toothbrush",
+  "window": [
+   37,
+   153
+  ]
+ },
+ {
+  "seq": "s8/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   139,
+   218
+  ]
+ },
+ {
+  "seq": "s8/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   273,
+   363
+  ]
+ },
+ {
+  "seq": "s8/toothpaste_pass_1",
+  "obj": "toothpaste",
+  "window": [
+   46,
+   140
+  ]
+ },
+ {
+  "seq": "s8/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   52,
+   119
+  ]
+ },
+ {
+  "seq": "s8/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   232,
+   323
+  ]
+ },
+ {
+  "seq": "s8/toruslarge_lift",
+  "obj": "toruslarge",
+  "window": [
+   336,
+   427
+  ]
+ },
+ {
+  "seq": "s8/toruslarge_pass_1",
+  "obj": "toruslarge",
+  "window": [
+   42,
+   141
+  ]
+ },
+ {
+  "seq": "s8/torusmedium_lift",
+  "obj": "torusmedium",
+  "window": [
+   47,
+   123
+  ]
+ },
+ {
+  "seq": "s8/torusmedium_pass_1",
+  "obj": "torusmedium",
+  "window": [
+   50,
+   123
+  ]
+ },
+ {
+  "seq": "s8/torussmall_pass_1",
+  "obj": "torussmall",
+  "window": [
+   52,
+   171
+  ]
+ },
+ {
+  "seq": "s8/train_lift",
+  "obj": "train",
+  "window": [
+   46,
+   227
+  ]
+ },
+ {
+  "seq": "s8/train_lift",
+  "obj": "train",
+  "window": [
+   236,
+   398
+  ]
+ },
+ {
+  "seq": "s8/train_pass_1",
+  "obj": "train",
+  "window": [
+   51,
+   138
+  ]
+ },
+ {
+  "seq": "s8/watch_lift",
+  "obj": "watch",
+  "window": [
+   382,
+   466
+  ]
+ },
+ {
+  "seq": "s8/watch_pass_1",
+  "obj": "watch",
+  "window": [
+   43,
+   143
+  ]
+ },
+ {
+  "seq": "s8/waterbottle_lift",
+  "obj": "waterbottle",
+  "window": [
+   49,
+   199
+  ]
+ },
+ {
+  "seq": "s8/waterbottle_lift",
+  "obj": "waterbottle",
+  "window": [
+   206,
+   423
+  ]
+ },
+ {
+  "seq": "s8/waterbottle_pass_1",
+  "obj": "waterbottle",
+  "window": [
+   32,
+   112
+  ]
+ },
+ {
+  "seq": "s8/wineglass_lift",
+  "obj": "wineglass",
+  "window": [
+   241,
+   441
+  ]
+ },
+ {
+  "seq": "s8/wineglass_pass_1",
+  "obj": "wineglass",
+  "window": [
+   48,
+   166
+  ]
+ },
+ {
+  "seq": "s9/airplane_lift",
+  "obj": "airplane",
+  "window": [
+   274,
+   331
+  ]
+ },
+ {
+  "seq": "s9/airplane_pass_1",
+  "obj": "airplane",
+  "window": [
+   43,
+   139
+  ]
+ },
+ {
+  "seq": "s9/alarmclock_lift",
+  "obj": "alarmclock",
+  "window": [
+   221,
+   320
+  ]
+ },
+ {
+  "seq": "s9/alarmclock_lift",
+  "obj": "alarmclock",
+  "window": [
+   383,
+   437
+  ]
+ },
+ {
+  "seq": "s9/alarmclock_pass_1",
+  "obj": "alarmclock",
+  "window": [
+   40,
+   123
+  ]
+ },
+ {
+  "seq": "s9/apple_lift",
+  "obj": "apple",
+  "window": [
+   95,
+   151
+  ]
+ },
+ {
+  "seq": "s9/apple_lift",
+  "obj": "apple",
+  "window": [
+   166,
+   219
+  ]
+ },
+ {
+  "seq": "s9/apple_lift",
+  "obj": "apple",
+  "window": [
+   298,
+   418
+  ]
+ },
+ {
+  "seq": "s9/apple_lift",
+  "obj": "apple",
+  "window": [
+   448,
+   502
+  ]
+ },
+ {
+  "seq": "s9/apple_lift",
+  "obj": "apple",
+  "window": [
+   532,
+   586
+  ]
+ },
+ {
+  "seq": "s9/apple_pass_1",
+  "obj": "apple",
+  "window": [
+   30,
+   120
+  ]
+ },
+ {
+  "seq": "s9/banana_lift",
+  "obj": "banana",
+  "window": [
+   234,
+   377
+  ]
+ },
+ {
+  "seq": "s9/banana_lift",
+  "obj": "banana",
+  "window": [
+   480,
+   537
+  ]
+ },
+ {
+  "seq": "s9/banana_pass_1",
+  "obj": "banana",
+  "window": [
+   52,
+   128
+  ]
+ },
+ {
+  "seq": "s9/binoculars_pass_1",
+  "obj": "binoculars",
+  "window": [
+   57,
+   157
+  ]
+ },
+ {
+  "seq": "s9/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   96,
+   150
+  ]
+ },
+ {
+  "seq": "s9/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   172,
+   227
+  ]
+ },
+ {
+  "seq": "s9/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   329,
+   385
+  ]
+ },
+ {
+  "seq": "s9/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   392,
+   449
+  ]
+ },
+ {
+  "seq": "s9/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   534,
+   590
+  ]
+ },
+ {
+  "seq": "s9/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   605,
+   663
+  ]
+ },
+ {
+  "seq": "s9/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   682,
+   741
+  ]
+ },
+ {
+  "seq": "s9/bowl_lift",
+  "obj": "bowl",
+  "window": [
+   894,
+   969
+  ]
+ },
+ {
+  "seq": "s9/bowl_pass_1",
+  "obj": "bowl",
+  "window": [
+   53,
+   150
+  ]
+ },
+ {
+  "seq": "s9/camera_lift",
+  "obj": "camera",
+  "window": [
+   234,
+   322
+  ]
+ },
+ {
+  "seq": "s9/camera_lift",
+  "obj": "camera",
+  "window": [
+   469,
+   583
+  ]
+ },
+ {
+  "seq": "s9/camera_pass_1",
+  "obj": "camera",
+  "window": [
+   30,
+   111
+  ]
+ },
+ {
+  "seq": "s9/cubelarge_pass_1",
+  "obj": "cubelarge",
+  "window": [
+   27,
+   105
+  ]
+ },
+ {
+  "seq": "s9/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   29,
+   106
+  ]
+ },
+ {
+  "seq": "s9/cubemedium_lift",
+  "obj": "cubemedium",
+  "window": [
+   115,
+   188
+  ]
+ },
+ {
+  "seq": "s9/cubemedium_pass_1",
+  "obj": "cubemedium",
+  "window": [
+   32,
+   109
+  ]
+ },
+ {
+  "seq": "s9/cubesmall_pass_1",
+  "obj": "cubesmall",
+  "window": [
+   38,
+   123
+  ]
+ },
+ {
+  "seq": "s9/cup_lift",
+  "obj": "cup",
+  "window": [
+   29,
+   130
+  ]
+ },
+ {
+  "seq": "s9/cup_lift",
+  "obj": "cup",
+  "window": [
+   139,
+   202
+  ]
+ },
+ {
+  "seq": "s9/cup_pass_1",
+  "obj": "cup",
+  "window": [
+   28,
+   93
+  ]
+ },
+ {
+  "seq": "s9/cylinderlarge_pass_1",
+  "obj": "cylinderlarge",
+  "window": [
+   28,
+   125
+  ]
+ },
+ {
+  "seq": "s9/cylindermedium_lift",
+  "obj": "cylindermedium",
+  "window": [
+   119,
+   193
+  ]
+ },
+ {
+  "seq": "s9/cylindermedium_pass_1",
+  "obj": "cylindermedium",
+  "window": [
+   28,
+   100
+  ]
+ },
+ {
+  "seq": "s9/cylindersmall_pass_1",
+  "obj": "cylindersmall",
+  "window": [
+   50,
+   123
+  ]
+ },
+ {
+  "seq": "s9/doorknob_lift",
+  "obj": "doorknob",
+  "window": [
+   45,
+   110
+  ]
+ },
+ {
+  "seq": "s9/duck_lift",
+  "obj": "duck",
+  "window": [
+   39,
+   138
+  ]
+ },
+ {
+  "seq": "s9/duck_pass_1",
+  "obj": "duck",
+  "window": [
+   32,
+   101
+  ]
+ },
+ {
+  "seq": "s9/elephant_lift",
+  "obj": "elephant",
+  "window": [
+   34,
+   226
+  ]
+ },
+ {
+  "seq": "s9/elephant_pass_1",
+  "obj": "elephant",
+  "window": [
+   28,
+   102
+  ]
+ },
+ {
+  "seq": "s9/eyeglasses_pass_1",
+  "obj": "eyeglasses",
+  "window": [
+   37,
+   117
+  ]
+ },
+ {
+  "seq": "s9/flashlight_pass_1",
+  "obj": "flashlight",
+  "window": [
+   41,
+   131
+  ]
+ },
+ {
+  "seq": "s9/flute_pass_1",
+  "obj": "flute",
+  "window": [
+   41,
+   113
+  ]
+ },
+ {
+  "seq": "s9/gamecontroller_pass_1",
+  "obj": "gamecontroller",
+  "window": [
+   41,
+   108
+  ]
+ },
+ {
+  "seq": "s9/hammer_pass_1",
+  "obj": "hammer",
+  "window": [
+   37,
+   106
+  ]
+ },
+ {
+  "seq": "s9/hand_pass_1",
+  "obj": "hand",
+  "window": [
+   39,
+   127
+  ]
+ },
+ {
+  "seq": "s9/knife_pass_1",
+  "obj": "knife",
+  "window": [
+   31,
+   125
+  ]
+ },
+ {
+  "seq": "s9/lightbulb_pass_1",
+  "obj": "lightbulb",
+  "window": [
+   27,
+   93
+  ]
+ },
+ {
+  "seq": "s9/mouse_lift",
+  "obj": "mouse",
+  "window": [
+   106,
+   207
+  ]
+ },
+ {
+  "seq": "s9/mouse_pass_1",
+  "obj": "mouse",
+  "window": [
+   22,
+   105
+  ]
+ },
+ {
+  "seq": "s9/mug_pass_1",
+  "obj": "mug",
+  "window": [
+   62,
+   171
+  ]
+ },
+ {
+  "seq": "s9/phone_pass_1",
+  "obj": "phone",
+  "window": [
+   34,
+   122
+  ]
+ },
+ {
+  "seq": "s9/piggybank_lift_Retake",
+  "obj": "piggybank",
+  "window": [
+   77,
+   132
+  ]
+ },
+ {
+  "seq": "s9/piggybank_pass_1",
+  "obj": "piggybank",
+  "window": [
+   32,
+   120
+  ]
+ },
+ {
+  "seq": "s9/pyramidlarge_pass_1",
+  "obj": "pyramidlarge",
+  "window": [
+   28,
+   123
+  ]
+ },
+ {
+  "seq": "s9/pyramidmedium_pass_1",
+  "obj": "pyramidmedium",
+  "window": [
+   30,
+   115
+  ]
+ },
+ {
+  "seq": "s9/spherelarge_pass_1",
+  "obj": "spherelarge",
+  "window": [
+   36,
+   131
+  ]
+ },
+ {
+  "seq": "s9/spheremedium_pass_1",
+  "obj": "spheremedium",
+  "window": [
+   43,
+   126
+  ]
+ },
+ {
+  "seq": "s9/spheresmall_pass_1",
+  "obj": "spheresmall",
+  "window": [
+   48,
+   146
+  ]
+ },
+ {
+  "seq": "s9/stamp_lift",
+  "obj": "stamp",
+  "window": [
+   208,
+   299
+  ]
+ },
+ {
+  "seq": "s9/stamp_pass_1",
+  "obj": "stamp",
+  "window": [
+   35,
+   114
+  ]
+ },
+ {
+  "seq": "s9/stanfordbunny_pass_1",
+  "obj": "stanfordbunny",
+  "window": [
+   41,
+   117
+  ]
+ },
+ {
+  "seq": "s9/stapler_lift",
+  "obj": "stapler",
+  "window": [
+   46,
+   111
+  ]
+ },
+ {
+  "seq": "s9/stapler_lift",
+  "obj": "stapler",
+  "window": [
+   119,
+   271
+  ]
+ },
+ {
+  "seq": "s9/stapler_pass_1",
+  "obj": "stapler",
+  "window": [
+   53,
+   135
+  ]
+ },
+ {
+  "seq": "s9/teapot_pass_1",
+  "obj": "teapot",
+  "window": [
+   52,
+   170
+  ]
+ },
+ {
+  "seq": "s9/toothbrush_pass_1",
+  "obj": "toothbrush",
+  "window": [
+   39,
+   154
+  ]
+ },
+ {
+  "seq": "s9/toothpaste_lift",
+  "obj": "toothpaste",
+  "window": [
+   150,
+   220
+  ]
+ },
+ {
+  "seq": "s9/toothpaste_pass_1",
+  "obj": "toothpaste",
+  "window": [
+   38,
+   125
+  ]
+ },
+ {
+  "seq": "s9/torusmedium_pass_1",
+  "obj": "torusmedium",
+  "window": [
+   28,
+   115
+  ]
+ },
+ {
+  "seq": "s9/torussmall_lift",
+  "obj": "torussmall",
+  "window": [
+   32,
+   122
+  ]
+ },
+ {
+  "seq": "s9/torussmall_lift",
+  "obj": "torussmall",
+  "window": [
+   314,
+   370
+  ]
+ },
+ {
+  "seq": "s9/torussmall_pass_1",
+  "obj": "torussmall",
+  "window": [
+   27,
+   112
+  ]
+ },
+ {
+  "seq": "s9/watch_pass_1",
+  "obj": "watch",
+  "window": [
+   41,
+   133
+  ]
+ },
+ {
+  "seq": "s9/waterbottle_lift",
+  "obj": "waterbottle",
+  "window": [
+   29,
+   146
+  ]
+ },
+ {
+  "seq": "s9/waterbottle_pass_1",
+  "obj": "waterbottle",
+  "window": [
+   22,
+   120
+  ]
+ },
+ {
+  "seq": "s9/wineglass_pass_1",
+  "obj": "wineglass",
+  "window": [
+   42,
+   140
+  ]
+ }
+]

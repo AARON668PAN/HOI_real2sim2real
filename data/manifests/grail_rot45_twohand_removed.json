@@ -1,0 +1,93 @@
+[
+ {
+  "seq": "pickup_table__coffee_cup_20__001",
+  "left_palm_min_cm": 2.9,
+  "t": 0,
+  "frames_le10cm": 31,
+  "in_window_min_cm": 29.7
+ },
+ {
+  "seq": "pickup_table__alcohol_7__001",
+  "left_palm_min_cm": 3.9,
+  "t": 73,
+  "frames_le10cm": 59,
+  "in_window_min_cm": 24.4
+ },
+ {
+  "seq": "pickup_table__cereal_5__003",
+  "left_palm_min_cm": 5.1,
+  "t": 46,
+  "frames_le10cm": 26,
+  "in_window_min_cm": 10.3
+ },
+ {
+  "seq": "pickup_table__cupcake_4__003",
+  "left_palm_min_cm": 6.0,
+  "t": 0,
+  "frames_le10cm": 34,
+  "in_window_min_cm": 19.7
+ },
+ {
+  "seq": "pickup_table__ketchup_10__001",
+  "left_palm_min_cm": 6.6,
+  "t": 1,
+  "frames_le10cm": 18,
+  "in_window_min_cm": 35.4
+ },
+ {
+  "seq": "pickup_table__pear_3__003",
+  "left_palm_min_cm": 6.6,
+  "t": 10,
+  "frames_le10cm": 19,
+  "in_window_min_cm": 23.8
+ },
+ {
+  "seq": "pickup_table__jug_0__004",
+  "left_palm_min_cm": 6.8,
+  "t": 42,
+  "frames_le10cm": 20,
+  "in_window_min_cm": 33.0
+ },
+ {
+  "seq": "pickup_table__milk_0__003",
+  "left_palm_min_cm": 7.8,
+  "t": 0,
+  "frames_le10cm": 2,
+  "in_window_min_cm": 29.4
+ },
+ {
+  "seq": "pickup_table__mug_10__004",
+  "left_palm_min_cm": 7.9,
+  "t": 1,
+  "frames_le10cm": 18,
+  "in_window_min_cm": 35.2
+ },
+ {
+  "seq": "pickup_table__boxed_drink_1__002",
+  "left_palm_min_cm": 8.2,
+  "t": 1,
+  "frames_le10cm": 21,
+  "in_window_min_cm": 36.8
+ },
+ {
+  "seq": "pickup_table__cupcake_20__003",
+  "left_palm_min_cm": 8.4,
+  "t": 0,
+  "frames_le10cm": 12,
+  "in_window_min_cm": 29.7
+ },
+ {
+  "seq": "pickup_table__jug_0__000",
+  "left_palm_min_cm": 9.1,
+  "t": 37,
+  "frames_le10cm": 14,
+  "in_window_min_cm": 33.3
+ },
+ {
+  "seq": "pickup_table__bagel_5__001",
+  "left_palm_min_cm": 9.6,
+  "t": 5,
+  "frames_le10cm": 11,
+  "in_window_min_cm": 29.9
+ }
+]

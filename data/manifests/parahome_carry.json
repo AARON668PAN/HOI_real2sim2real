@@ -1,0 +1,8489 @@
+[
+ {
+  "seq": "s1",
+  "obj": "pot",
+  "window": [
+   645,
+   855
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s1",
+  "obj": "pot",
+  "window": [
+   825,
+   975
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s1",
+  "obj": "salt",
+  "window": [
+   2295,
+   2397
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s1",
+  "obj": "salt",
+  "window": [
+   2685,
+   2775
+  ],
+  "text": "Put salt in cabinet"
+ },
+ {
+  "seq": "s1",
+  "obj": "bowl",
+  "window": [
+   3225,
+   3375
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s1",
+  "obj": "bowl",
+  "window": [
+   3511,
+   3645
+  ],
+  "text": "Put bowl on washing machine"
+ },
+ {
+  "seq": "s1",
+  "obj": "pot",
+  "window": [
+   3915,
+   4005
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s1",
+  "obj": "bowl",
+  "window": [
+   4035,
+   4215
+  ],
+  "text": "Move bowl from washing machine to table"
+ },
+ {
+  "seq": "s10",
+  "obj": "cup",
+  "window": [
+   345,
+   585
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s10",
+  "obj": "book",
+  "window": [
+   1545,
+   1755
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s10",
+  "obj": "kettle",
+  "window": [
+   2565,
+   2745
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s100",
+  "obj": "pan",
+  "window": [
+   135,
+   315
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s101",
+  "obj": "cup",
+  "window": [
+   165,
+   345
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s101",
+  "obj": "chair",
+  "window": [
+   599,
+   686
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s101",
+  "obj": "pot",
+  "window": [
+   1885,
+   2064
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s101",
+  "obj": "pot",
+  "window": [
+   2085,
+   2229
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s101",
+  "obj": "salt",
+  "window": [
+   2750,
+   2892
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s101",
+  "obj": "bowl",
+  "window": [
+   3285,
+   3359
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s101",
+  "obj": "bowl",
+  "window": [
+   3475,
+   3585
+  ],
+  "text": "Put bowl in sink"
+ },
+ {
+  "seq": "s101",
+  "obj": "bowl",
+  "window": [
+   3754,
+   3935
+  ],
+  "text": "Move bowl from sink to table"
+ },
+ {
+  "seq": "s101",
+  "obj": "kettle",
+  "window": [
+   4425,
+   4593
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s102",
+  "obj": "chair",
+  "window": [
+   1196,
+   1268
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s103",
+  "obj": "kettle",
+  "window": [
+   185,
+   345
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s103",
+  "obj": "pot",
+  "window": [
+   1212,
+   1347
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s103",
+  "obj": "pot",
+  "window": [
+   1352,
+   1485
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s103",
+  "obj": "salt",
+  "window": [
+   1905,
+   2025
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s103",
+  "obj": "pot",
+  "window": [
+   3195,
+   3357
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s103",
+  "obj": "cup",
+  "window": [
+   4305,
+   4444
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s104",
+  "obj": "cup",
+  "window": [
+   435,
+   645
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s104",
+  "obj": "laptop",
+  "window": [
+   1819,
+   1940
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s104",
+  "obj": "pan",
+  "window": [
+   3915,
+   4095
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s104",
+  "obj": "pan",
+  "window": [
+   4065,
+   4245
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s105",
+  "obj": "salt",
+  "window": [
+   225,
+   315
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s105",
+  "obj": "bowl",
+  "window": [
+   915,
+   1005
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s105",
+  "obj": "bowl",
+  "window": [
+   1365,
+   1515
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s105",
+  "obj": "kettle",
+  "window": [
+   2835,
+   2909
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s105",
+  "obj": "kettle",
+  "window": [
+   2879,
+   2985
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s105",
+  "obj": "cup",
+  "window": [
+   3465,
+   3604
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s105",
+  "obj": "cup",
+  "window": [
+   3642,
+   3825
+  ],
+  "text": "Put cup in sink"
+ },
+ {
+  "seq": "s106",
+  "obj": "pot",
+  "window": [
+   4390,
+   4515
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s106",
+  "obj": "pot",
+  "window": [
+   4695,
+   4875
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s107",
+  "obj": "salt",
+  "window": [
+   877,
+   963
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s107",
+  "obj": "salt",
+  "window": [
+   1082,
+   1193
+  ],
+  "text": "Put salt in sink"
+ },
+ {
+  "seq": "s107",
+  "obj": "pot",
+  "window": [
+   1365,
+   1545
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s108",
+  "obj": "pot",
+  "window": [
+   1035,
+   1245
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s108",
+  "obj": "pot",
+  "window": [
+   1215,
+   1349
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s108",
+  "obj": "salt",
+  "window": [
+   2045,
+   2162
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s108",
+  "obj": "salt",
+  "window": [
+   2187,
+   2315
+  ],
+  "text": "Put salt in cabinet"
+ },
+ {
+  "seq": "s108",
+  "obj": "pot",
+  "window": [
+   2475,
+   2640
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s108",
+  "obj": "cup",
+  "window": [
+   2757,
+   2925
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s108",
+  "obj": "kettle",
+  "window": [
+   3735,
+   3855
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s109",
+  "obj": "chair",
+  "window": [
+   195,
+   357
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s109",
+  "obj": "laptop",
+  "window": [
+   1031,
+   1224
+  ],
+  "text": "Move laptop from desk to table"
+ },
+ {
+  "seq": "s109",
+  "obj": "cup",
+  "window": [
+   1714,
+   1909
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s109",
+  "obj": "kettle",
+  "window": [
+   3178,
+   3356
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s11",
+  "obj": "book",
+  "window": [
+   525,
+   675
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s11",
+  "obj": "cup",
+  "window": [
+   1665,
+   1875
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s11",
+  "obj": "kettle",
+  "window": [
+   2415,
+   2535
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s11",
+  "obj": "book",
+  "window": [
+   2660,
+   2805
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s110",
+  "obj": "kettle",
+  "window": [
+   200,
+   375
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s110",
+  "obj": "chair",
+  "window": [
+   871,
+   1033
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s110",
+  "obj": "laptop",
+  "window": [
+   1426,
+   1608
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s110",
+  "obj": "pan",
+  "window": [
+   4185,
+   4365
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s110",
+  "obj": "pan",
+  "window": [
+   4335,
+   4455
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s110",
+  "obj": "pot",
+  "window": [
+   4992,
+   5139
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s110",
+  "obj": "pot",
+  "window": [
+   5109,
+   5265
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s111",
+  "obj": "cup",
+  "window": [
+   285,
+   535
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s111",
+  "obj": "pot",
+  "window": [
+   2055,
+   2369
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s111",
+  "obj": "pot",
+  "window": [
+   2398,
+   2541
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s111",
+  "obj": "salt",
+  "window": [
+   3735,
+   3825
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s111",
+  "obj": "salt",
+  "window": [
+   4166,
+   4313
+  ],
+  "text": "Put salt in sink"
+ },
+ {
+  "seq": "s112",
+  "obj": "pot",
+  "window": [
+   1035,
+   1313
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s112",
+  "obj": "chair",
+  "window": [
+   1425,
+   1565
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s112",
+  "obj": "kettle",
+  "window": [
+   3975,
+   4201
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s112",
+  "obj": "cup",
+  "window": [
+   5685,
+   6015
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s113",
+  "obj": "cup",
+  "window": [
+   262,
+   531
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s113",
+  "obj": "chair",
+  "window": [
+   1018,
+   1315
+  ],
+  "text": "Move chair from table to desk"
+ },
+ {
+  "seq": "s113",
+  "obj": "laptop",
+  "window": [
+   1722,
+   2055
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s114",
+  "obj": "pan",
+  "window": [
+   1178,
+   1245
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s114",
+  "obj": "pan",
+  "window": [
+   1275,
+   1411
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s114",
+  "obj": "salt",
+  "window": [
+   2235,
+   2385
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s114",
+  "obj": "pan",
+  "window": [
+   2685,
+   2895
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s115",
+  "obj": "kettle",
+  "window": [
+   225,
+   615
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s115",
+  "obj": "cup",
+  "window": [
+   1275,
+   1575
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s116",
+  "obj": "pot",
+  "window": [
+   753,
+   838
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s116",
+  "obj": "pot",
+  "window": [
+   1065,
+   1275
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s116",
+  "obj": "bowl",
+  "window": [
+   2865,
+   2955
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s116",
+  "obj": "bowl",
+  "window": [
+   2985,
+   3105
+  ],
+  "text": "Move bowl from refrigerator to gas stove"
+ },
+ {
+  "seq": "s116",
+  "obj": "pan",
+  "window": [
+   3315,
+   3435
+  ],
+  "text": "Move pan from table to gas stove"
+ },
+ {
+  "seq": "s116",
+  "obj": "pot",
+  "window": [
+   3438,
+   3615
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s117",
+  "obj": "cup",
+  "window": [
+   1245,
+   1365
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s117",
+  "obj": "cup",
+  "window": [
+   1935,
+   2205
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s117",
+  "obj": "pan",
+  "window": [
+   3165,
+   3255
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s117",
+  "obj": "pan",
+  "window": [
+   3285,
+   3405
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s117",
+  "obj": "salt",
+  "window": [
+   3885,
+   4035
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s117",
+  "obj": "pan",
+  "window": [
+   4305,
+   4545
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s117",
+  "obj": "kettle",
+  "window": [
+   4845,
+   5149
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s118",
+  "obj": "cup",
+  "window": [
+   1845,
+   2115
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s118",
+  "obj": "pan",
+  "window": [
+   4086,
+   4305
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s118",
+  "obj": "pan",
+  "window": [
+   4348,
+   4485
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s119",
+  "obj": "salt",
+  "window": [
+   285,
+   375
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s119",
+  "obj": "bowl",
+  "window": [
+   765,
+   825
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s119",
+  "obj": "bowl",
+  "window": [
+   855,
+   975
+  ],
+  "text": "Put bowl from refrigerator to table"
+ },
+ {
+  "seq": "s119",
+  "obj": "pan",
+  "window": [
+   1035,
+   1215
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s119",
+  "obj": "pan",
+  "window": [
+   1305,
+   1545
+  ],
+  "text": "Put pan in sink"
+ },
+ {
+  "seq": "s119",
+  "obj": "pot",
+  "window": [
+   1905,
+   2115
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s119",
+  "obj": "pot",
+  "window": [
+   2145,
+   2302
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s119",
+  "obj": "pot",
+  "window": [
+   3075,
+   3345
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s119",
+  "obj": "cup",
+  "window": [
+   4095,
+   4485
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s119",
+  "obj": "kettle",
+  "window": [
+   4695,
+   5025
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s12",
+  "obj": "book",
+  "window": [
+   135,
+   297
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s12",
+  "obj": "cup",
+  "window": [
+   1485,
+   1695
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s12",
+  "obj": "kettle",
+  "window": [
+   3765,
+   3915
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s120",
+  "obj": "kettle",
+  "window": [
+   135,
+   435
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s120",
+  "obj": "cup",
+  "window": [
+   1035,
+   1395
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s120",
+  "obj": "cup",
+  "window": [
+   2355,
+   2595
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s120",
+  "obj": "kettle",
+  "window": [
+   2565,
+   2865
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s120",
+  "obj": "pan",
+  "window": [
+   3950,
+   4035
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s120",
+  "obj": "pan",
+  "window": [
+   4065,
+   4245
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s120",
+  "obj": "salt",
+  "window": [
+   4815,
+   4965
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s121",
+  "obj": "cup",
+  "window": [
+   435,
+   765
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s121",
+  "obj": "pan",
+  "window": [
+   2505,
+   2595
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s121",
+  "obj": "pan",
+  "window": [
+   2595,
+   2775
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s121",
+  "obj": "pot",
+  "window": [
+   3495,
+   3615
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s121",
+  "obj": "pot",
+  "window": [
+   3645,
+   3795
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s121",
+  "obj": "salt",
+  "window": [
+   4485,
+   4575
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s122",
+  "obj": "bowl",
+  "window": [
+   465,
+   555
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s122",
+  "obj": "bowl",
+  "window": [
+   765,
+   915
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s122",
+  "obj": "pot",
+  "window": [
+   885,
+   1155
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s122",
+  "obj": "kettle",
+  "window": [
+   1125,
+   1305
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s122",
+  "obj": "cup",
+  "window": [
+   2989,
+   3165
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s123",
+  "obj": "cup",
+  "window": [
+   435,
+   645
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s123",
+  "obj": "pan",
+  "window": [
+   1800,
+   1980
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s123",
+  "obj": "pan",
+  "window": [
+   2008,
+   2175
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s123",
+  "obj": "salt",
+  "window": [
+   2895,
+   2955
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s123",
+  "obj": "pan",
+  "window": [
+   3269,
+   3555
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s123",
+  "obj": "kettle",
+  "window": [
+   4485,
+   4725
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s125",
+  "obj": "kettle",
+  "window": [
+   225,
+   465
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s125",
+  "obj": "cup",
+  "window": [
+   915,
+   1125
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s125",
+  "obj": "chair",
+  "window": [
+   1155,
+   1395
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s125",
+  "obj": "laptop",
+  "window": [
+   2078,
+   2295
+  ],
+  "text": "Move laptop from desk to table"
+ },
+ {
+  "seq": "s125",
+  "obj": "pan",
+  "window": [
+   4365,
+   4468
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s125",
+  "obj": "pan",
+  "window": [
+   4542,
+   4665
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s126",
+  "obj": "pot",
+  "window": [
+   644,
+   825
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s126",
+  "obj": "pot",
+  "window": [
+   795,
+   945
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s126",
+  "obj": "salt",
+  "window": [
+   1875,
+   1935
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s126",
+  "obj": "bowl",
+  "window": [
+   2295,
+   2385
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s126",
+  "obj": "bowl",
+  "window": [
+   2715,
+   2895
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s126",
+  "obj": "pot",
+  "window": [
+   2895,
+   3075
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s127",
+  "obj": "pan",
+  "window": [
+   975,
+   1095
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s127",
+  "obj": "pan",
+  "window": [
+   1125,
+   1245
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s127",
+  "obj": "salt",
+  "window": [
+   1605,
+   1695
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s127",
+  "obj": "pan",
+  "window": [
+   2895,
+   3050
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s127",
+  "obj": "chair",
+  "window": [
+   3555,
+   3718
+  ],
+  "text": "Move chair from table to desk"
+ },
+ {
+  "seq": "s127",
+  "obj": "laptop",
+  "window": [
+   4095,
+   4305
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s129",
+  "obj": "cup",
+  "window": [
+   165,
+   405
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s129",
+  "obj": "pan",
+  "window": [
+   2556,
+   2655
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s129",
+  "obj": "pan",
+  "window": [
+   2655,
+   2775
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s129",
+  "obj": "salt",
+  "window": [
+   3195,
+   3285
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s129",
+  "obj": "pan",
+  "window": [
+   3405,
+   3585
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s13",
+  "obj": "pan",
+  "window": [
+   1635,
+   1815
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s13",
+  "obj": "pan",
+  "window": [
+   1831,
+   1926
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s13",
+  "obj": "salt",
+  "window": [
+   2685,
+   2805
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s13",
+  "obj": "pan",
+  "window": [
+   3615,
+   3825
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s130",
+  "obj": "kettle",
+  "window": [
+   105,
+   285
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s130",
+  "obj": "cup",
+  "window": [
+   285,
+   495
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s130",
+  "obj": "pan",
+  "window": [
+   2835,
+   3015
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s130",
+  "obj": "pan",
+  "window": [
+   3135,
+   3224
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s130",
+  "obj": "salt",
+  "window": [
+   3975,
+   4125
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s131",
+  "obj": "pan",
+  "window": [
+   1455,
+   1665
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s131",
+  "obj": "kettle",
+  "window": [
+   2265,
+   2385
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s131",
+  "obj": "kettle",
+  "window": [
+   2355,
+   2505
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s131",
+  "obj": "cup",
+  "window": [
+   3735,
+   3825
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s131",
+  "obj": "cup",
+  "window": [
+   3825,
+   3945
+  ],
+  "text": "Put cup in sink"
+ },
+ {
+  "seq": "s132",
+  "obj": "chair",
+  "window": [
+   410,
+   495
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s132",
+  "obj": "kettle",
+  "window": [
+   1215,
+   1395
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s132",
+  "obj": "cup",
+  "window": [
+   1395,
+   1590
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s132",
+  "obj": "cup",
+  "window": [
+   2535,
+   2611
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s132",
+  "obj": "cup",
+  "window": [
+   2581,
+   2685
+  ],
+  "text": "Put cup in sink"
+ },
+ {
+  "seq": "s132",
+  "obj": "kettle",
+  "window": [
+   3375,
+   3480
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s132",
+  "obj": "kettle",
+  "window": [
+   3450,
+   3585
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s133",
+  "obj": "pan",
+  "window": [
+   479,
+   549
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s133",
+  "obj": "pan",
+  "window": [
+   615,
+   747
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s133",
+  "obj": "pot",
+  "window": [
+   1569,
+   1665
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s133",
+  "obj": "pot",
+  "window": [
+   1695,
+   1875
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s133",
+  "obj": "salt",
+  "window": [
+   2895,
+   3135
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s133",
+  "obj": "bowl",
+  "window": [
+   3521,
+   3605
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s133",
+  "obj": "bowl",
+  "window": [
+   4319,
+   4485
+  ],
+  "text": "Move bowl from sink to table"
+ },
+ {
+  "seq": "s133",
+  "obj": "pot",
+  "window": [
+   4455,
+   4635
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s134",
+  "obj": "kettle",
+  "window": [
+   135,
+   375
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s134",
+  "obj": "cup",
+  "window": [
+   375,
+   555
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s134",
+  "obj": "chair",
+  "window": [
+   615,
+   713
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s134",
+  "obj": "pan",
+  "window": [
+   2055,
+   2145
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s134",
+  "obj": "pan",
+  "window": [
+   2145,
+   2293
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s134",
+  "obj": "pot",
+  "window": [
+   2745,
+   2925
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s134",
+  "obj": "pot",
+  "window": [
+   2925,
+   3075
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s134",
+  "obj": "salt",
+  "window": [
+   3675,
+   3868
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s134",
+  "obj": "salt",
+  "window": [
+   3975,
+   4065
+  ],
+  "text": "Put salt in sink"
+ },
+ {
+  "seq": "s135",
+  "obj": "bowl",
+  "window": [
+   315,
+   390
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s135",
+  "obj": "bowl",
+  "window": [
+   795,
+   945
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s135",
+  "obj": "pan",
+  "window": [
+   1005,
+   1275
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s135",
+  "obj": "laptop",
+  "window": [
+   1435,
+   1554
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s135",
+  "obj": "cup",
+  "window": [
+   2205,
+   2295
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s135",
+  "obj": "cup",
+  "window": [
+   3449,
+   3515
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s135",
+  "obj": "cup",
+  "window": [
+   3485,
+   3585
+  ],
+  "text": "Put cup in sink"
+ },
+ {
+  "seq": "s136",
+  "obj": "kettle",
+  "window": [
+   555,
+   735
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s136",
+  "obj": "pot",
+  "window": [
+   1916,
+   2085
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s136",
+  "obj": "pot",
+  "window": [
+   2115,
+   2199
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s137",
+  "obj": "cup",
+  "window": [
+   165,
+   405
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s137",
+  "obj": "kettle",
+  "window": [
+   1125,
+   1305
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s137",
+  "obj": "pan",
+  "window": [
+   2685,
+   2865
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s137",
+  "obj": "pan",
+  "window": [
+   2955,
+   3105
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s137",
+  "obj": "salt",
+  "window": [
+   3885,
+   3945
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s138",
+  "obj": "pan",
+  "window": [
+   675,
+   885
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s138",
+  "obj": "chair",
+  "window": [
+   1015,
+   1185
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s138",
+  "obj": "laptop",
+  "window": [
+   1750,
+   1978
+  ],
+  "text": "Move laptop from desk to table"
+ },
+ {
+  "seq": "s138",
+  "obj": "cup",
+  "window": [
+   2897,
+   3135
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s138",
+  "obj": "kettle",
+  "window": [
+   4035,
+   4406
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s139",
+  "obj": "kettle",
+  "window": [
+   456,
+   705
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s139",
+  "obj": "kettle",
+  "window": [
+   885,
+   1084
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s139",
+  "obj": "cup",
+  "window": [
+   1995,
+   2205
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s139",
+  "obj": "pan",
+  "window": [
+   3455,
+   3585
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s139",
+  "obj": "pan",
+  "window": [
+   3603,
+   3765
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s14",
+  "obj": "pot",
+  "window": [
+   1623,
+   1785
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s14",
+  "obj": "pot",
+  "window": [
+   1755,
+   1953
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s14",
+  "obj": "salt",
+  "window": [
+   2805,
+   2925
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s14",
+  "obj": "pot",
+  "window": [
+   4275,
+   4455
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s140",
+  "obj": "salt",
+  "window": [
+   644,
+   726
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s140",
+  "obj": "pan",
+  "window": [
+   1155,
+   1335
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s141",
+  "obj": "pot",
+  "window": [
+   1702,
+   1841
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s141",
+  "obj": "pot",
+  "window": [
+   2025,
+   2127
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s141",
+  "obj": "salt",
+  "window": [
+   2925,
+   2998
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s142",
+  "obj": "pot",
+  "window": [
+   135,
+   345
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s142",
+  "obj": "kettle",
+  "window": [
+   735,
+   915
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s142",
+  "obj": "chair",
+  "window": [
+   975,
+   1099
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s142",
+  "obj": "laptop",
+  "window": [
+   1335,
+   1504
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s142",
+  "obj": "cup",
+  "window": [
+   2304,
+   2475
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s142",
+  "obj": "kettle",
+  "window": [
+   2715,
+   2925
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s143",
+  "obj": "kettle",
+  "window": [
+   165,
+   375
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s143",
+  "obj": "cup",
+  "window": [
+   375,
+   555
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s143",
+  "obj": "pan",
+  "window": [
+   1785,
+   1905
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s143",
+  "obj": "pan",
+  "window": [
+   1905,
+   2085
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s143",
+  "obj": "pan",
+  "window": [
+   2175,
+   2415
+  ],
+  "text": "Put pan in cabinet"
+ },
+ {
+  "seq": "s143",
+  "obj": "pot",
+  "window": [
+   2445,
+   2715
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s143",
+  "obj": "pot",
+  "window": [
+   2685,
+   2925
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s143",
+  "obj": "salt",
+  "window": [
+   3435,
+   3495
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s143",
+  "obj": "bowl",
+  "window": [
+   3915,
+   4005
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s143",
+  "obj": "bowl",
+  "window": [
+   4425,
+   4605
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s144",
+  "obj": "laptop",
+  "window": [
+   1550,
+   1731
+  ],
+  "text": "Move laptop from desk to table"
+ },
+ {
+  "seq": "s145",
+  "obj": "kettle",
+  "window": [
+   1935,
+   2175
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s145",
+  "obj": "pan",
+  "window": [
+   4125,
+   4321
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s145",
+  "obj": "pan",
+  "window": [
+   4455,
+   4695
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s146",
+  "obj": "pot",
+  "window": [
+   543,
+   675
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s146",
+  "obj": "pot",
+  "window": [
+   645,
+   795
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s146",
+  "obj": "salt",
+  "window": [
+   1820,
+   1905
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s146",
+  "obj": "bowl",
+  "window": [
+   2895,
+   3015
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s146",
+  "obj": "pot",
+  "window": [
+   3675,
+   3915
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s146",
+  "obj": "cup",
+  "window": [
+   4635,
+   4815
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s147",
+  "obj": "kettle",
+  "window": [
+   809,
+   1005
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s147",
+  "obj": "cup",
+  "window": [
+   1695,
+   2006
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s148",
+  "obj": "kettle",
+  "window": [
+   555,
+   716
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s148",
+  "obj": "cup",
+  "window": [
+   795,
+   945
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s148",
+  "obj": "chair",
+  "window": [
+   975,
+   1102
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s148",
+  "obj": "book",
+  "window": [
+   2055,
+   2175
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s148",
+  "obj": "pot",
+  "window": [
+   3885,
+   4125
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s148",
+  "obj": "pot",
+  "window": [
+   4185,
+   4335
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s149",
+  "obj": "salt",
+  "window": [
+   945,
+   1035
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s149",
+  "obj": "pot",
+  "window": [
+   1515,
+   1681
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s149",
+  "obj": "laptop",
+  "window": [
+   1845,
+   2081
+  ],
+  "text": "Move laptop from desk to table"
+ },
+ {
+  "seq": "s149",
+  "obj": "book",
+  "window": [
+   3795,
+   3945
+  ],
+  "text": "Move book from table to bookshelf"
+ },
+ {
+  "seq": "s15",
+  "obj": "cup",
+  "window": [
+   1005,
+   1155
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s15",
+  "obj": "book",
+  "window": [
+   2898,
+   2985
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s15",
+  "obj": "chair",
+  "window": [
+   3015,
+   3285
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s15",
+  "obj": "kettle",
+  "window": [
+   3645,
+   3765
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s150",
+  "obj": "chair",
+  "window": [
+   555,
+   664
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s150",
+  "obj": "cup",
+  "window": [
+   3405,
+   3585
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s150",
+  "obj": "kettle",
+  "window": [
+   3585,
+   3885
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s150",
+  "obj": "laptop",
+  "window": [
+   3945,
+   4164
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s150",
+  "obj": "chair",
+  "window": [
+   4215,
+   4408
+  ],
+  "text": "Move chair from table to desk"
+ },
+ {
+  "seq": "s150",
+  "obj": "book",
+  "window": [
+   4455,
+   4642
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s151",
+  "obj": "pot",
+  "window": [
+   1215,
+   1395
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s151",
+  "obj": "pot",
+  "window": [
+   1395,
+   1545
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s151",
+  "obj": "salt",
+  "window": [
+   2505,
+   2608
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s151",
+  "obj": "pot",
+  "window": [
+   4095,
+   4275
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s151",
+  "obj": "book",
+  "window": [
+   4459,
+   4575
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s152",
+  "obj": "pot",
+  "window": [
+   1430,
+   1575
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s152",
+  "obj": "salt",
+  "window": [
+   2535,
+   2625
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s152",
+  "obj": "pot",
+  "window": [
+   3285,
+   3495
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s152",
+  "obj": "cup",
+  "window": [
+   3585,
+   3795
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s152",
+  "obj": "kettle",
+  "window": [
+   4305,
+   4515
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s153",
+  "obj": "book",
+  "window": [
+   1935,
+   2145
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s154",
+  "obj": "cup",
+  "window": [
+   465,
+   630
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s154",
+  "obj": "chair",
+  "window": [
+   645,
+   885
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s154",
+  "obj": "laptop",
+  "window": [
+   1048,
+   1276
+  ],
+  "text": "Move laptop from desk to table"
+ },
+ {
+  "seq": "s154",
+  "obj": "kettle",
+  "window": [
+   1365,
+   1554
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s154",
+  "obj": "pan",
+  "window": [
+   4260,
+   4486
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s154",
+  "obj": "pan",
+  "window": [
+   4545,
+   4754
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s155",
+  "obj": "salt",
+  "window": [
+   555,
+   645
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s155",
+  "obj": "bowl",
+  "window": [
+   1155,
+   1245
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s155",
+  "obj": "book",
+  "window": [
+   1905,
+   2017
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s156",
+  "obj": "pan",
+  "window": [
+   675,
+   855
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s156",
+  "obj": "laptop",
+  "window": [
+   885,
+   1155
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s156",
+  "obj": "kettle",
+  "window": [
+   1455,
+   1635
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s156",
+  "obj": "book",
+  "window": [
+   2139,
+   2385
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s156",
+  "obj": "cup",
+  "window": [
+   2565,
+   2720
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s157",
+  "obj": "pot",
+  "window": [
+   165,
+   315
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s157",
+  "obj": "cup",
+  "window": [
+   1965,
+   2235
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s158",
+  "obj": "cup",
+  "window": [
+   285,
+   555
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s158",
+  "obj": "kettle",
+  "window": [
+   1215,
+   1455
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s158",
+  "obj": "cup",
+  "window": [
+   2355,
+   2535
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s158",
+  "obj": "pan",
+  "window": [
+   4547,
+   4673
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s158",
+  "obj": "pan",
+  "window": [
+   4755,
+   4875
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s158",
+  "obj": "pot",
+  "window": [
+   5931,
+   6075
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s158",
+  "obj": "pot",
+  "window": [
+   6045,
+   6240
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s159",
+  "obj": "salt",
+  "window": [
+   1111,
+   1200
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s159",
+  "obj": "bowl",
+  "window": [
+   1995,
+   2085
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s159",
+  "obj": "bowl",
+  "window": [
+   2655,
+   2835
+  ],
+  "text": "Move bowl from sink to table"
+ },
+ {
+  "seq": "s159",
+  "obj": "pot",
+  "window": [
+   2895,
+   3105
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s159",
+  "obj": "kettle",
+  "window": [
+   4845,
+   5090
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s16",
+  "obj": "cup",
+  "window": [
+   705,
+   885
+  ],
+  "text": "Move cup from sink to desk"
+ },
+ {
+  "seq": "s16",
+  "obj": "book",
+  "window": [
+   945,
+   1095
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s16",
+  "obj": "kettle",
+  "window": [
+   1335,
+   1455
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s16",
+  "obj": "pan",
+  "window": [
+   2385,
+   2535
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s16",
+  "obj": "pan",
+  "window": [
+   2585,
+   2692
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s16",
+  "obj": "salt",
+  "window": [
+   3345,
+   3425
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s16",
+  "obj": "pan",
+  "window": [
+   3825,
+   3975
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s160",
+  "obj": "chair",
+  "window": [
+   241,
+   375
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s160",
+  "obj": "laptop",
+  "window": [
+   1309,
+   1575
+  ],
+  "text": "Move laptop from desk to table"
+ },
+ {
+  "seq": "s160",
+  "obj": "pan",
+  "window": [
+   3855,
+   4005
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s160",
+  "obj": "pan",
+  "window": [
+   4052,
+   4185
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s161",
+  "obj": "salt",
+  "window": [
+   255,
+   317
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s161",
+  "obj": "bowl",
+  "window": [
+   825,
+   903
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s161",
+  "obj": "bowl",
+  "window": [
+   1305,
+   1425
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s161",
+  "obj": "book",
+  "window": [
+   1995,
+   2235
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s162",
+  "obj": "pan",
+  "window": [
+   478,
+   585
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s162",
+  "obj": "pan",
+  "window": [
+   615,
+   735
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s162",
+  "obj": "salt",
+  "window": [
+   1335,
+   1425
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s163",
+  "obj": "kettle",
+  "window": [
+   135,
+   345
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s163",
+  "obj": "cup",
+  "window": [
+   405,
+   675
+  ],
+  "text": "Move cup from sink to desk"
+ },
+ {
+  "seq": "s163",
+  "obj": "cup",
+  "window": [
+   1346,
+   1455
+  ],
+  "text": "Move cup from desk to desk"
+ },
+ {
+  "seq": "s163",
+  "obj": "book",
+  "window": [
+   1875,
+   2085
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s163",
+  "obj": "cup",
+  "window": [
+   2325,
+   2535
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s163",
+  "obj": "kettle",
+  "window": [
+   2876,
+   3135
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s163",
+  "obj": "pan",
+  "window": [
+   4395,
+   4575
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s163",
+  "obj": "pan",
+  "window": [
+   4605,
+   4725
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s164",
+  "obj": "cup",
+  "window": [
+   255,
+   465
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s164",
+  "obj": "kettle",
+  "window": [
+   1845,
+   2055
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s164",
+  "obj": "cup",
+  "window": [
+   2715,
+   2835
+  ],
+  "text": "Move cup from desk to desk"
+ },
+ {
+  "seq": "s165",
+  "obj": "pot",
+  "window": [
+   645,
+   825
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s165",
+  "obj": "salt",
+  "window": [
+   1815,
+   1905
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s165",
+  "obj": "pot",
+  "window": [
+   2415,
+   2625
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s165",
+  "obj": "chair",
+  "window": [
+   3345,
+   3435
+  ],
+  "text": "Move chair from desk to desk"
+ },
+ {
+  "seq": "s165",
+  "obj": "book",
+  "window": [
+   3405,
+   3505
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s166",
+  "obj": "pot",
+  "window": [
+   225,
+   435
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s166",
+  "obj": "pot",
+  "window": [
+   435,
+   555
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s166",
+  "obj": "salt",
+  "window": [
+   1095,
+   1185
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s166",
+  "obj": "pot",
+  "window": [
+   2745,
+   2951
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s166",
+  "obj": "book",
+  "window": [
+   3075,
+   3315
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s167",
+  "obj": "laptop",
+  "window": [
+   290,
+   495
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s167",
+  "obj": "cup",
+  "window": [
+   1785,
+   1935
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s167",
+  "obj": "book",
+  "window": [
+   2775,
+   2955
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s167",
+  "obj": "chair",
+  "window": [
+   2985,
+   3146
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s167",
+  "obj": "book",
+  "window": [
+   3559,
+   3668
+  ],
+  "text": "Move book from table to bookshelf"
+ },
+ {
+  "seq": "s168",
+  "obj": "pot",
+  "window": [
+   495,
+   645
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s168",
+  "obj": "pot",
+  "window": [
+   645,
+   735
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s168",
+  "obj": "salt",
+  "window": [
+   1395,
+   1455
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s168",
+  "obj": "pot",
+  "window": [
+   2505,
+   2685
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s168",
+  "obj": "cup",
+  "window": [
+   2775,
+   2955
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s168",
+  "obj": "kettle",
+  "window": [
+   3495,
+   3705
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s169",
+  "obj": "cup",
+  "window": [
+   225,
+   405
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s169",
+  "obj": "chair",
+  "window": [
+   975,
+   1185
+  ],
+  "text": "Move chair from table to desk"
+ },
+ {
+  "seq": "s169",
+  "obj": "pot",
+  "window": [
+   3645,
+   3795
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s169",
+  "obj": "pot",
+  "window": [
+   3825,
+   3885
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s17",
+  "obj": "kettle",
+  "window": [
+   2325,
+   2475
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s17",
+  "obj": "cup",
+  "window": [
+   2565,
+   2805
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s170",
+  "obj": "kettle",
+  "window": [
+   375,
+   645
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s170",
+  "obj": "book",
+  "window": [
+   3615,
+   3975
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s171",
+  "obj": "pot",
+  "window": [
+   1965,
+   2355
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s171",
+  "obj": "pot",
+  "window": [
+   2325,
+   2505
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s171",
+  "obj": "salt",
+  "window": [
+   3795,
+   3885
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s171",
+  "obj": "bowl",
+  "window": [
+   4605,
+   4665
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s171",
+  "obj": "bowl",
+  "window": [
+   4695,
+   4965
+  ],
+  "text": "Move bowl from refrigerator to table"
+ },
+ {
+  "seq": "s171",
+  "obj": "pot",
+  "window": [
+   5205,
+   5355
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s172",
+  "obj": "chair",
+  "window": [
+   525,
+   651
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s172",
+  "obj": "laptop",
+  "window": [
+   735,
+   1005
+  ],
+  "text": "Move laptop from desk to table"
+ },
+ {
+  "seq": "s172",
+  "obj": "pan",
+  "window": [
+   2460,
+   2535
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s172",
+  "obj": "pan",
+  "window": [
+   2565,
+   2685
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s172",
+  "obj": "salt",
+  "window": [
+   3315,
+   3375
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s172",
+  "obj": "pan",
+  "window": [
+   4605,
+   4845
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s173",
+  "obj": "kettle",
+  "window": [
+   195,
+   435
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s173",
+  "obj": "cup",
+  "window": [
+   1335,
+   1515
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s173",
+  "obj": "cup",
+  "window": [
+   1665,
+   1755
+  ],
+  "text": "Move cup from desk to desk"
+ },
+ {
+  "seq": "s174",
+  "obj": "pan",
+  "window": [
+   347,
+   491
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s174",
+  "obj": "pan",
+  "window": [
+   525,
+   645
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s174",
+  "obj": "salt",
+  "window": [
+   1335,
+   1395
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s174",
+  "obj": "pan",
+  "window": [
+   2715,
+   2925
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s174",
+  "obj": "book",
+  "window": [
+   3435,
+   3523
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s175",
+  "obj": "chair",
+  "window": [
+   255,
+   395
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s175",
+  "obj": "cup",
+  "window": [
+   615,
+   825
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s175",
+  "obj": "kettle",
+  "window": [
+   885,
+   1065
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s175",
+  "obj": "pot",
+  "window": [
+   2325,
+   2475
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s175",
+  "obj": "pot",
+  "window": [
+   2505,
+   2611
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s175",
+  "obj": "salt",
+  "window": [
+   3495,
+   3585
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s175",
+  "obj": "bowl",
+  "window": [
+   4065,
+   4125
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s175",
+  "obj": "bowl",
+  "window": [
+   4185,
+   4305
+  ],
+  "text": "Move bowl from refrigerator to table"
+ },
+ {
+  "seq": "s176",
+  "obj": "cup",
+  "window": [
+   1011,
+   1181
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s176",
+  "obj": "kettle",
+  "window": [
+   1215,
+   1431
+  ],
+  "text": "Move kettle from sink to desk"
+ },
+ {
+  "seq": "s176",
+  "obj": "pot",
+  "window": [
+   2336,
+   2475
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s176",
+  "obj": "pot",
+  "window": [
+   2505,
+   2619
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s177",
+  "obj": "pot",
+  "window": [
+   195,
+   365
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s177",
+  "obj": "chair",
+  "window": [
+   596,
+   705
+  ],
+  "text": "Move chair from table to desk"
+ },
+ {
+  "seq": "s177",
+  "obj": "book",
+  "window": [
+   765,
+   915
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s177",
+  "obj": "book",
+  "window": [
+   2655,
+   2805
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s178",
+  "obj": "cup",
+  "window": [
+   225,
+   407
+  ],
+  "text": "Move cup from sink to table"
+ },
+ {
+  "seq": "s178",
+  "obj": "pan",
+  "window": [
+   2096,
+   2226
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s178",
+  "obj": "pan",
+  "window": [
+   2269,
+   2355
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s178",
+  "obj": "pot",
+  "window": [
+   2778,
+   2925
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s178",
+  "obj": "pot",
+  "window": [
+   2895,
+   3027
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s178",
+  "obj": "salt",
+  "window": [
+   3825,
+   3887
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s178",
+  "obj": "bowl",
+  "window": [
+   4395,
+   4455
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s178",
+  "obj": "bowl",
+  "window": [
+   4455,
+   4546
+  ],
+  "text": "Move bowl from refrigerator to table"
+ },
+ {
+  "seq": "s178",
+  "obj": "pot",
+  "window": [
+   4738,
+   4875
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s179",
+  "obj": "kettle",
+  "window": [
+   786,
+   941
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s179",
+  "obj": "cup",
+  "window": [
+   1095,
+   1215
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s179",
+  "obj": "book",
+  "window": [
+   1245,
+   1395
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s18",
+  "obj": "pan",
+  "window": [
+   2115,
+   2205
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s18",
+  "obj": "pan",
+  "window": [
+   2221,
+   2385
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s18",
+  "obj": "salt",
+  "window": [
+   3015,
+   3088
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s18",
+  "obj": "bowl",
+  "window": [
+   3465,
+   3555
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s18",
+  "obj": "bowl",
+  "window": [
+   3825,
+   3945
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s180",
+  "obj": "kettle",
+  "window": [
+   285,
+   585
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s180",
+  "obj": "cup",
+  "window": [
+   615,
+   855
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s180",
+  "obj": "book",
+  "window": [
+   2625,
+   2732
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s180",
+  "obj": "kettle",
+  "window": [
+   3795,
+   4155
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s181",
+  "obj": "pot",
+  "window": [
+   1468,
+   1665
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s181",
+  "obj": "pot",
+  "window": [
+   1755,
+   1926
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s181",
+  "obj": "salt",
+  "window": [
+   2805,
+   2895
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s181",
+  "obj": "salt",
+  "window": [
+   3271,
+   3435
+  ],
+  "text": "Put salt in sink"
+ },
+ {
+  "seq": "s181",
+  "obj": "pot",
+  "window": [
+   3465,
+   3675
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s181",
+  "obj": "cup",
+  "window": [
+   3735,
+   4095
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s182",
+  "obj": "kettle",
+  "window": [
+   324,
+   525
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s182",
+  "obj": "laptop",
+  "window": [
+   1883,
+   2083
+  ],
+  "text": "Move laptop from desk to table"
+ },
+ {
+  "seq": "s182",
+  "obj": "cup",
+  "window": [
+   2415,
+   2685
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s182",
+  "obj": "pan",
+  "window": [
+   4305,
+   4515
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s182",
+  "obj": "pan",
+  "window": [
+   4549,
+   4735
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s183",
+  "obj": "salt",
+  "window": [
+   700,
+   784
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s183",
+  "obj": "pan",
+  "window": [
+   2145,
+   2385
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s183",
+  "obj": "kettle",
+  "window": [
+   2475,
+   2715
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s183",
+  "obj": "book",
+  "window": [
+   2775,
+   2895
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s183",
+  "obj": "cup",
+  "window": [
+   3495,
+   3735
+  ],
+  "text": "Put cup in sink"
+ },
+ {
+  "seq": "s184",
+  "obj": "cup",
+  "window": [
+   225,
+   435
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s184",
+  "obj": "pot",
+  "window": [
+   1542,
+   1695
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s184",
+  "obj": "pot",
+  "window": [
+   1755,
+   1905
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s184",
+  "obj": "salt",
+  "window": [
+   2595,
+   2655
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s184",
+  "obj": "bowl",
+  "window": [
+   3105,
+   3195
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s184",
+  "obj": "bowl",
+  "window": [
+   3525,
+   3795
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s184",
+  "obj": "kettle",
+  "window": [
+   3855,
+   4065
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s185",
+  "obj": "chair",
+  "window": [
+   435,
+   615
+  ],
+  "text": "Move chair from table to desk"
+ },
+ {
+  "seq": "s185",
+  "obj": "laptop",
+  "window": [
+   676,
+   870
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s185",
+  "obj": "book",
+  "window": [
+   975,
+   1204
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s185",
+  "obj": "kettle",
+  "window": [
+   2715,
+   2895
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s185",
+  "obj": "cup",
+  "window": [
+   3075,
+   3345
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s186",
+  "obj": "kettle",
+  "window": [
+   225,
+   495
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s186",
+  "obj": "pan",
+  "window": [
+   1875,
+   2175
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s186",
+  "obj": "pan",
+  "window": [
+   2145,
+   2295
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s186",
+  "obj": "salt",
+  "window": [
+   2745,
+   2805
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s186",
+  "obj": "pan",
+  "window": [
+   3885,
+   4095
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s186",
+  "obj": "cup",
+  "window": [
+   4545,
+   4905
+  ],
+  "text": "Move cup from sink to desk"
+ },
+ {
+  "seq": "s187",
+  "obj": "kettle",
+  "window": [
+   165,
+   405
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s187",
+  "obj": "cup",
+  "window": [
+   405,
+   585
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s187",
+  "obj": "kettle",
+  "window": [
+   1185,
+   1395
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s187",
+  "obj": "pan",
+  "window": [
+   2745,
+   2865
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s187",
+  "obj": "pan",
+  "window": [
+   2955,
+   3135
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s187",
+  "obj": "salt",
+  "window": [
+   3795,
+   3885
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s188",
+  "obj": "bowl",
+  "window": [
+   285,
+   375
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s188",
+  "obj": "bowl",
+  "window": [
+   615,
+   765
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s188",
+  "obj": "cup",
+  "window": [
+   1545,
+   1755
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s188",
+  "obj": "book",
+  "window": [
+   2115,
+   2235
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s189",
+  "obj": "chair",
+  "window": [
+   225,
+   435
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s189",
+  "obj": "cup",
+  "window": [
+   795,
+   945
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s189",
+  "obj": "laptop",
+  "window": [
+   995,
+   1185
+  ],
+  "text": "Move laptop from desk to table"
+ },
+ {
+  "seq": "s189",
+  "obj": "kettle",
+  "window": [
+   1905,
+   2025
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s189",
+  "obj": "cup",
+  "window": [
+   2235,
+   2325
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s189",
+  "obj": "book",
+  "window": [
+   2595,
+   2745
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s189",
+  "obj": "salt",
+  "window": [
+   4425,
+   4485
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s19",
+  "obj": "book",
+  "window": [
+   165,
+   315
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s19",
+  "obj": "book",
+  "window": [
+   806,
+   975
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s19",
+  "obj": "cup",
+  "window": [
+   1725,
+   1875
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s190",
+  "obj": "cup",
+  "window": [
+   885,
+   1005
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s190",
+  "obj": "kettle",
+  "window": [
+   2325,
+   2445
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s190",
+  "obj": "kettle",
+  "window": [
+   2565,
+   2715
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s190",
+  "obj": "pan",
+  "window": [
+   4125,
+   4275
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s190",
+  "obj": "pan",
+  "window": [
+   4305,
+   4425
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s191",
+  "obj": "pot",
+  "window": [
+   225,
+   317
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s191",
+  "obj": "pot",
+  "window": [
+   320,
+   435
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s191",
+  "obj": "salt",
+  "window": [
+   1125,
+   1185
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s191",
+  "obj": "bowl",
+  "window": [
+   1725,
+   1785
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s191",
+  "obj": "bowl",
+  "window": [
+   2115,
+   2235
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s191",
+  "obj": "pan",
+  "window": [
+   2266,
+   2385
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s191",
+  "obj": "book",
+  "window": [
+   2595,
+   2715
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s191",
+  "obj": "cup",
+  "window": [
+   3165,
+   3405
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s192",
+  "obj": "cup",
+  "window": [
+   855,
+   1065
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s192",
+  "obj": "kettle",
+  "window": [
+   2145,
+   2265
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s192",
+  "obj": "kettle",
+  "window": [
+   2445,
+   2625
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s192",
+  "obj": "pot",
+  "window": [
+   3705,
+   3825
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s192",
+  "obj": "pot",
+  "window": [
+   3795,
+   3915
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s193",
+  "obj": "salt",
+  "window": [
+   165,
+   285
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s193",
+  "obj": "pot",
+  "window": [
+   1455,
+   1635
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s193",
+  "obj": "cup",
+  "window": [
+   1755,
+   1995
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s193",
+  "obj": "book",
+  "window": [
+   2505,
+   2655
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s193",
+  "obj": "book",
+  "window": [
+   2685,
+   2805
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s194",
+  "obj": "pot",
+  "window": [
+   465,
+   615
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s194",
+  "obj": "kettle",
+  "window": [
+   705,
+   855
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s194",
+  "obj": "cup",
+  "window": [
+   2505,
+   2685
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s194",
+  "obj": "book",
+  "window": [
+   2895,
+   2985
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s195",
+  "obj": "kettle",
+  "window": [
+   195,
+   315
+  ],
+  "text": "Move kettle from sink to table"
+ },
+ {
+  "seq": "s195",
+  "obj": "cup",
+  "window": [
+   345,
+   465
+  ],
+  "text": "Move cup from sink to table"
+ },
+ {
+  "seq": "s195",
+  "obj": "chair",
+  "window": [
+   833,
+   1016
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s195",
+  "obj": "laptop",
+  "window": [
+   1095,
+   1262
+  ],
+  "text": "Move laptop from desk to table"
+ },
+ {
+  "seq": "s195",
+  "obj": "pot",
+  "window": [
+   4065,
+   4305
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s195",
+  "obj": "salt",
+  "window": [
+   4305,
+   4395
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s195",
+  "obj": "salt",
+  "window": [
+   4365,
+   4455
+  ],
+  "text": "Put salt in sink"
+ },
+ {
+  "seq": "s195",
+  "obj": "pot",
+  "window": [
+   4485,
+   4584
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s196",
+  "obj": "chair",
+  "window": [
+   195,
+   345
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s196",
+  "obj": "kettle",
+  "window": [
+   795,
+   975
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s196",
+  "obj": "cup",
+  "window": [
+   1515,
+   1695
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s196",
+  "obj": "kettle",
+  "window": [
+   1935,
+   2085
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s196",
+  "obj": "chair",
+  "window": [
+   2835,
+   2958
+  ],
+  "text": "Move chair from table to desk"
+ },
+ {
+  "seq": "s197",
+  "obj": "pan",
+  "window": [
+   255,
+   405
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s197",
+  "obj": "pan",
+  "window": [
+   435,
+   555
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s197",
+  "obj": "knife",
+  "window": [
+   945,
+   1035
+  ],
+  "text": "Put knife in sink"
+ },
+ {
+  "seq": "s197",
+  "obj": "salt",
+  "window": [
+   1425,
+   1605
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s197",
+  "obj": "pan",
+  "window": [
+   3195,
+   3375
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s197",
+  "obj": "cup",
+  "window": [
+   4125,
+   4395
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s198",
+  "obj": "kettle",
+  "window": [
+   255,
+   405
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s198",
+  "obj": "cup",
+  "window": [
+   555,
+   735
+  ],
+  "text": "Move cup from sink to desk"
+ },
+ {
+  "seq": "s198",
+  "obj": "laptop",
+  "window": [
+   981,
+   1140
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s198",
+  "obj": "book",
+  "window": [
+   1725,
+   1875
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s198",
+  "obj": "knife",
+  "window": [
+   3405,
+   3495
+  ],
+  "text": "Put knife in sink"
+ },
+ {
+  "seq": "s198",
+  "obj": "pan",
+  "window": [
+   3525,
+   3675
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s198",
+  "obj": "pan",
+  "window": [
+   3735,
+   3836
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s198",
+  "obj": "salt",
+  "window": [
+   4365,
+   4485
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s199",
+  "obj": "pot",
+  "window": [
+   1245,
+   1425
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s199",
+  "obj": "book",
+  "window": [
+   3375,
+   3525
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s2",
+  "obj": "cup",
+  "window": [
+   195,
+   375
+  ],
+  "text": "Move cup from sink to table"
+ },
+ {
+  "seq": "s2",
+  "obj": "cup",
+  "window": [
+   1395,
+   1545
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s2",
+  "obj": "kettle",
+  "window": [
+   1545,
+   1695
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s2",
+  "obj": "book",
+  "window": [
+   2235,
+   2475
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s2",
+  "obj": "pan",
+  "window": [
+   3945,
+   4069
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s2",
+  "obj": "pan",
+  "window": [
+   4245,
+   4365
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s20",
+  "obj": "book",
+  "window": [
+   345,
+   525
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s20",
+  "obj": "pot",
+  "window": [
+   3465,
+   3585
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s20",
+  "obj": "pot",
+  "window": [
+   3675,
+   3795
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s200",
+  "obj": "pan",
+  "window": [
+   345,
+   465
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s200",
+  "obj": "pan",
+  "window": [
+   495,
+   585
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s200",
+  "obj": "pot",
+  "window": [
+   1245,
+   1395
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s200",
+  "obj": "pot",
+  "window": [
+   1425,
+   1515
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s200",
+  "obj": "salt",
+  "window": [
+   2355,
+   2445
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s200",
+  "obj": "bowl",
+  "window": [
+   2805,
+   2895
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s200",
+  "obj": "bowl",
+  "window": [
+   3285,
+   3495
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s200",
+  "obj": "pot",
+  "window": [
+   3885,
+   4035
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s200",
+  "obj": "kettle",
+  "window": [
+   4920,
+   5081
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s201",
+  "obj": "chair",
+  "window": [
+   255,
+   338
+  ],
+  "text": "Move chair from table to desk"
+ },
+ {
+  "seq": "s201",
+  "obj": "laptop",
+  "window": [
+   555,
+   795
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s201",
+  "obj": "cup",
+  "window": [
+   1275,
+   1485
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s201",
+  "obj": "kettle",
+  "window": [
+   3075,
+   3285
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s201",
+  "obj": "book",
+  "window": [
+   3495,
+   3735
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s202",
+  "obj": "cup",
+  "window": [
+   255,
+   465
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s202",
+  "obj": "kettle",
+  "window": [
+   615,
+   795
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s202",
+  "obj": "book",
+  "window": [
+   3015,
+   3165
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s202",
+  "obj": "kettle",
+  "window": [
+   4155,
+   4335
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s203",
+  "obj": "chair",
+  "window": [
+   195,
+   375
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s203",
+  "obj": "pot",
+  "window": [
+   1398,
+   1538
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s203",
+  "obj": "pot",
+  "window": [
+   1534,
+   1665
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s203",
+  "obj": "salt",
+  "window": [
+   2304,
+   2395
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s203",
+  "obj": "pot",
+  "window": [
+   3615,
+   3795
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s204",
+  "obj": "kettle",
+  "window": [
+   255,
+   465
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s204",
+  "obj": "cup",
+  "window": [
+   555,
+   795
+  ],
+  "text": "Move cup from sink to desk"
+ },
+ {
+  "seq": "s204",
+  "obj": "laptop",
+  "window": [
+   825,
+   1155
+  ],
+  "text": "Move laptop from desk to table"
+ },
+ {
+  "seq": "s204",
+  "obj": "book",
+  "window": [
+   3015,
+   3135
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s205",
+  "obj": "cup",
+  "window": [
+   585,
+   735
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s205",
+  "obj": "chair",
+  "window": [
+   1215,
+   1365
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s205",
+  "obj": "laptop",
+  "window": [
+   1424,
+   1605
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s205",
+  "obj": "kettle",
+  "window": [
+   1725,
+   1995
+  ],
+  "text": "Move kettle from sink to table"
+ },
+ {
+  "seq": "s206",
+  "obj": "pan",
+  "window": [
+   255,
+   375
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s206",
+  "obj": "pan",
+  "window": [
+   415,
+   512
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s206",
+  "obj": "pot",
+  "window": [
+   1129,
+   1243
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s206",
+  "obj": "pot",
+  "window": [
+   1305,
+   1407
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s206",
+  "obj": "salt",
+  "window": [
+   2126,
+   2205
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s206",
+  "obj": "bowl",
+  "window": [
+   2805,
+   2895
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s206",
+  "obj": "bowl",
+  "window": [
+   3225,
+   3345
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s206",
+  "obj": "pot",
+  "window": [
+   3435,
+   3585
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s207",
+  "obj": "cup",
+  "window": [
+   689,
+   855
+  ],
+  "text": "Move cup from bookshelf to table"
+ },
+ {
+  "seq": "s207",
+  "obj": "chair",
+  "window": [
+   915,
+   1107
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s207",
+  "obj": "kettle",
+  "window": [
+   1125,
+   1275
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s207",
+  "obj": "chair",
+  "window": [
+   2445,
+   2595
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s207",
+  "obj": "pan",
+  "window": [
+   4049,
+   4144
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s207",
+  "obj": "pan",
+  "window": [
+   4203,
+   4335
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s207",
+  "obj": "salt",
+  "window": [
+   4785,
+   4887
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s21",
+  "obj": "pot",
+  "window": [
+   3146,
+   3315
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s21",
+  "obj": "pot",
+  "window": [
+   3435,
+   3555
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s21",
+  "obj": "salt",
+  "window": [
+   4305,
+   4378
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s22",
+  "obj": "pot",
+  "window": [
+   255,
+   495
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s22",
+  "obj": "cup",
+  "window": [
+   1545,
+   1815
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s22",
+  "obj": "cup",
+  "window": [
+   2415,
+   2625
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s22",
+  "obj": "kettle",
+  "window": [
+   2685,
+   2835
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s22",
+  "obj": "book",
+  "window": [
+   3645,
+   3795
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s23",
+  "obj": "kettle",
+  "window": [
+   195,
+   435
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s23",
+  "obj": "book",
+  "window": [
+   1575,
+   1665
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s24",
+  "obj": "pot",
+  "window": [
+   2505,
+   2655
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s24",
+  "obj": "pot",
+  "window": [
+   2745,
+   2865
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s24",
+  "obj": "salt",
+  "window": [
+   3435,
+   3525
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s24",
+  "obj": "salt",
+  "window": [
+   3795,
+   3885
+  ],
+  "text": "Put salt in cabinet"
+ },
+ {
+  "seq": "s24",
+  "obj": "pot",
+  "window": [
+   4065,
+   4275
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s24",
+  "obj": "cup",
+  "window": [
+   4515,
+   4725
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s24",
+  "obj": "book",
+  "window": [
+   4841,
+   5025
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s25",
+  "obj": "pan",
+  "window": [
+   1300,
+   1403
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s25",
+  "obj": "pan",
+  "window": [
+   1575,
+   1695
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s25",
+  "obj": "salt",
+  "window": [
+   2505,
+   2565
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s25",
+  "obj": "bowl",
+  "window": [
+   3045,
+   3165
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s25",
+  "obj": "bowl",
+  "window": [
+   3165,
+   3315
+  ],
+  "text": "Move bowl from refrigerator to gas stove"
+ },
+ {
+  "seq": "s25",
+  "obj": "bowl",
+  "window": [
+   3435,
+   3585
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s26",
+  "obj": "kettle",
+  "window": [
+   285,
+   435
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s26",
+  "obj": "book",
+  "window": [
+   1395,
+   1545
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s26",
+  "obj": "book",
+  "window": [
+   2925,
+   3082
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s26",
+  "obj": "cup",
+  "window": [
+   3405,
+   3585
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s26",
+  "obj": "kettle",
+  "window": [
+   3645,
+   3795
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s27",
+  "obj": "book",
+  "window": [
+   676,
+   780
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s27",
+  "obj": "cup",
+  "window": [
+   1095,
+   1335
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s27",
+  "obj": "pan",
+  "window": [
+   2835,
+   2934
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s27",
+  "obj": "pan",
+  "window": [
+   2985,
+   3105
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s27",
+  "obj": "salt",
+  "window": [
+   3735,
+   3825
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s27",
+  "obj": "pan",
+  "window": [
+   4129,
+   4301
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s28",
+  "obj": "cup",
+  "window": [
+   1425,
+   1635
+  ],
+  "text": "Move cup from sink to table"
+ },
+ {
+  "seq": "s28",
+  "obj": "kettle",
+  "window": [
+   1665,
+   1785
+  ],
+  "text": "Move kettle from sink to table"
+ },
+ {
+  "seq": "s29",
+  "obj": "pot",
+  "window": [
+   225,
+   446
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s29",
+  "obj": "pot",
+  "window": [
+   615,
+   795
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s29",
+  "obj": "salt",
+  "window": [
+   1455,
+   1575
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s29",
+  "obj": "pot",
+  "window": [
+   2205,
+   2415
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s29",
+  "obj": "kettle",
+  "window": [
+   4065,
+   4245
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s29",
+  "obj": "cup",
+  "window": [
+   4245,
+   4485
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s3",
+  "obj": "salt",
+  "window": [
+   165,
+   255
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s3",
+  "obj": "pan",
+  "window": [
+   855,
+   1125
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s30",
+  "obj": "pot",
+  "window": [
+   1935,
+   2115
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s30",
+  "obj": "pot",
+  "window": [
+   2175,
+   2280
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s30",
+  "obj": "pot",
+  "window": [
+   3705,
+   3915
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s30",
+  "obj": "book",
+  "window": [
+   4095,
+   4365
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s31",
+  "obj": "cup",
+  "window": [
+   375,
+   555
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s31",
+  "obj": "book",
+  "window": [
+   1485,
+   1665
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s31",
+  "obj": "kettle",
+  "window": [
+   2985,
+   3135
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s31",
+  "obj": "cup",
+  "window": [
+   3825,
+   4035
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s31",
+  "obj": "kettle",
+  "window": [
+   4095,
+   4234
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s32",
+  "obj": "kettle",
+  "window": [
+   1125,
+   1335
+  ],
+  "text": "Move kettle from sink to desk"
+ },
+ {
+  "seq": "s32",
+  "obj": "pot",
+  "window": [
+   3285,
+   3465
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s32",
+  "obj": "pot",
+  "window": [
+   3585,
+   3687
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s33",
+  "obj": "salt",
+  "window": [
+   1635,
+   1737
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s33",
+  "obj": "bowl",
+  "window": [
+   2145,
+   2265
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s33",
+  "obj": "bowl",
+  "window": [
+   2805,
+   2985
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s33",
+  "obj": "kettle",
+  "window": [
+   3075,
+   3375
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s33",
+  "obj": "book",
+  "window": [
+   3495,
+   3675
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s34",
+  "obj": "cup",
+  "window": [
+   645,
+   765
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s34",
+  "obj": "book",
+  "window": [
+   1493,
+   1755
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s35",
+  "obj": "knife",
+  "window": [
+   2385,
+   2445
+  ],
+  "text": "Put knife in sink"
+ },
+ {
+  "seq": "s35",
+  "obj": "pot",
+  "window": [
+   3311,
+   3435
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s35",
+  "obj": "pot",
+  "window": [
+   3525,
+   3675
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s35",
+  "obj": "salt",
+  "window": [
+   4365,
+   4439
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s36",
+  "obj": "pot",
+  "window": [
+   285,
+   435
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s36",
+  "obj": "kettle",
+  "window": [
+   1185,
+   1365
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s36",
+  "obj": "cup",
+  "window": [
+   2595,
+   2925
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s36",
+  "obj": "book",
+  "window": [
+   3315,
+   3465
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s36",
+  "obj": "book",
+  "window": [
+   3966,
+   4125
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s37",
+  "obj": "kettle",
+  "window": [
+   765,
+   915
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s37",
+  "obj": "pan",
+  "window": [
+   3375,
+   3585
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s37",
+  "obj": "pan",
+  "window": [
+   3615,
+   3700
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s37",
+  "obj": "salt",
+  "window": [
+   4215,
+   4292
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s38",
+  "obj": "pan",
+  "window": [
+   1155,
+   1335
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s38",
+  "obj": "kettle",
+  "window": [
+   3285,
+   3405
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s38",
+  "obj": "kettle",
+  "window": [
+   3375,
+   3495
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s39",
+  "obj": "book",
+  "window": [
+   105,
+   204
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s39",
+  "obj": "cup",
+  "window": [
+   825,
+   1005
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s39",
+  "obj": "book",
+  "window": [
+   2565,
+   2685
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s39",
+  "obj": "cup",
+  "window": [
+   3765,
+   4005
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s4",
+  "obj": "book",
+  "window": [
+   225,
+   375
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s4",
+  "obj": "kettle",
+  "window": [
+   435,
+   795
+  ],
+  "text": "Move kettle from sink to desk"
+ },
+ {
+  "seq": "s4",
+  "obj": "pot",
+  "window": [
+   2475,
+   2565
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s4",
+  "obj": "pot",
+  "window": [
+   2535,
+   2685
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s4",
+  "obj": "salt",
+  "window": [
+   4155,
+   4233
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s40",
+  "obj": "book",
+  "window": [
+   195,
+   335
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s40",
+  "obj": "pan",
+  "window": [
+   2055,
+   2205
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s40",
+  "obj": "pan",
+  "window": [
+   2205,
+   2295
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s40",
+  "obj": "salt",
+  "window": [
+   2715,
+   2835
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s40",
+  "obj": "pan",
+  "window": [
+   3967,
+   4116
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s41",
+  "obj": "kettle",
+  "window": [
+   615,
+   825
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s41",
+  "obj": "book",
+  "window": [
+   1185,
+   1335
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s41",
+  "obj": "book",
+  "window": [
+   2386,
+   2475
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s41",
+  "obj": "cup",
+  "window": [
+   2925,
+   3105
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s42",
+  "obj": "pan",
+  "window": [
+   1155,
+   1365
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s42",
+  "obj": "pan",
+  "window": [
+   1425,
+   1545
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s42",
+  "obj": "salt",
+  "window": [
+   1995,
+   2072
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s43",
+  "obj": "cup",
+  "window": [
+   135,
+   375
+  ],
+  "text": "Move cup from sink to desk"
+ },
+ {
+  "seq": "s43",
+  "obj": "book",
+  "window": [
+   435,
+   546
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s43",
+  "obj": "kettle",
+  "window": [
+   1215,
+   1395
+  ],
+  "text": "Move kettle from sink to table"
+ },
+ {
+  "seq": "s43",
+  "obj": "pot",
+  "window": [
+   4125,
+   4245
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s43",
+  "obj": "pot",
+  "window": [
+   4365,
+   4545
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s44",
+  "obj": "salt",
+  "window": [
+   645,
+   722
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s44",
+  "obj": "pot",
+  "window": [
+   2295,
+   2505
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s44",
+  "obj": "kettle",
+  "window": [
+   2565,
+   2745
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s44",
+  "obj": "book",
+  "window": [
+   2965,
+   3045
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s45",
+  "obj": "kettle",
+  "window": [
+   885,
+   1065
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s45",
+  "obj": "book",
+  "window": [
+   1971,
+   2095
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s45",
+  "obj": "cup",
+  "window": [
+   3615,
+   3735
+  ],
+  "text": "Move cup"
+ },
+ {
+  "seq": "s46",
+  "obj": "pan",
+  "window": [
+   2475,
+   2715
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s46",
+  "obj": "pan",
+  "window": [
+   2745,
+   2895
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s46",
+  "obj": "salt",
+  "window": [
+   3735,
+   3915
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s46",
+  "obj": "bowl",
+  "window": [
+   4575,
+   4695
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s46",
+  "obj": "bowl",
+  "window": [
+   4725,
+   4935
+  ],
+  "text": "Move bowl from refrigerator to table"
+ },
+ {
+  "seq": "s47",
+  "obj": "book",
+  "window": [
+   2025,
+   2220
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s48",
+  "obj": "book",
+  "window": [
+   525,
+   765
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s48",
+  "obj": "kettle",
+  "window": [
+   1905,
+   2085
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s48",
+  "obj": "book",
+  "window": [
+   3555,
+   3735
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s49",
+  "obj": "cup",
+  "window": [
+   525,
+   645
+  ],
+  "text": "Move cup from sink to table"
+ },
+ {
+  "seq": "s49",
+  "obj": "pot",
+  "window": [
+   1917,
+   2055
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s49",
+  "obj": "pot",
+  "window": [
+   2025,
+   2175
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s49",
+  "obj": "salt",
+  "window": [
+   2943,
+   3028
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s49",
+  "obj": "pot",
+  "window": [
+   3795,
+   3975
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s5",
+  "obj": "pot",
+  "window": [
+   945,
+   1215
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s5",
+  "obj": "book",
+  "window": [
+   1910,
+   2025
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s5",
+  "obj": "kettle",
+  "window": [
+   2085,
+   2325
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s50",
+  "obj": "cup",
+  "window": [
+   1545,
+   1755
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s50",
+  "obj": "book",
+  "window": [
+   2355,
+   2565
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s50",
+  "obj": "cup",
+  "window": [
+   3315,
+   3465
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s50",
+  "obj": "kettle",
+  "window": [
+   3607,
+   3765
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s51",
+  "obj": "kettle",
+  "window": [
+   1035,
+   1155
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s51",
+  "obj": "book",
+  "window": [
+   1245,
+   1485
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s51",
+  "obj": "kettle",
+  "window": [
+   1545,
+   1725
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s51",
+  "obj": "cup",
+  "window": [
+   3855,
+   4065
+  ],
+  "text": "Put cup in sink"
+ },
+ {
+  "seq": "s52",
+  "obj": "book",
+  "window": [
+   435,
+   645
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s52",
+  "obj": "pot",
+  "window": [
+   1935,
+   2085
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s52",
+  "obj": "pot",
+  "window": [
+   2055,
+   2205
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s52",
+  "obj": "salt",
+  "window": [
+   2865,
+   2955
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s52",
+  "obj": "salt",
+  "window": [
+   3135,
+   3225
+  ],
+  "text": "Put salt in cabinet"
+ },
+ {
+  "seq": "s52",
+  "obj": "pot",
+  "window": [
+   3405,
+   3585
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s53",
+  "obj": "pot",
+  "window": [
+   3375,
+   3555
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s53",
+  "obj": "pot",
+  "window": [
+   3675,
+   3795
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s53",
+  "obj": "salt",
+  "window": [
+   4485,
+   4605
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s53",
+  "obj": "pot",
+  "window": [
+   5115,
+   5295
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s54",
+  "obj": "kettle",
+  "window": [
+   1545,
+   1695
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s54",
+  "obj": "cup",
+  "window": [
+   1695,
+   1875
+  ],
+  "text": "Put cup in sink"
+ },
+ {
+  "seq": "s54",
+  "obj": "chair",
+  "window": [
+   2452,
+   2540
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s54",
+  "obj": "book",
+  "window": [
+   2848,
+   3045
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s55",
+  "obj": "kettle",
+  "window": [
+   135,
+   315
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s55",
+  "obj": "book",
+  "window": [
+   825,
+   941
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s56",
+  "obj": "pot",
+  "window": [
+   225,
+   331
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s56",
+  "obj": "pot",
+  "window": [
+   495,
+   585
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s56",
+  "obj": "salt",
+  "window": [
+   1245,
+   1365
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s56",
+  "obj": "pot",
+  "window": [
+   1815,
+   1995
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s56",
+  "obj": "cup",
+  "window": [
+   2265,
+   2415
+  ],
+  "text": "Put cup in sink"
+ },
+ {
+  "seq": "s56",
+  "obj": "book",
+  "window": [
+   2475,
+   2611
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s57",
+  "obj": "pan",
+  "window": [
+   1527,
+   1605
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s57",
+  "obj": "pan",
+  "window": [
+   1695,
+   1785
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s57",
+  "obj": "salt",
+  "window": [
+   2325,
+   2415
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s57",
+  "obj": "salt",
+  "window": [
+   2685,
+   2775
+  ],
+  "text": "Put salt in cabinet"
+ },
+ {
+  "seq": "s57",
+  "obj": "bowl",
+  "window": [
+   3075,
+   3165
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s57",
+  "obj": "bowl",
+  "window": [
+   3555,
+   3675
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s58",
+  "obj": "book",
+  "window": [
+   1155,
+   1299
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s58",
+  "obj": "book",
+  "window": [
+   2307,
+   2475
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s58",
+  "obj": "cup",
+  "window": [
+   2895,
+   3075
+  ],
+  "text": "Put cup in sink"
+ },
+ {
+  "seq": "s58",
+  "obj": "kettle",
+  "window": [
+   3105,
+   3345
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s59",
+  "obj": "cup",
+  "window": [
+   838,
+   1035
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s59",
+  "obj": "pan",
+  "window": [
+   2415,
+   2595
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s59",
+  "obj": "pan",
+  "window": [
+   2685,
+   2805
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s59",
+  "obj": "salt",
+  "window": [
+   3368,
+   3455
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s59",
+  "obj": "salt",
+  "window": [
+   3645,
+   3765
+  ],
+  "text": "Put salt in cabinet"
+ },
+ {
+  "seq": "s59",
+  "obj": "pan",
+  "window": [
+   3915,
+   4125
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s6",
+  "obj": "book",
+  "window": [
+   2473,
+   2685
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s60",
+  "obj": "book",
+  "window": [
+   165,
+   283
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s60",
+  "obj": "book",
+  "window": [
+   2325,
+   2505
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s60",
+  "obj": "kettle",
+  "window": [
+   3855,
+   4065
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s61",
+  "obj": "pan",
+  "window": [
+   885,
+   1035
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s61",
+  "obj": "pan",
+  "window": [
+   1155,
+   1275
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s61",
+  "obj": "salt",
+  "window": [
+   1875,
+   1965
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s61",
+  "obj": "pan",
+  "window": [
+   2835,
+   3045
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s62",
+  "obj": "pot",
+  "window": [
+   1425,
+   1635
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s62",
+  "obj": "pot",
+  "window": [
+   1755,
+   1935
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s62",
+  "obj": "salt",
+  "window": [
+   2475,
+   2582
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s62",
+  "obj": "pot",
+  "window": [
+   3825,
+   4035
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s62",
+  "obj": "cup",
+  "window": [
+   4245,
+   4545
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s63",
+  "obj": "book",
+  "window": [
+   2235,
+   2415
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s63",
+  "obj": "kettle",
+  "window": [
+   2715,
+   2925
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s64",
+  "obj": "book",
+  "window": [
+   375,
+   525
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s64",
+  "obj": "book",
+  "window": [
+   2535,
+   2668
+  ],
+  "text": "Move book from table to bookshelf"
+ },
+ {
+  "seq": "s64",
+  "obj": "laptop",
+  "window": [
+   3465,
+   3765
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s64",
+  "obj": "kettle",
+  "window": [
+   3825,
+   4005
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s65",
+  "obj": "pan",
+  "window": [
+   2715,
+   2901
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s65",
+  "obj": "pan",
+  "window": [
+   2985,
+   3105
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s65",
+  "obj": "bowl",
+  "window": [
+   3714,
+   3855
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s65",
+  "obj": "bowl",
+  "window": [
+   4275,
+   4455
+  ],
+  "text": "Move bowl from gas stove to table"
+ },
+ {
+  "seq": "s66",
+  "obj": "book",
+  "window": [
+   435,
+   615
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s66",
+  "obj": "pan",
+  "window": [
+   2325,
+   2545
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s66",
+  "obj": "pan",
+  "window": [
+   2640,
+   2745
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s66",
+  "obj": "salt",
+  "window": [
+   3117,
+   3225
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s66",
+  "obj": "pan",
+  "window": [
+   3585,
+   3795
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s67",
+  "obj": "kettle",
+  "window": [
+   36,
+   216
+  ],
+  "text": "Move kettle from sink to table"
+ },
+ {
+  "seq": "s67",
+  "obj": "book",
+  "window": [
+   516,
+   666
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s67",
+  "obj": "pot",
+  "window": [
+   2796,
+   2957
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s67",
+  "obj": "pot",
+  "window": [
+   3126,
+   3276
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s68",
+  "obj": "salt",
+  "window": [
+   195,
+   285
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s68",
+  "obj": "pot",
+  "window": [
+   1785,
+   1965
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s68",
+  "obj": "kettle",
+  "window": [
+   4755,
+   4905
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s68",
+  "obj": "cup",
+  "window": [
+   4935,
+   5145
+  ],
+  "text": "Put cup in sink"
+ },
+ {
+  "seq": "s69",
+  "obj": "cup",
+  "window": [
+   2805,
+   3045
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s69",
+  "obj": "book",
+  "window": [
+   3045,
+   3225
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s69",
+  "obj": "book",
+  "window": [
+   4109,
+   4245
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s7",
+  "obj": "cup",
+  "window": [
+   405,
+   585
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s7",
+  "obj": "pan",
+  "window": [
+   885,
+   1005
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s7",
+  "obj": "pan",
+  "window": [
+   1035,
+   1155
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s7",
+  "obj": "knife",
+  "window": [
+   2385,
+   2535
+  ],
+  "text": "Take out knife from cabinet"
+ },
+ {
+  "seq": "s7",
+  "obj": "knife",
+  "window": [
+   2505,
+   2595
+  ],
+  "text": "Put knife in sink"
+ },
+ {
+  "seq": "s7",
+  "obj": "salt",
+  "window": [
+   4133,
+   4215
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s70",
+  "obj": "pan",
+  "window": [
+   1765,
+   1995
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s70",
+  "obj": "pan",
+  "window": [
+   1965,
+   2085
+  ],
+  "text": "Put pan in sink"
+ },
+ {
+  "seq": "s70",
+  "obj": "pan",
+  "window": [
+   2205,
+   2355
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s70",
+  "obj": "pan",
+  "window": [
+   3315,
+   3472
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s71",
+  "obj": "pan",
+  "window": [
+   1140,
+   1245
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s71",
+  "obj": "pan",
+  "window": [
+   1251,
+   1395
+  ],
+  "text": "Put pan in sink"
+ },
+ {
+  "seq": "s71",
+  "obj": "pan",
+  "window": [
+   1380,
+   1515
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s71",
+  "obj": "salt",
+  "window": [
+   2160,
+   2250
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s71",
+  "obj": "bowl",
+  "window": [
+   2702,
+   2790
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s71",
+  "obj": "bowl",
+  "window": [
+   2805,
+   3000
+  ],
+  "text": "Put bowl in sink"
+ },
+ {
+  "seq": "s71",
+  "obj": "bowl",
+  "window": [
+   3285,
+   3435
+  ],
+  "text": "Move bowl from sink to table"
+ },
+ {
+  "seq": "s71",
+  "obj": "cup",
+  "window": [
+   3675,
+   3915
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s72",
+  "obj": "book",
+  "window": [
+   525,
+   675
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s72",
+  "obj": "cup",
+  "window": [
+   1416,
+   1575
+  ],
+  "text": "Put cup in sink"
+ },
+ {
+  "seq": "s72",
+  "obj": "book",
+  "window": [
+   1995,
+   2168
+  ],
+  "text": "Move book from desk to bookshelf"
+ },
+ {
+  "seq": "s73",
+  "obj": "cup",
+  "window": [
+   345,
+   495
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s73",
+  "obj": "pot",
+  "window": [
+   2104,
+   2295
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s73",
+  "obj": "pot",
+  "window": [
+   2325,
+   2460
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s73",
+  "obj": "salt",
+  "window": [
+   3020,
+   3100
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s73",
+  "obj": "salt",
+  "window": [
+   3217,
+   3315
+  ],
+  "text": "Put salt in cabinet"
+ },
+ {
+  "seq": "s73",
+  "obj": "pot",
+  "window": [
+   3465,
+   3645
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s73",
+  "obj": "book",
+  "window": [
+   4965,
+   5190
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s74",
+  "obj": "salt",
+  "window": [
+   255,
+   345
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s74",
+  "obj": "salt",
+  "window": [
+   585,
+   675
+  ],
+  "text": "Put salt in sink"
+ },
+ {
+  "seq": "s74",
+  "obj": "pot",
+  "window": [
+   2025,
+   2295
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s75",
+  "obj": "pan",
+  "window": [
+   2127,
+   2205
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s75",
+  "obj": "pan",
+  "window": [
+   2325,
+   2505
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s75",
+  "obj": "salt",
+  "window": [
+   3315,
+   3465
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s75",
+  "obj": "salt",
+  "window": [
+   3615,
+   3705
+  ],
+  "text": "Put salt in sink"
+ },
+ {
+  "seq": "s75",
+  "obj": "pan",
+  "window": [
+   3855,
+   4095
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s76",
+  "obj": "cup",
+  "window": [
+   525,
+   645
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s76",
+  "obj": "cup",
+  "window": [
+   615,
+   735
+  ],
+  "text": "Put cup in sink"
+ },
+ {
+  "seq": "s77",
+  "obj": "cup",
+  "window": [
+   45,
+   285
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s77",
+  "obj": "kettle",
+  "window": [
+   735,
+   998
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s77",
+  "obj": "pan",
+  "window": [
+   2115,
+   2245
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s77",
+  "obj": "pan",
+  "window": [
+   2259,
+   2363
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s77",
+  "obj": "pan",
+  "window": [
+   3765,
+   3945
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s77",
+  "obj": "laptop",
+  "window": [
+   4515,
+   4776
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s79",
+  "obj": "cup",
+  "window": [
+   135,
+   345
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s79",
+  "obj": "chair",
+  "window": [
+   315,
+   516
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s79",
+  "obj": "cup",
+  "window": [
+   1275,
+   1395
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s79",
+  "obj": "cup",
+  "window": [
+   1365,
+   1455
+  ],
+  "text": "Put cup in sink"
+ },
+ {
+  "seq": "s79",
+  "obj": "pot",
+  "window": [
+   3015,
+   3152
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s79",
+  "obj": "pot",
+  "window": [
+   3255,
+   3375
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s79",
+  "obj": "salt",
+  "window": [
+   4185,
+   4328
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s79",
+  "obj": "pot",
+  "window": [
+   4700,
+   4845
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s79",
+  "obj": "kettle",
+  "window": [
+   4965,
+   5085
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s79",
+  "obj": "kettle",
+  "window": [
+   5131,
+   5205
+  ],
+  "text": "Put kettle in sink"
+ },
+ {
+  "seq": "s8",
+  "obj": "pan",
+  "window": [
+   105,
+   285
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s8",
+  "obj": "cup",
+  "window": [
+   765,
+   975
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s8",
+  "obj": "kettle",
+  "window": [
+   1005,
+   1305
+  ],
+  "text": "Move kettle from table to sink"
+ },
+ {
+  "seq": "s8",
+  "obj": "book",
+  "window": [
+   1335,
+   1488
+  ],
+  "text": "Move book from bookshelf to table"
+ },
+ {
+  "seq": "s80",
+  "obj": "pot",
+  "window": [
+   3435,
+   3675
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s80",
+  "obj": "pot",
+  "window": [
+   3645,
+   3795
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s80",
+  "obj": "salt",
+  "window": [
+   4665,
+   4785
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s81",
+  "obj": "bowl",
+  "window": [
+   370,
+   465
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s81",
+  "obj": "bowl",
+  "window": [
+   471,
+   583
+  ],
+  "text": "Put bowl in sink"
+ },
+ {
+  "seq": "s81",
+  "obj": "bowl",
+  "window": [
+   945,
+   1106
+  ],
+  "text": "Move bowl from sink to table"
+ },
+ {
+  "seq": "s82",
+  "obj": "bowl",
+  "window": [
+   394,
+   492
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s82",
+  "obj": "bowl",
+  "window": [
+   495,
+   645
+  ],
+  "text": "Move bowl from refrigerator to table"
+ },
+ {
+  "seq": "s82",
+  "obj": "pot",
+  "window": [
+   1371,
+   1545
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s84",
+  "obj": "cup",
+  "window": [
+   225,
+   571
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s84",
+  "obj": "kettle",
+  "window": [
+   1635,
+   1917
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s84",
+  "obj": "pan",
+  "window": [
+   4773,
+   4875
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s84",
+  "obj": "pan",
+  "window": [
+   4918,
+   5058
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s85",
+  "obj": "salt",
+  "window": [
+   945,
+   1047
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s85",
+  "obj": "pan",
+  "window": [
+   2565,
+   2833
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s86",
+  "obj": "kettle",
+  "window": [
+   615,
+   801
+  ],
+  "text": "Move kettle from desk to table"
+ },
+ {
+  "seq": "s86",
+  "obj": "cup",
+  "window": [
+   825,
+   1018
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s86",
+  "obj": "chair",
+  "window": [
+   988,
+   1252
+  ],
+  "text": "Move chair from desk to table"
+ },
+ {
+  "seq": "s86",
+  "obj": "kettle",
+  "window": [
+   1649,
+   2030
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s87",
+  "obj": "kettle",
+  "window": [
+   1095,
+   1284
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s87",
+  "obj": "kettle",
+  "window": [
+   1441,
+   1665
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s87",
+  "obj": "pan",
+  "window": [
+   4215,
+   4425
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s87",
+  "obj": "pan",
+  "window": [
+   4500,
+   4622
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s88",
+  "obj": "pan",
+  "window": [
+   2753,
+   2895
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s88",
+  "obj": "cup",
+  "window": [
+   3015,
+   3315
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s89",
+  "obj": "cup",
+  "window": [
+   165,
+   495
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s89",
+  "obj": "pot",
+  "window": [
+   3525,
+   3841
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s89",
+  "obj": "pot",
+  "window": [
+   3855,
+   4035
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s89",
+  "obj": "salt",
+  "window": [
+   5032,
+   5145
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s9",
+  "obj": "pot",
+  "window": [
+   2115,
+   2265
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s9",
+  "obj": "pot",
+  "window": [
+   2295,
+   2415
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s9",
+  "obj": "salt",
+  "window": [
+   3075,
+   3143
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s9",
+  "obj": "pot",
+  "window": [
+   3526,
+   3735
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s9",
+  "obj": "kettle",
+  "window": [
+   3795,
+   4065
+  ],
+  "text": "Move kettle from sink to table"
+ },
+ {
+  "seq": "s9",
+  "obj": "cup",
+  "window": [
+   4065,
+   4245
+  ],
+  "text": "Move cup from sink to table"
+ },
+ {
+  "seq": "s90",
+  "obj": "pot",
+  "window": [
+   1695,
+   1975
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s91",
+  "obj": "kettle",
+  "window": [
+   165,
+   416
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s91",
+  "obj": "pot",
+  "window": [
+   1695,
+   1995
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s91",
+  "obj": "pot",
+  "window": [
+   1965,
+   2145
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s91",
+  "obj": "salt",
+  "window": [
+   3105,
+   3225
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s91",
+  "obj": "pot",
+  "window": [
+   3675,
+   3891
+  ],
+  "text": "Move pot from gas stove to table"
+ },
+ {
+  "seq": "s92",
+  "obj": "cup",
+  "window": [
+   135,
+   487
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s92",
+  "obj": "kettle",
+  "window": [
+   457,
+   765
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s92",
+  "obj": "pot",
+  "window": [
+   3225,
+   3516
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s92",
+  "obj": "pot",
+  "window": [
+   3641,
+   3885
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s93",
+  "obj": "cup",
+  "window": [
+   1594,
+   1834
+  ],
+  "text": "Move cup from desk to sink"
+ },
+ {
+  "seq": "s93",
+  "obj": "kettle",
+  "window": [
+   2027,
+   2160
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s94",
+  "obj": "cup",
+  "window": [
+   135,
+   405
+  ],
+  "text": "Move cup from desk to table"
+ },
+ {
+  "seq": "s94",
+  "obj": "chair",
+  "window": [
+   375,
+   600
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s94",
+  "obj": "laptop",
+  "window": [
+   1875,
+   2124
+  ],
+  "text": "Move laptop from desk to table"
+ },
+ {
+  "seq": "s95",
+  "obj": "pan",
+  "window": [
+   352,
+   465
+  ],
+  "text": "Take out pan from cabinet"
+ },
+ {
+  "seq": "s95",
+  "obj": "pan",
+  "window": [
+   555,
+   705
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s95",
+  "obj": "salt",
+  "window": [
+   1395,
+   1455
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s95",
+  "obj": "pan",
+  "window": [
+   1965,
+   2265
+  ],
+  "text": "Move pan from gas stove to table"
+ },
+ {
+  "seq": "s96",
+  "obj": "kettle",
+  "window": [
+   195,
+   405
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s96",
+  "obj": "chair",
+  "window": [
+   450,
+   601
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s96",
+  "obj": "laptop",
+  "window": [
+   1311,
+   1441
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s96",
+  "obj": "kettle",
+  "window": [
+   3337,
+   3523
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s97",
+  "obj": "kettle",
+  "window": [
+   735,
+   987
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s97",
+  "obj": "kettle",
+  "window": [
+   1455,
+   1580
+  ],
+  "text": "Move kettle from desk to sink"
+ },
+ {
+  "seq": "s97",
+  "obj": "laptop",
+  "window": [
+   2496,
+   2775
+  ],
+  "text": "Move laptop from table to desk"
+ },
+ {
+  "seq": "s98",
+  "obj": "pot",
+  "window": [
+   645,
+   763
+  ],
+  "text": "Take out pot from cabinet"
+ },
+ {
+  "seq": "s98",
+  "obj": "pot",
+  "window": [
+   885,
+   1005
+  ],
+  "text": "Put pot on gas stove"
+ },
+ {
+  "seq": "s98",
+  "obj": "salt",
+  "window": [
+   1965,
+   2052
+  ],
+  "text": "Take out salt from cabinet"
+ },
+ {
+  "seq": "s98",
+  "obj": "bowl",
+  "window": [
+   2748,
+   2840
+  ],
+  "text": "Take out bowl from refrigerator"
+ },
+ {
+  "seq": "s98",
+  "obj": "bowl",
+  "window": [
+   3434,
+   3547
+  ],
+  "text": "Move bowl from sink to table"
+ },
+ {
+  "seq": "s98",
+  "obj": "cup",
+  "window": [
+   3889,
+   4083
+  ],
+  "text": "Move cup from table to sink"
+ },
+ {
+  "seq": "s98",
+  "obj": "chair",
+  "window": [
+   4215,
+   4305
+  ],
+  "text": "Move chair"
+ },
+ {
+  "seq": "s99",
+  "obj": "cup",
+  "window": [
+   255,
+   465
+  ],
+  "text": "Move cup from table to desk"
+ },
+ {
+  "seq": "s99",
+  "obj": "kettle",
+  "window": [
+   462,
+   615
+  ],
+  "text": "Move kettle from table to desk"
+ },
+ {
+  "seq": "s99",
+  "obj": "pan",
+  "window": [
+   2235,
+   2332
+  ],
+  "text": "Put pan on gas stove"
+ },
+ {
+  "seq": "s99",
+  "obj": "salt",
+  "window": [
+   2871,
+   2946
+  ],
+  "text": "Take out salt from cabinet"
+ }
+]

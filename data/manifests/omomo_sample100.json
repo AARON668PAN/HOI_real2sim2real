@@ -1,0 +1,402 @@
+[
+  {
+    "seq": "sub3_largetable_005",
+    "obj": "largetable"
+  },
+  {
+    "seq": "sub5_largetable_027",
+    "obj": "largetable"
+  },
+  {
+    "seq": "sub14_monitor_003",
+    "obj": "monitor"
+  },
+  {
+    "seq": "sub10_whitechair_072",
+    "obj": "whitechair"
+  },
+  {
+    "seq": "sub14_smallbox_008",
+    "obj": "smallbox"
+  },
+  {
+    "seq": "sub5_suitcase_052",
+    "obj": "suitcase"
+  },
+  {
+    "seq": "sub13_woodchair_037",
+    "obj": "woodchair"
+  },
+  {
+    "seq": "sub2_woodchair_002",
+    "obj": "woodchair"
+  },
+  {
+    "seq": "sub8_suitcase_010",
+    "obj": "suitcase"
+  },
+  {
+    "seq": "sub10_smallbox_080",
+    "obj": "smallbox"
+  },
+  {
+    "seq": "sub9_smalltable_016",
+    "obj": "smalltable"
+  },
+  {
+    "seq": "sub3_woodchair_028",
+    "obj": "woodchair"
+  },
+  {
+    "seq": "sub16_trashcan_040",
+    "obj": "trashcan"
+  },
+  {
+    "seq": "sub1_largetable_077",
+    "obj": "largetable"
+  },
+  {
+    "seq": "sub1_plasticbox_008",
+    "obj": "plasticbox"
+  },
+  {
+    "seq": "sub1_floorlamp_064",
+    "obj": "floorlamp"
+  },
+  {
+    "seq": "sub9_monitor_062",
+    "obj": "monitor"
+  },
+  {
+    "seq": "sub11_monitor_064",
+    "obj": "monitor"
+  },
+  {
+    "seq": "sub1_largetable_081",
+    "obj": "largetable"
+  },
+  {
+    "seq": "sub4_whitechair_035",
+    "obj": "whitechair"
+  },
+  {
+    "seq": "sub4_whitechair_050",
+    "obj": "whitechair"
+  },
+  {
+    "seq": "sub9_tripod_023",
+    "obj": "tripod"
+  },
+  {
+    "seq": "sub9_monitor_047",
+    "obj": "monitor"
+  },
+  {
+    "seq": "sub12_smalltable_055",
+    "obj": "smalltable"
+  },
+  {
+    "seq": "sub16_trashcan_018",
+    "obj": "trashcan"
+  },
+  {
+    "seq": "sub15_largetable_000",
+    "obj": "largetable"
+  },
+  {
+    "seq": "sub5_whitechair_034",
+    "obj": "whitechair"
+  },
+  {
+    "seq": "sub8_trashcan_010",
+    "obj": "trashcan"
+  },
+  {
+    "seq": "sub13_woodchair_014",
+    "obj": "woodchair"
+  },
+  {
+    "seq": "sub13_clothesstand_056",
+    "obj": "clothesstand"
+  },
+  {
+    "seq": "sub15_trashcan_037",
+    "obj": "trashcan"
+  },
+  {
+    "seq": "sub7_largebox_028",
+    "obj": "largebox"
+  },
+  {
+    "seq": "sub8_trashcan_006",
+    "obj": "trashcan"
+  },
+  {
+    "seq": "sub1_floorlamp_078",
+    "obj": "floorlamp"
+  },
+  {
+    "seq": "sub10_largebox_065",
+    "obj": "largebox"
+  },
+  {
+    "seq": "sub6_woodchair_002",
+    "obj": "woodchair"
+  },
+  {
+    "seq": "sub10_tripod_020",
+    "obj": "tripod"
+  },
+  {
+    "seq": "sub14_woodchair_038",
+    "obj": "woodchair"
+  },
+  {
+    "seq": "sub1_floorlamp_042",
+    "obj": "floorlamp"
+  },
+  {
+    "seq": "sub6_largetable_042",
+    "obj": "largetable"
+  },
+  {
+    "seq": "sub16_largebox_002",
+    "obj": "largebox"
+  },
+  {
+    "seq": "sub13_whitechair_051",
+    "obj": "whitechair"
+  },
+  {
+    "seq": "sub14_floorlamp_012",
+    "obj": "floorlamp"
+  },
+  {
+    "seq": "sub17_tripod_005",
+    "obj": "tripod"
+  },
+  {
+    "seq": "sub13_tripod_073",
+    "obj": "tripod"
+  },
+  {
+    "seq": "sub10_smallbox_094",
+    "obj": "smallbox"
+  },
+  {
+    "seq": "sub9_clothesstand_043",
+    "obj": "clothesstand"
+  },
+  {
+    "seq": "sub11_clothesstand_001",
+    "obj": "clothesstand"
+  },
+  {
+    "seq": "sub8_plasticbox_022",
+    "obj": "plasticbox"
+  },
+  {
+    "seq": "sub1_clothesstand_007",
+    "obj": "clothesstand"
+  },
+  {
+    "seq": "sub6_smalltable_024",
+    "obj": "smalltable"
+  },
+  {
+    "seq": "sub10_smallbox_081",
+    "obj": "smallbox"
+  },
+  {
+    "seq": "sub1_suitcase_010",
+    "obj": "suitcase"
+  },
+  {
+    "seq": "sub11_clothesstand_054",
+    "obj": "clothesstand"
+  },
+  {
+    "seq": "sub14_tripod_002",
+    "obj": "tripod"
+  },
+  {
+    "seq": "sub10_largebox_060",
+    "obj": "largebox"
+  },
+  {
+    "seq": "sub13_tripod_006",
+    "obj": "tripod"
+  },
+  {
+    "seq": "sub9_tripod_047",
+    "obj": "tripod"
+  },
+  {
+    "seq": "sub10_floorlamp_007",
+    "obj": "floorlamp"
+  },
+  {
+    "seq": "sub8_trashcan_001",
+    "obj": "trashcan"
+  },
+  {
+    "seq": "sub7_woodchair_013",
+    "obj": "woodchair"
+  },
+  {
+    "seq": "sub11_trashcan_067",
+    "obj": "trashcan"
+  },
+  {
+    "seq": "sub12_plasticbox_058",
+    "obj": "plasticbox"
+  },
+  {
+    "seq": "sub1_floorlamp_024",
+    "obj": "floorlamp"
+  },
+  {
+    "seq": "sub7_woodchair_041",
+    "obj": "woodchair"
+  },
+  {
+    "seq": "sub16_largebox_011",
+    "obj": "largebox"
+  },
+  {
+    "seq": "sub9_smalltable_084",
+    "obj": "smalltable"
+  },
+  {
+    "seq": "sub1_tripod_098",
+    "obj": "tripod"
+  },
+  {
+    "seq": "sub17_smalltable_018",
+    "obj": "smalltable"
+  },
+  {
+    "seq": "sub7_woodchair_036",
+    "obj": "woodchair"
+  },
+  {
+    "seq": "sub9_clothesstand_027",
+    "obj": "clothesstand"
+  },
+  {
+    "seq": "sub15_suitcase_006",
+    "obj": "suitcase"
+  },
+  {
+    "seq": "sub16_whitechair_013",
+    "obj": "whitechair"
+  },
+  {
+    "seq": "sub13_clothesstand_036",
+    "obj": "clothesstand"
+  },
+  {
+    "seq": "sub4_smallbox_033",
+    "obj": "smallbox"
+  },
+  {
+    "seq": "sub1_clothesstand_067",
+    "obj": "clothesstand"
+  },
+  {
+    "seq": "sub17_suitcase_019",
+    "obj": "suitcase"
+  },
+  {
+    "seq": "sub6_largetable_035",
+    "obj": "largetable"
+  },
+  {
+    "seq": "sub8_plasticbox_052",
+    "obj": "plasticbox"
+  },
+  {
+    "seq": "sub7_largebox_018",
+    "obj": "largebox"
+  },
+  {
+    "seq": "sub11_floorlamp_006",
+    "obj": "floorlamp"
+  },
+  {
+    "seq": "sub10_largebox_074",
+    "obj": "largebox"
+  },
+  {
+    "seq": "sub6_woodchair_048",
+    "obj": "woodchair"
+  },
+  {
+    "seq": "sub12_smalltable_081",
+    "obj": "smalltable"
+  },
+  {
+    "seq": "sub1_suitcase_019",
+    "obj": "suitcase"
+  },
+  {
+    "seq": "sub17_smalltable_029",
+    "obj": "smalltable"
+  },
+  {
+    "seq": "sub15_suitcase_052",
+    "obj": "suitcase"
+  },
+  {
+    "seq": "sub10_floorlamp_031",
+    "obj": "floorlamp"
+  },
+  {
+    "seq": "sub1_plasticbox_084",
+    "obj": "plasticbox"
+  },
+  {
+    "seq": "sub4_suitcase_036",
+    "obj": "suitcase"
+  },
+  {
+    "seq": "sub1_plasticbox_050",
+    "obj": "plasticbox"
+  },
+  {
+    "seq": "sub7_whitechair_019",
+    "obj": "whitechair"
+  },
+  {
+    "seq": "sub14_tripod_010",
+    "obj": "tripod"
+  },
+  {
+    "seq": "sub13_whitechair_038",
+    "obj": "whitechair"
+  },
+  {
+    "seq": "sub13_whitechair_004",
+    "obj": "whitechair"
+  },
+  {
+    "seq": "sub16_plasticbox_048",
+    "obj": "plasticbox"
+  },
+  {
+    "seq": "sub7_whitechair_042",
+    "obj": "whitechair"
+  },
+  {
+    "seq": "sub14_tripod_043",
+    "obj": "tripod"
+  },
+  {
+    "seq": "sub1_largetable_035",
+    "obj": "largetable"
+  },
+  {
+    "seq": "sub12_smalltable_039",
+    "obj": "smalltable"
+  }
+]
